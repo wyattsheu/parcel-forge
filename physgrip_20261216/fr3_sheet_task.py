@@ -16,13 +16,13 @@ ap.add_argument("--usd", default="/isaac-sim/test_scripts/wyattsheu/bobble_warp/
 ap.add_argument("--hz", type=int, default=240)
 # sheet (bubble wrap, homogenised thin shell)
 ap.add_argument("--n", type=int, default=36, help="grid nodes per side"); ap.add_argument("--grid_mm", type=float, default=7.0)
-ap.add_argument("--overhang", type=float, default=0.090, help="how far the sheet edge sticks out past the carton (m)")
+ap.add_argument("--overhang", type=float, default=0.060, help="how far the sheet edge sticks out past the carton (m)")
 ap.add_argument("--young", type=float, default=5e6); ap.add_argument("--poisson", type=float, default=0.45)
 ap.add_argument("--bend", type=float, default=12000.0, help="omniphysics:surfaceBendStiffness override (Pa); 12 kPa = sandwich D ~8e-5 N m at 4 mm"); ap.add_argument("--thick", type=float, default=0.004)
 ap.add_argument("--density", type=float, default=25.0, help="kg/m3; x 4 mm = 0.1 kg/m2 (volwrap)"); ap.add_argument("--fric", type=float, default=0.8)
 ap.add_argument("--ro", type=float, default=0.002, help="restOffset = half thickness"); ap.add_argument("--co", type=float, default=0.006)
 ap.add_argument("--maxvel", type=float, default=-1.0, help="maxLinearVelocity; <0 = contactOffset*hz (NVIDIA SurfaceDeformableDemo rule)")
-ap.add_argument("--iters", type=int, default=64); ap.add_argument("--selfcol", type=int, default=0); ap.add_argument("--selfcol_filt", type=float, default=0.006)
+ap.add_argument("--iters", type=int, default=64); ap.add_argument("--selfcol", type=int, default=1); ap.add_argument("--selfcol_filt", type=float, default=0.006)
 ap.add_argument("--lin_damp", type=float, default=0.6)
 # task
 ap.add_argument("--bite", type=float, default=0.030, help="fingertip goes this far in from the sheet edge (m)")
@@ -31,11 +31,19 @@ ap.add_argument("--lift", type=float, default=0.30); ap.add_argument("--move", t
 ap.add_argument("--hold", type=float, default=2.0); ap.add_argument("--speed", type=float, default=0.10)
 ap.add_argument("--seed", type=int, default=0, help="0 = nominal placement; >0 = random sheet offset +-5 mm and yaw +-3 deg")
 ap.add_argument("--arm_kp", type=float, default=20000.0, help="override arm joint stiffness (per rad); <0 = keep USD")
-ap.add_argument("--ik_test", type=int, default=0); ap.add_argument("--settle_only", type=int, default=0); ap.add_argument("--tip_margin", type=float, default=0.030); ap.add_argument("--align", type=int, default=1); ap.add_argument("--flip", type=int, default=1, help="1 = grasp frame rotated 180 deg about the approach axis (equivalent for a parallel gripper; avoids the joint-7 limit)")
+ap.add_argument("--ik_test", type=int, default=0); ap.add_argument("--settle_only", type=int, default=0); ap.add_argument("--tip_margin", type=float, default=0.020); ap.add_argument("--align", type=int, default=1); ap.add_argument("--flip", type=int, default=1, help="1 = grasp frame rotated 180 deg about the approach axis (equivalent for a parallel gripper; avoids the joint-7 limit)")
+ap.add_argument("--out_dir", default="y", choices=["y", "x", "-x"], help="carton side the sheet overhangs: y (+y face), x (+x face) or -x (-x face, robot side)")
+ap.add_argument("--along_sign", type=float, default=1.0, help="--along: +1 fingers point +TAN, -1 fingers point -TAN")
+ap.add_argument("--along", type=int, default=0, help="1 = pads parallel to the sheet edge: approach along the edge (-x) from beyond the sheet corner, pads cover ~80 mm of edge strip")
+ap.add_argument("--edge_in", type=float, default=0.012, help="--along: closing-plane distance in from the sheet edge (m)")
+ap.add_argument("--pitch", type=float, default=90.0, help="degrees to pitch the hand about the edge-tangent axis during the lift (90 = fingertips end pointing down, the sheet hangs from the fingertips along the pads)")
+ap.add_argument("--peel", type=int, default=1, help="1 = after closing, lift along an arc up and inward over the carton (peel the sheet off the lid instead of dragging it over the edge)")
+ap.add_argument("--board_mu", type=float, default=-1.0, help=">0: a thin static board (2 mm) on the carton top under the sheet with this friction (average combine)")
+ap.add_argument("--export_usd", default="", help="save the edited scene (lids closed, kinematic carton, bubble sheet) as a flattened USD and exit")
 ap.add_argument("--video", default=""); ap.add_argument("--out", required=True)
 a = ap.parse_args()
-OUT = os.path.abspath(a.out); os.makedirs(os.path.dirname(OUT), exist_ok=True)
-LOG = open(os.path.splitext(OUT)[0] + ".txt", "w")
+OUTP = os.path.abspath(a.out); os.makedirs(os.path.dirname(OUTP), exist_ok=True)
+LOG = open(os.path.splitext(OUTP)[0] + ".txt", "w")
 def P(*m):
     s = " ".join(str(x) for x in m); print("[T] " + s, flush=True); LOG.write(s + "\n"); LOG.flush()
 P("argv:", " ".join(sys.argv))
@@ -78,15 +86,29 @@ bc = UsdGeom.BBoxCache(Usd.TimeCode.Default(), ["default", "render"])
 _rb = bc.ComputeWorldBound(st.GetPrimAtPath("/World/Box")).ComputeAlignedRange()
 BOX_MIN, BOX_MAX = np.array(_rb.GetMin()), np.array(_rb.GetMax()); BOX_TOP = float(BOX_MAX[2])
 P("carton bbox", BOX_MIN.round(4).tolist(), BOX_MAX.round(4).tolist())
+if a.board_mu > 0:
+    _bd = UsdGeom.Cube.Define(st, "/World/sheet_board"); _bd.CreateSizeAttr(1.0); _bx = UsdGeom.Xformable(_bd)
+    _bx.AddTranslateOp().Set(Gf.Vec3d(float(0.5*(BOX_MIN[0] + BOX_MAX[0])), float(0.5*(BOX_MIN[1] + BOX_MAX[1])), BOX_TOP + 0.001))
+    _bx.AddScaleOp().Set(Gf.Vec3f(float(BOX_MAX[0] - BOX_MIN[0]), float(BOX_MAX[1] - BOX_MIN[1]), 0.002)); UsdPhysics.CollisionAPI.Apply(_bd.GetPrim())
+    _bm = UsdShade.Material.Define(st, "/World/sheet_board_mat"); _bmp = UsdPhysics.MaterialAPI.Apply(_bm.GetPrim()); _bmp.CreateStaticFrictionAttr(a.board_mu); _bmp.CreateDynamicFrictionAttr(a.board_mu)
+    PhysxSchema.PhysxMaterialAPI.Apply(_bm.GetPrim()).CreateFrictionCombineModeAttr("average")
+    UsdShade.MaterialBindingAPI.Apply(_bd.GetPrim()).Bind(_bm, UsdShade.Tokens.weakerThanDescendants, "physics")
+    BOX_TOP += 0.002; P("board on carton top: friction %.2f (average); support top %.4f" % (a.board_mu, BOX_TOP))
 # ---------------------------------------------------------------- bubble-wrap sheet (surface deformable)
 rng = np.random.default_rng(a.seed)
 dxy = rng.uniform(-0.005, 0.005, 2) if a.seed > 0 else np.zeros(2); dyaw = math.radians(rng.uniform(-3, 3)) if a.seed > 0 else 0.0
 L = (a.n - 1)*a.grid_mm*1e-3
-cx = 0.5*(BOX_MIN[0] + BOX_MAX[0]) + dxy[0]; y_edge = BOX_MAX[1] + a.overhang; cy = y_edge - L/2 + dxy[1]
+# task frame: OUT = direction the sheet overhangs, TAN = along the overhanging edge (TAN = OUT x z)
+OUT = {"y": np.array([0.0, 1.0, 0.0]), "x": np.array([1.0, 0.0, 0.0]), "-x": np.array([-1.0, 0.0, 0.0])}[a.out_dir]; TAN = np.cross(OUT, [0, 0, 1.0])
+_corn = np.array([[x, y, 0] for x in (BOX_MIN[0], BOX_MAX[0]) for y in (BOX_MIN[1], BOX_MAX[1])])
+BOX_EDGE = float((_corn @ OUT).max()); BOX_TC = float(0.5*((_corn @ TAN).min() + (_corn @ TAN).max()))
+o_edge = BOX_EDGE + a.overhang
 z0 = BOX_TOP + a.ro + 0.001
 u = np.linspace(-L/2, L/2, a.n)
-G = np.array([[x, y] for y in u for x in u]); cR = np.array([[math.cos(dyaw), -math.sin(dyaw)], [math.sin(dyaw), math.cos(dyaw)]])
-G = G @ cR.T + np.array([cx, cy]); PTS0 = np.c_[G, np.full(len(G), z0)]
+G2 = np.array([[t, o] for o in u for t in u]); cR = np.array([[math.cos(dyaw), -math.sin(dyaw)], [math.sin(dyaw), math.cos(dyaw)]])
+G2 = G2 @ cR.T + np.array([BOX_TC + dxy[0], o_edge - L/2 + dxy[1]])            # (tangent, out) coordinates; grid rows run along OUT
+PTS0 = G2[:, 0:1]*TAN[None] + G2[:, 1:2]*OUT[None]; PTS0[:, 2] = z0
+y_edge = o_edge
 TRI = []
 for j in range(a.n - 1):
     for i in range(a.n - 1):
@@ -119,6 +141,10 @@ UsdGeom.Imageable(sp).CreateVisibilityAttr().Set(UsdGeom.Tokens.invisible)      
 MASS = a.density*a.thick*L*L
 P("sheet: %dx%d nodes, %.0f mm, %.1f g, E %.0f, bend %.2f, thick %.1f mm, ro/co %.1f/%.1f mm, maxvel %.2f m/s, selfcol %d, edge y %.4f, seed %d (dxy %s mm, yaw %.2f deg)"
   % (a.n, a.n, L*1000, MASS*1000, a.young, a.bend, a.thick*1000, a.ro*1000, a.co*1000, MAXVEL, a.selfcol, y_edge + dxy[1], a.seed, (dxy*1000).round(2).tolist(), math.degrees(dyaw)))
+if a.export_usd:
+    _vis_tmp = UsdGeom.Imageable(sp); _vis_tmp.CreateVisibilityAttr().Set(UsdGeom.Tokens.inherited)      # the exported sheet is visible
+    st.Export(os.path.abspath(a.export_usd))                                                  # flattened stage
+    P("exported scene ->", os.path.abspath(a.export_usd)); LOG.close(); app.close(); sys.exit(0)
 # ---------------------------------------------------------------- world + video
 from isaacsim.core.api import World
 _scn = st.GetPrimAtPath("/physicsScene"); SCN0 = {at.GetName(): at.Get() for at in _scn.GetAttributes() if at.HasAuthoredValue()}
@@ -133,9 +159,12 @@ CAMS = []; RAW = None
 if a.video:
     import imageio, omni.replicator.core as rep
     from isaacsim.core.utils.viewports import set_camera_view
-    for nm_, eye, tg in (("ang", (0.95, 0.70, 1.35), (0.28, 0.18, 1.08)), ("front", (0.30, 1.05, 1.15), (0.30, 0.15, 1.08))):
+    _cams = {"y": (((1.05, -0.35, 1.55), (0.30, 0.15, 1.12)), ((1.15, 0.20, 1.18), (0.30, 0.18, 1.15))),
+             "-x": (((-0.45, -0.55, 1.35), (0.15, 0.05, 1.05)), ((-0.35, 0.05, 1.15), (0.15, 0.05, 1.05))),
+             "x": (((0.95, -0.60, 1.35), (0.45, 0.0, 1.05)), ((1.00, 0.0, 1.15), (0.45, 0.0, 1.05)))}[a.out_dir]
+    for nm_, (eye, tg) in zip(("ang", "front"), _cams):
         cp = "/World/task_cam_" + nm_; cc = UsdGeom.Camera.Define(st, cp); cc.GetFocalLengthAttr().Set(20.0); cc.GetClippingRangeAttr().Set(Gf.Vec2f(0.005, 100.0))
-        rp = rep.create.render_product(cp, (640, 480)); an = rep.AnnotatorRegistry.get_annotator("rgb"); an.attach([rp]); CAMS.append(an)
+        rp = rep.create.render_product(cp, (800, 600)); an = rep.AnnotatorRegistry.get_annotator("rgb"); an.attach([rp]); CAMS.append(an)
         set_camera_view(eye=eye, target=tg, camera_prim_path=cp)
     RAW = imageio.get_writer(os.path.abspath(a.video), fps=30, codec="libx264", quality=8, pixelformat="yuv420p", macro_block_size=1)
 world.reset()
@@ -187,6 +216,7 @@ def ik_step(Td, lam=0.03, gain=0.3, dqmax=0.01):
     TGT[IA] = np.clip(TGT[IA] + np.clip(gain*dq, -dqmax, dqmax), QLO + 0.02, QHI - 0.02)   # integrate the joint target (not current q + step: that caps drive torque)
     return e
 # ---------------------------------------------------------------- stepping, recording
+GRIP = {}
 NSTEP = [0]; REC = dict(args=vars(a), events={}, samples=[]); STATE = dict(phase="init")
 def frame():
     Pn = sheet_pts()
@@ -200,6 +230,11 @@ def step(n=1, Td=None):
         if CAMS and NSTEP[0] % 8 == 0: frame()
         if NSTEP[0] % 24 == 0:
             Pn = sheet_pts(); T = hand_T(); q = qpos()
+            if GRIP.get("idx") is not None and len(GRIP["idx"]) and STATE["phase"] in ("lift", "move", "hold"):
+                Lr = (np.linalg.inv(T) @ np.c_[Pn[GRIP["idx"]], np.ones(len(GRIP["idx"]))].T).T[:, :3]
+                sl = float(np.linalg.norm(Lr - GRIP["L0"], axis=1).max()*1000); GRIP["slip_max"] = max(GRIP.get("slip_max", 0.0), sl)
+                GRIP.setdefault("trace", []).append((round(NSTEP[0]*DT, 3), STATE["phase"], ((Lr - GRIP["L0"]).mean(0)*1000).round(2).tolist(), round(sl, 2)))
+                if sl > 5.0 and GRIP.get("t_slip") is None: GRIP["t_slip"] = round(NSTEP[0]*DT, 3); GRIP["phase_slip"] = STATE["phase"]
             REC["samples"].append(dict(t=round(NSTEP[0]*DT, 3), phase=STATE["phase"], hand=T[:3, 3].round(4).tolist(), q_f=(q[IF]*1000).round(2).tolist(),
                                        zmin=round(float(Pn[:, 2].min()), 4), zmax=round(float(Pn[:, 2].max()), 4), nan=bool(np.isnan(Pn).any())))
 def hand_pose_for_tip(tip, R): T = np.eye(4); T[:3, :3] = R; T[:3, 3] = np.asarray(tip) - R[:, 2]*TIP; return T
@@ -229,31 +264,47 @@ TGT[IF] = 0.040
 step(int(1.5/DT)); STATE["phase"] = "settle"
 P0 = sheet_pts(); edge_rows = np.arange(a.n*(a.n - 1), a.n*a.n)        # last grid row = the overhanging edge (before yaw)
 ec = edge_rows[a.n//2 - 3: a.n//2 + 3]
-z_edge = float(P0[ec, 2].mean()); y_e = float(P0[ec, 1].mean()); x_c = float(P0[ec, 0].mean())
-P("settled: sheet z %.4f..%.4f, edge centre (%.4f, %.4f, %.4f), droop at edge %.1f mm" % (P0[:, 2].min(), P0[:, 2].max(), x_c, y_e, z_edge, (z0 - z_edge)*1000))
+oo = lambda X: X @ OUT; tt_ = lambda X: X @ TAN
+z_edge = float(P0[ec, 2].mean()); y_e = float(oo(P0[ec]).mean()); x_c = float(tt_(P0[ec]).mean())
+P("settled: sheet z %.4f..%.4f, edge centre (tan %.4f, out %.4f, z %.4f), droop at edge %.1f mm, overhang dir %s" % (P0[:, 2].min(), P0[:, 2].max(), x_c, y_e, z_edge, (z0 - z_edge)*1000, a.out_dir))
 event("settled", z_edge=round(z_edge, 4))
 _prof = []
 for jr in range(a.n - 1, -1, -1):
-    rr = jr*a.n + np.arange(a.n//2 - 2, a.n//2 + 3); yy = float(P0[rr, 1].mean())
-    if yy < BOX_MAX[1] - 0.01: break
-    _prof.append((round((yy - BOX_MAX[1])*1000, 1), round((P0[rr, 2].mean() - BOX_TOP)*1000, 1)))
+    rr = jr*a.n + np.arange(a.n//2 - 2, a.n//2 + 3); yy = float(oo(P0[rr]).mean())
+    if yy < BOX_EDGE - 0.01: break
+    _prof.append((round((yy - BOX_EDGE)*1000, 1), round((P0[rr, 2].mean() - BOX_TOP)*1000, 1)))
 P("overhang profile (mm past carton edge, mm vs carton top):", _prof)
 if a.settle_only: LOG.close(); app.close(); sys.exit(0)
 # centre-line profile of the overhang (y past the carton, z) -> fingertip point on the sheet and local slope
 _cl = []
 for jr in range(a.n):
-    rr = jr*a.n + np.arange(a.n//2 - 2, a.n//2 + 3); _cl.append((P0[rr, 1].mean(), P0[rr, 2].mean(), P0[rr, 0].mean()))
+    rr = jr*a.n + np.arange(a.n//2 - 2, a.n//2 + 3); _cl.append((oo(P0[rr]).mean(), P0[rr, 2].mean(), tt_(P0[rr]).mean()))
 _cl = np.array(sorted(_cl))
-ty = max(y_e - a.bite, BOX_MAX[1] + a.tip_margin); tz = float(np.interp(ty, _cl[:, 0], _cl[:, 1])); tx = float(np.interp(ty, _cl[:, 0], _cl[:, 2]))
-tip_grasp = np.array([tx, ty, tz])
+ty = max(y_e - a.bite, BOX_EDGE + a.tip_margin); tz = float(np.interp(ty, _cl[:, 0], _cl[:, 1])); tx = float(np.interp(ty, _cl[:, 0], _cl[:, 2]))
+W3 = lambda t_, o_, z_: TAN*t_ + OUT*o_ + np.array([0, 0, z_])                  # task (tan, out, z) -> world
+tip_grasp = W3(tx, ty, tz)
 seg = (_cl[:, 0] >= ty - 0.005) & (_cl[:, 0] <= y_e + 0.002)
 slope = float(np.polyfit(_cl[seg, 0], _cl[seg, 1], 1)[0]) if seg.sum() >= 2 and a.align else 0.0
 P("fingertip target %s, sheet slope dz/dy %.3f (%.1f deg)" % (tip_grasp.round(4).tolist(), slope, math.degrees(math.atan(slope))))
-_d = np.array([0.0, -1.0, -slope]); _d /= np.linalg.norm(_d)                 # approach: inward, following the sheet
-_x = np.array([-1.0, 0, 0]) if a.flip else np.array([1.0, 0, 0]); _y = np.cross(_d, _x)
+_d = -OUT + np.array([0, 0, -slope]); _d /= np.linalg.norm(_d)                # approach: inward, following the sheet
+_x = -TAN if a.flip else TAN.copy(); _y = np.cross(_d, _x)
 Rg = np.c_[_x, _y, _d]                                                        # closing axis _y ~ sheet normal
-T_pre = hand_pose_for_tip(tip_grasp - Rg[:, 2]*0.10, Rg)
-T_hi = hand_pose_for_tip(tip_grasp - Rg[:, 2]*0.10 + np.array([0, 0, 0.12]), Rg)
+if a.along:
+    # pads along the edge: fingertip near the middle of the edge, hand on the +x side, approach -x
+    ty = y_e - a.edge_in
+    rowz = lambda yq, xq: float(np.interp(yq, _cl[:, 0], _cl[:, 1]))
+    sg = 1.0 if a.along_sign >= 0 else -1.0
+    x_lo = float(tt_(P0).min()) if sg > 0 else float(tt_(P0).max())
+    tip_grasp = W3(x_c + sg*0.035, ty, rowz(ty, x_c))                           # fingers point sg*TAN, hand on the opposite side
+    _d = sg*TAN; _y = np.array([0.0, 0.0, -1.0]) if a.flip else np.array([0.0, 0.0, 1.0]); _x = np.cross(_y, _d)
+    Rg = np.c_[_x, _y, _d]
+    back = sg*(float(tt_(tip_grasp)) - (x_lo - sg*0.03))                        # start with the fingertip 30 mm beyond the sheet corner
+    P("ALONG-EDGE grasp: fingertip %s, closing plane %.1f mm in from the edge, insert %.0f mm along the edge" % (tip_grasp.round(4).tolist(), a.edge_in*1000, back*1000))
+    T_pre = hand_pose_for_tip(tip_grasp - Rg[:, 2]*back, Rg)
+    T_hi = hand_pose_for_tip(tip_grasp - Rg[:, 2]*back + np.array([0, 0, 0.10]), Rg)
+else:
+    T_pre = hand_pose_for_tip(tip_grasp - Rg[:, 2]*0.10, Rg)
+    T_hi = hand_pose_for_tip(tip_grasp - Rg[:, 2]*0.10 + np.array([0, 0, 0.12]), Rg)
 if a.ik_test:
     T0 = hand_T(); P("start hand", T0[:3, 3].round(3).tolist(), "R cols", T0[:3, :3].round(2).tolist())
     Tt = T0.copy(); Tt[2, 3] -= 0.10; P("test A: same orientation, 100 mm down ->", go(Tt, speed=0.1, settle=1.0))
@@ -272,13 +323,36 @@ STATE["phase"] = "close"; fingers(a.close_q_mm, 0.6); step(int(0.5/DT), T_g)
 Pc = sheet_pts(); Tc = hand_T(); qc = qpos()
 Lc = (np.linalg.inv(Tc) @ np.c_[Pc, np.ones(len(Pc))].T).T[:, :3]
 face = qc[IF[0]] - QOFF
-grip = np.where((np.abs(Lc[:, 0]) <= 0.010) & (np.abs(Lc[:, 1]) <= face + 0.004) & (Lc[:, 2] >= TIP - 0.08) & (Lc[:, 2] <= TIP + 0.003))[0]
+grip = np.where((np.abs(Lc[:, 0]) <= 0.005) & (np.abs(Lc[:, 1]) <= face + 0.001) & (Lc[:, 2] >= TIP - 0.08) & (Lc[:, 2] <= TIP))[0]   # vertices actually clamped: pad footprint (10 mm wide) between the pad faces
+grip_wide = np.where((np.abs(Lc[:, 0]) <= 0.010) & (np.abs(Lc[:, 1]) <= face + 0.004) & (Lc[:, 2] >= TIP - 0.08) & (Lc[:, 2] <= TIP + 0.003))[0]
 pen = int(((np.abs(Lc[:, 0]) <= 0.005) & (np.abs(Lc[:, 1]) > face + 0.0005) & (np.abs(Lc[:, 1]) < face + 0.005) & (Lc[:, 2] >= TIP - 0.08) & (Lc[:, 2] <= TIP)).sum())
-event("closed", pad_gap_mm=round(float((qc[IF[0]] + qc[IF[1]] - 2*QOFF)*1000), 2), n_grip=len(grip), n_inside_pads=pen)
-GL0 = Lc[grip]
-T_up = T_g.copy(); T_up[2, 3] += a.lift
-err = go(T_up, speed=a.speed, settle=0.3, phase="lift"); event("lifted", err_mm_deg=err)
-T_mv = T_up.copy(); T_mv[1, 3] += a.move
+event("closed", n_grip_wide=len(grip_wide), pad_gap_mm=round(float((qc[IF[0]] + qc[IF[1]] - 2*QOFF)*1000), 2), n_grip=len(grip), n_inside_pads=pen)
+GL0 = Lc[grip]; GRIP.update(idx=grip, L0=GL0.copy())
+if a.peel:
+    # one continuous arc (minimum-jerk timing): starts straight up, ends moving inward over the carton, so the sheet
+    # peels off the lid from its edge instead of being dragged over the carton edge
+    STATE["phase"] = "lift"
+    p0 = T_g[:3, 3].copy(); arc_in = 0.12; tip0 = tip_grasp.copy(); Rg0 = T_g[:3, :3].copy()
+    _pax = np.cross(Rg0[:, 2], [0, 0, -1.0]); _pax = _pax/np.linalg.norm(_pax) if np.linalg.norm(_pax) > 1e-6 else TAN.copy()
+    def _Rax(ax, ang):
+        K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); return np.eye(3) + math.sin(ang)*K + (1 - math.cos(ang))*K @ K
+    def arc(sv_):
+        if a.pitch:      # fingertip follows the peel arc; the hand pitches so the approach axis turns toward straight down
+            pt = tip0 - OUT*arc_in*(1 - math.cos(math.pi*sv_/2)) + np.array([0, 0, a.lift*math.sin(math.pi*sv_/2)])
+            return hand_pose_for_tip(pt, _Rax(_pax, math.radians(a.pitch)*sv_) @ Rg0)
+        p = p0.copy(); p -= OUT*arc_in*(1 - math.cos(math.pi*sv_/2)); p[2] += a.lift*math.sin(math.pi*sv_/2); T = T_g.copy(); T[:3, 3] = p; return T
+    plen = sum(np.linalg.norm(arc((k + 1)/200)[:3, 3] - arc(k/200)[:3, 3]) for k in range(200))
+    dur = plen/a.speed*1.5; n_ = int(dur/DT)
+    for k in range(1, n_ + 1):
+        tau = k/n_; sv_ = 10*tau**3 - 15*tau**4 + 6*tau**5
+        step(1, arc(sv_))
+    T_up = arc(1.0); step(int(0.3/DT), T_up)
+    err = (float(np.linalg.norm(hand_T()[:3, 3] - T_up[:3, 3])*1000), 0.0)
+else:
+    T_up = T_g.copy(); T_up[2, 3] += a.lift
+    err = go(T_up, speed=a.speed, settle=0.3, phase="lift")
+event("lifted", err_mm_deg=err)
+T_mv = T_up.copy(); T_mv[:3, 3] += OUT*a.move
 err = go(T_mv, speed=a.speed, settle=0.2, phase="move"); event("moved", err_mm_deg=err)
 P_h0 = sheet_pts(); T_h0 = hand_T()
 STATE["phase"] = "hold"; step(int(a.hold/DT), T_mv)
@@ -286,25 +360,36 @@ P_h1 = sheet_pts(); T_h1 = hand_T()
 def rel(Pn, T): return (np.linalg.inv(T) @ np.c_[Pn, np.ones(len(Pn))].T).T[:, :3]
 slip_hold = float(np.linalg.norm(rel(P_h1, T_h1)[grip] - rel(P_h0, T_h0)[grip], axis=1).max()*1000) if len(grip) else float("nan")
 slip_total = float(np.linalg.norm(rel(P_h1, T_h1)[grip] - GL0, axis=1).max()*1000) if len(grip) else float("nan")
+_Lh = rel(P_h1, T_h1)[grip] if len(grip) else np.zeros((0, 3))
+_qh = qpos(); _face_h = _qh[IF[0]] - QOFF
+_La = rel(P_h1, T_h1); _fp = (np.abs(_La[:, 0]) <= 0.005)
+_fp = (np.abs(_La[:, 0]) <= 0.0105)
+n_clamped = int((_fp & (np.abs(_La[:, 1]) <= _face_h + 0.0065) & (_La[:, 2] >= TIP - 0.08) & (_La[:, 2] <= TIP)).sum())   # between the fingers incl. the 2 mm ribs / 6 mm recess of the hook pad
+n_in_finger = int((_fp & (np.abs(_La[:, 1]) > _face_h + 0.0005) & (np.abs(_La[:, 1]) < _face_h + 0.025) & (_La[:, 2] >= TIP - 0.08) & (_La[:, 2] <= TIP)).sum())
+n_below_tip = int(((np.abs(_La[:, 0]) <= 0.005) & (np.abs(_La[:, 1]) <= 0.034) & (_La[:, 2] > TIP) & (_La[:, 2] <= TIP + 0.02)).sum())
+in_pad_hold = n_clamped
 clear_min = float(P_h1[:, 2].min() - BOX_TOP)
 stretch = float((np.linalg.norm(P_h1[EDGES[:, 0]] - P_h1[EDGES[:, 1]], axis=1)/REST_LEN).max())
 event("held", min_z_above_carton_top_mm=round(clear_min*1000, 1), slip_hold_mm=round(slip_hold, 2), slip_since_close_mm=round(slip_total, 2), max_edge_stretch=round(stretch, 3))
-STATE["phase"] = "release"; fingers(40.0, 0.5); step(int(1.5/DT), T_mv)
+STATE["phase"] = "release"; fingers(40.0, 0.5); step(int(0.3/DT), T_mv)
+T_back = T_mv.copy(); T_back[:3, 3] -= T_mv[:3, 2]*0.10                       # withdraw along the approach axis so the hook fingers slide out
+go(T_back, speed=0.10, settle=0.2, phase="release"); step(int(1.5/DT), T_back)
 P_r = sheet_pts()
 drop = float((P_h1[grip, 2] - P_r[grip, 2]).mean()*1000) if len(grip) else float("nan")
-Lr = rel(P_r, hand_T()); still = int(((np.abs(Lr[:, 0]) <= 0.01) & (np.abs(Lr[:, 1]) <= 0.034) & (Lr[:, 2] >= TIP - 0.08) & (Lr[:, 2] <= TIP)).sum())
-event("released", grip_drop_mm=round(drop, 1), verts_left_between_pads=still)
+Lr = rel(P_r, hand_T()); still = int(((np.abs(Lr[:, 0]) <= 0.06) & (np.abs(Lr[:, 1]) <= 0.045) & (Lr[:, 2] >= TIP - 0.10) & (Lr[:, 2] <= TIP + 0.01)).sum())   # any sheet vertex still around the fingers
+fell = float((P_h1[:, 2].mean() - P_r[:, 2].mean())*1000)
+event("released", grip_drop_mm=round(drop, 1), verts_left_near_fingers=still, sheet_mean_drop_mm=round(fell, 1))
 nan = bool(np.isnan(P_r).any() or np.isnan(P_h1).any())
 moved = float(np.linalg.norm(T_h1[:3, 3] - REC["events"]["closed"]["hand"]))*1000 if "closed" in REC["events"] else 0.0
-crit = dict(c1_clear=clear_min > 0.005, c2_hold_slip=(slip_hold < 5.0), c3_moved=(moved >= 100.0 and clear_min > 0.005),
-            c4_release=(drop >= 30.0 and still == 0), c5_no_nan_stretch=(not nan and stretch < 1.2))
-R = dict(passed=all(crit.values()), criteria=crit, n_between_open=len(between), n_grip=len(grip), pad_gap_closed_mm=REC["events"]["closed"]["pad_gap_mm"],
+crit = dict(c1_clear=clear_min > 0.005, c2_hold_slip=(slip_hold < 5.0 and n_clamped >= 3), c3_moved=(moved >= 100.0 and clear_min > 0.005),
+            c4_release=(drop >= 30.0 and still == 0 and fell >= 100.0), c5_no_nan_stretch=(not nan and stretch < 1.2))
+R = dict(passed=all(crit.values()), criteria=crit, t_first_slip=GRIP.get("t_slip"), phase_first_slip=GRIP.get("phase_slip"), slip_max_mm=round(GRIP.get("slip_max", float("nan")), 2), clamped_at_hold=n_clamped, in_finger_at_hold=n_in_finger, below_tip_at_hold=n_below_tip, pad_gap_hold_mm=round(float((_qh[IF[0]] + _qh[IF[1]] - 2*QOFF)*1000), 2), lift_reseat_max_mm=round(GRIP.get("slip_max", float("nan")), 2), n_between_open=len(between), n_grip=len(grip), pad_gap_closed_mm=REC["events"]["closed"]["pad_gap_mm"],
          n_inside_pads=pen, clear_min_mm=round(clear_min*1000, 1), slip_hold_mm=round(slip_hold, 2), slip_since_close_mm=round(slip_total, 2),
-         hand_travel_from_grasp_mm=round(moved, 1), max_edge_stretch=round(stretch, 3), release_drop_mm=round(drop, 1), nan=nan, sheet_mass_g=round(MASS*1000, 2))
-REC["result"] = R
+         hand_travel_from_grasp_mm=round(moved, 1), max_edge_stretch=round(stretch, 3), release_drop_mm=round(drop, 1), sheet_mean_drop_mm=round(fell, 1), verts_near_fingers_after_release=still, nan=nan, sheet_mass_g=round(MASS*1000, 2))
+REC["result"] = R; REC["grip_trace_hand_frame_mm"] = GRIP.get("trace", [])
 P("RESULT", json.dumps(R))
-json.dump(REC, open(OUT, "w"), indent=1, default=float)
-np.savez_compressed(os.path.splitext(OUT)[0] + ".npz", P0=P0, Pc=Pc, P_h1=P_h1, P_r=P_r, tri=TRI)
+json.dump(REC, open(OUTP, "w"), indent=1, default=float)
+np.savez_compressed(os.path.splitext(OUTP)[0] + ".npz", P0=P0, Pc=Pc, P_h1=P_h1, P_r=P_r, tri=TRI, T_close=Tc, T_hold=T_h1, grip=grip)
 if RAW is not None: RAW.close(); P("video", a.video)
 LOG.close()
 app.close()

@@ -1,0 +1,21 @@
+argv: fr3_sheet_task.py --seed 6 --video videos/fr3_bubblewrap_physical_grasp_demo.mp4 --out runs/demo_s6.json
+carton bbox [0.185, -0.135, 0.834] [0.415, 0.135, 0.9679]
+sheet: 36x36 nodes, 245 mm, 6.0 g, E 5000000, bend 12000.00, thick 4.0 mm, ro/co 2.0/6.0 mm, maxvel 1.44 m/s, selfcol 1, edge y 0.1934, seed 6 (dxy [0.38, -1.57] mm, yaw -0.79 deg)
+arm dofs 9 links 11; arm idx [0, 1, 2, 3, 4, 5, 6] finger idx [7, 8] hand link 8; jacobian shape (1, 10, 6, 9)
+arm gains (stiffness, damping) on arm dofs: [20000.0, 20000.0, 20000.0, 20000.0, 20000.0, 20000.0, 20000.0] [848.5, 848.5, 848.5, 848.5, 848.5, 848.5, 848.5] finger: [3000.0, 0.0] max force finger [20.0, 0.0]
+arm joint limits (deg): [[-166.2, 166.2], [-105.2, 105.2], [-166.2, 166.2], [-176.3, -6.7], [-164.8, 164.8], [25.2, 264.8], [-174.8, 174.8]]
+settled: sheet z 0.9580..0.9704, edge centre (tan 0.3021, out 0.1929, z 0.9620), droop at edge 8.9 mm, overhang dir y
+[  1.50 s] settled      hand [0.2099, 0.3003, 1.2975] fingers [40.0, 40.0] {'z_edge': 0.962}
+overhang profile (mm past carton edge, mm vs carton top): [(57.9, np.float64(-5.8)), (51.0, np.float64(-4.7)), (44.1, np.float64(-3.7)), (37.1, np.float64(-2.7)), (30.2, np.float64(-1.7)), (23.3, np.float64(-0.8)), (16.3, np.float64(0.1)), (9.4, np.float64(0.9)), (2.4, np.float64(1.5)), (-4.6, np.float64(2.0))]
+fingertip target [0.3052, 0.1629, 0.9665], sheet slope dz/dy -0.145 (-8.3 deg)
+[  3.16 s] above        hand [0.3052, 0.4176, 1.0496] fingers [40.0, 40.0] {'err_mm_deg': (0.05690831068007986, 0.00566338857221793)}
+[  4.47 s] pre_grasp    hand [0.3052, 0.4175, 0.9296] fingers [40.0, 40.0] {'err_mm_deg': (0.20917545391545267, 0.0)}
+[  6.97 s] at_grasp     hand [0.3052, 0.3187, 0.9439] fingers [40.0, 40.0] {'err_mm_deg': (0.0005968858409792966, 0.0)}
+vertices between the open pads: 5
+[  8.07 s] closed       hand [0.3052, 0.3187, 0.9439] fingers [6.757, 6.757] {'n_grip_wide': 15, 'pad_gap_mm': 2.31, 'n_grip': 5, 'n_inside_pads': 0}
+[ 17.21 s] lifted       hand [0.3052, 0.0656, 1.4223] fingers [6.755, 6.755] {'err_mm_deg': (0.0005837867790347844, 0.0)}
+[ 18.92 s] moved        hand [0.3052, 0.2156, 1.4223] fingers [6.752, 6.752] {'err_mm_deg': (0.06947951223614694, 0.0)}
+[ 20.92 s] held         hand [0.3052, 0.2156, 1.4223] fingers [6.75, 6.75] {'min_z_above_carton_top_mm': 79.9, 'slip_hold_mm': 0.68, 'slip_since_close_mm': 2.29, 'max_edge_stretch': 1.005}
+[ 24.42 s] released     hand [0.3052, 0.2299, 1.5212] fingers [40.0, 40.0] {'grip_drop_mm': 216.5, 'verts_left_near_fingers': 0, 'sheet_mean_drop_mm': 216.1}
+RESULT {"passed": true, "criteria": {"c1_clear": true, "c2_hold_slip": true, "c3_moved": true, "c4_release": true, "c5_no_nan_stretch": true}, "t_first_slip": null, "phase_first_slip": null, "slip_max_mm": 4.7, "clamped_at_hold": 15, "in_finger_at_hold": 0, "below_tip_at_hold": 2, "pad_gap_hold_mm": 2.3, "lift_reseat_max_mm": 4.7, "n_between_open": 5, "n_grip": 5, "pad_gap_closed_mm": 2.31, "n_inside_pads": 0, "clear_min_mm": 79.9, "slip_hold_mm": 0.68, "slip_since_close_mm": 2.29, "hand_travel_from_grasp_mm": 489.4, "max_edge_stretch": 1.005, "release_drop_mm": 216.5, "sheet_mean_drop_mm": 216.1, "verts_near_fingers_after_release": 0, "nan": false, "sheet_mass_g": 6.0}
+video videos/fr3_bubblewrap_physical_grasp_demo.mp4
