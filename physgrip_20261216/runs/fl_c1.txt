@@ -1,0 +1,20 @@
+argv: fr3_flap_task.py --fold_memory 0 --straddle 0.05 --cand 1 --out runs/fl_c1.json
+carton walls bbox [0.185, -0.135, 0.834] [0.415, 0.135, 0.9605]
+wrap -> surface deformable at /World/plate: 1296 pts, spacing 13.9 mm, sheet 487 mm, 23.7 g, E 5000000, bend 12000, thick 4.0 mm, ro/co 2.0/6.0 mm, maxvel 1.44, selfcol 1 (flat filter pose, 6.0 mm)
+arm dofs 9 links 11; arm idx [0, 1, 2, 3, 4, 5, 6] finger idx [7, 8] hand link 8; jacobian shape (1, 10, 6, 9)
+arm gains (stiffness, damping) on arm dofs: [20000.0, 20000.0, 20000.0, 20000.0, 20000.0, 20000.0, 20000.0] [848.5, 848.5, 848.5, 848.5, 848.5, 848.5, 848.5] finger: [3000.0, 0.0] max force finger [20.0, 0.0]
+arm joint limits (deg): [[-166.2, 166.2], [-105.2, 105.2], [-166.2, 166.2], [-176.3, -6.7], [-164.8, 164.8], [25.2, 264.8], [-174.8, 174.8]]
+settled: wrap z 0.8351..0.9762, walls top 0.9605, mug at [0.3042, 0.0115, 0.8766]
+[  2.50 s] settled      hand [0.2099, 0.3003, 1.2975] fingers [40.0, 40.0] 
+mug collision points: 24832 bbox [0.247, -0.052, 0.839] [0.359, 0.076, 0.932]
+edge candidates (z, side, v, d_z, in-pad, near-body, normal-angle, fingers-inside-walls, mug clearance mm), top 12: [(0.9762497544288635, 'j0', 18, -0.29, -1, -1, -1, None), (0.9761995077133179, 'j0', 19, -0.32, 4, 8, 8, True, 1), (0.9761391878128052, 'j0', 17, -0.3, -1, -1, -1, None), (0.9758297801017761, 'j0', 20, -0.4, 4, 8, 6, True, 1), (0.9757478833198547, 'j0', 16, -0.3, -1, -1, -1, None), (0.9757174253463745, 'j0', 21, -0.47, 4, 4, 5, True, 12), (0.9756549000740051, 'j0', 22, -0.52, 4, 2, 5, True, 23), (0.9750421643257141, 'j0', 23, -0.55, 4, 1, 4, True, 31), (0.9745919704437256, 'j0', 15, -0.35, 4, 9, 1, True, 0), (0.9731339812278748, 'j0', 14, -0.4, 4, 12, 1, True, 1), (0.9728857278823853, 'j0', 12, -0.48, 4, 6, 3, True, 24), (0.9728020429611206, 'j1', 1276, -0.16, -1, -1, -1, None)]
+candidates passing all gates: 5
+per side d_z range: {'j0': (-0.58, -0.29), 'j1': (-0.5, -0.16), 'i0': (-0.73, -0.17), 'i1': (-0.72, -0.09)}
+flap j0: grasp v22 (4 in pad band, 2 near finger bodies, normal 5 deg), fingertip [0.3657, 0.066, 0.9496], approach [0.853, -0.014, -0.521], closing [-0.521, -0.038, -0.852]; fold pivot [0.4059, 0.0644, 0.9051] (v274), outward [1.0, 0.0, 0.0]
+[  4.28 s] above        hand [0.1214, 0.0522, 1.119] fingers [40.0, 40.0] {'err_mm_deg': (31.38751996716814, 4.789840591964548)}
+[  8.31 s] at_grasp     hand [0.2396, 0.0491, 1.139] fingers [40.0, 40.0] {'err_mm_deg': (109.3800405375663, 12.56484429472669)}
+[  9.41 s] closed       hand [0.2396, 0.0491, 1.139] fingers [6.6, 6.6] {'pad_gap_mm': 2.0, 'n_grip': 0}
+[ 13.71 s] lifted       hand [0.3296, 0.1384, 1.1118] fingers [5.943, 5.843] {'err_mm_deg': (82.16229183044578, 0.0)}
+[ 13.71 s] moved        hand [0.3296, 0.1384, 1.1118] fingers [5.943, 5.843] {'err_mm_deg': (82.16229183044578, 0.0)}
+[ 15.71 s] held         hand [0.3296, 0.1384, 1.1118] fingers [5.943, 5.843] {'flap_edge_toward_wall_mm': -0.0, 'slip_hold_mm': nan, 'clamped': 0, 'mug_moved_mm': 0.16, 'max_edge_stretch': 1.019}
+RESULT {"passed": false, "criteria": {"c0_ik_ok": false, "cB1_clamped": false, "cB2_hold_slip": false, "cB3_flap_opened": false, "cB4_mug": true, "cB5_no_nan_stretch": true}, "flap": "j0", "grasp_vertex": 22, "n_grip": 0, "clamped_at_hold": 0, "slip_hold_mm": NaN, "lift_reseat_max_mm": NaN, "flap_edge_toward_wall_mm": -0.0, "mug_moved_mm": 0.16, "springback_after_release_mm": -0.0, "max_edge_stretch": 1.019, "nan": false, "swing_deg": 45.0, "pad_gap_hold_mm": 0.59}

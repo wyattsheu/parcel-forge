@@ -1,0 +1,11 @@
+argv: fr3_flap_task.py --fold_memory 0 --out runs/fl2.json
+carton walls bbox [0.185, -0.135, 0.834] [0.415, 0.135, 0.9605]
+wrap -> surface deformable at /World/plate: 1296 pts, spacing 13.9 mm, sheet 487 mm, 23.7 g, E 5000000, bend 12000, thick 4.0 mm, ro/co 2.0/6.0 mm, maxvel 1.44, selfcol 1 (flat filter pose, 6.0 mm)
+arm dofs 9 links 11; arm idx [0, 1, 2, 3, 4, 5, 6] finger idx [7, 8] hand link 8; jacobian shape (1, 10, 6, 9)
+arm gains (stiffness, damping) on arm dofs: [20000.0, 20000.0, 20000.0, 20000.0, 20000.0, 20000.0, 20000.0] [848.5, 848.5, 848.5, 848.5, 848.5, 848.5, 848.5] finger: [3000.0, 0.0] max force finger [20.0, 0.0]
+arm joint limits (deg): [[-166.2, 166.2], [-105.2, 105.2], [-166.2, 166.2], [-176.3, -6.7], [-164.8, 164.8], [25.2, 264.8], [-174.8, 174.8]]
+settled: wrap z 0.8351..0.9762, walls top 0.9605, mug at [0.3042, 0.0116, 0.8766]
+[  2.50 s] settled      hand [0.2099, 0.3003, 1.2975] fingers [40.0, 40.0] 
+edge candidates (z, side, v, d_z, in-pad, near-body, normal-angle, fingers-inside-walls), top 12: [(0.9761698842048645, 'j0', 18, -0.29, -1, -1, -1, None), (0.9761237502098083, 'j0', 19, -0.32, 2, 8, 8, True), (0.9760703444480896, 'j0', 17, -0.3, -1, -1, -1, None), (0.9757632613182068, 'j0', 20, -0.4, 2, 8, 6, True), (0.9756855964660645, 'j0', 16, -0.3, -1, -1, -1, None), (0.9756718277931213, 'j0', 21, -0.47, 2, 6, 5, True), (0.9756148457527161, 'j0', 22, -0.52, 2, 4, 5, True), (0.9750002026557922, 'j0', 23, -0.55, 2, 3, 4, True), (0.9745379090309143, 'j0', 15, -0.35, 2, 12, 1, True), (0.9730802774429321, 'j0', 14, -0.4, 2, 15, 1, True), (0.972820520401001, 'j0', 12, -0.48, 2, 4, 3, True), (0.9727756381034851, 'j1', 1276, -0.16, -1, -1, -1, None)]
+per side d_z range: {'j0': (-0.58, -0.29), 'j1': (-0.5, -0.16), 'i0': (-0.73, -0.17), 'i1': (-0.72, -0.09)}
+NO pinchable flap edge (gates: >=3 in pad band, finger body clear, normal angle < 35 deg, fingers inside the walls)
