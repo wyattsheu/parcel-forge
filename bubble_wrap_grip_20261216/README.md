@@ -34,10 +34,22 @@
    | volume 板 + **運動學**指墊 | 提起 77–78 mm |
    | **surface deformable 片 + 動態指墊（FR3 同款 drive）** | **停在 1.6 mm，提起 78 mm** |
 
-4. **改成 surface deformable 是最有希望的「純物理」方向**（測試平台實測；FR3 場景內還在測）。
-   這和 NVIDIA 新的 surface deformable / Newton VBD 方向一致。
-   `scripts/fr3_grip_demo.py --surface_wrap 1` 會用原包材的 36×36 布面層建成 surface deformable，
-   再用真實 FR3 手指夾。這一項在 FR3 場景的結果還沒有出來。
+4. **surface deformable：測試平台夾得起來，FR3 場景裡還沒成功**（實測）。
+   `scripts/fr3_grip_demo.py --surface_wrap 1` 會把原包材的 36×36 布面層建成 surface deformable
+   （E 2e4、bend 1、厚度 4 mm、密度 25），再用真實 FR3 手指（原本的 drive、GPU pipeline）去夾。
+   夾點固定在 v827 靜置後的位置，手轉到和布面平行，插深 12 mm（`results/surface_wrap/`）：
+
+   | 合爪（每側） | 摩擦 | 合爪前兩指間頂點 | 結果 |
+   |---|---|---|---|
+   | 7.1 mm | 0.8 | 4 | 手指被擋在 7.12 mm（有反作用力），提起時滑掉，最高 11 mm |
+   | 6.6 mm | 0.8 | 13 | 最高帶起 43 mm（19 點升超過 20 mm），然後滑掉 |
+   | 6.1 mm | 0.8 | 6 | 擋在 6.28 mm，合爪時布被甩開（約 7 m/s），最高 13 mm |
+   | 6.6 mm | 2 | 47 | 合完兩指間 0 點，最高 14 mm |
+   | 6.1 mm | 2 | 9 | 最高 15 mm |
+
+   和 volume 版本比：手指會被布擋住，也帶得起一部分布，但還不夠夾住。
+   推測（未驗證）：surface 版本的靜止形狀是包好的形狀加上彎曲剛度，會一直把布拉回原位；夾點附近的網格對 10 mm 寬的指墊來說太粗；合爪時布被甩開。
+   自動選點在 surface 版本找不到合適的布邊（`SW_auto` 退回夾頂上的接縫，無效）。
 5. **6.0.1 的 attachment 退化（實測，已找到修法）。** colleague 的 `deform_wrap_test.py` 在 6.0.1 翻片時，整張布會被拖走，
    原因同第 1 點的注意事項。拿掉 auto API 之後，6.0.1 的結果是 20/48/73/100%，和 5.1 的 20/51/71/100% 相符。
 6. **無效的實驗（已排除，不要引用）：**
@@ -79,6 +91,6 @@ python6.sh scripts/pad_rig.py --plate surface --young 20000 --thick_mm 4 --grid_
 
 ## 還沒做的
 
-- surface deformable 包材在 FR3 場景內的夾持結果（第 4 點）。
+- surface deformable 包材在 FR3 場景內還夾不起來（第 4 點）：可以試更細的布邊網格、較低的彎曲剛度或平的靜止形狀、較慢的合爪。
 - 「夾住後黏上」還沒接進 `fr3_v3_parallel_backend.py` 的完整雙臂流程（後端不在這台機器上）。
 - Newton VBD（需要 Isaac Lab 3 / Isaac Sim 6.2）沒有測。

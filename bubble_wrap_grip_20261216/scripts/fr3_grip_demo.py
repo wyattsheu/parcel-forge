@@ -520,7 +520,7 @@ platev = sv.create_rigid_body_view("/World/HarnessPlate") if a.target == "rigid"
 defv = None
 if a.target == "wrap":
     try:
-        defv = sv.create_volume_deformable_body_view(PLATE); P("volume deformable view count", defv.count, "max nodes", defv.max_simulation_nodes_per_body)
+        defv = (sv.create_surface_deformable_body_view(PLATE) if a.surface_wrap else sv.create_volume_deformable_body_view(PLATE)); P("deformable view count", defv.count, "max nodes", defv.max_simulation_nodes_per_body)
     except Exception as e:
         P("volume deformable view failed -> using USD points:", e); defv = None
 import torch
@@ -689,6 +689,7 @@ if CAMS:   # aim both cameras at the grasp point: one looking along the closing 
 Rg = hand_R(axv)
 if a.align_normal and a.target == "wrap":
     _Pn = wrap_pts(); from collections import Counter as _C
+    if a.surface_wrap: SURF_TRI = TET[:, :3]
     if "SURF_TRI" not in globals():
         _fc = _C()
         for _t in TET:
