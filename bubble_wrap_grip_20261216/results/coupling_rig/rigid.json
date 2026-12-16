@@ -1,0 +1,28 @@
+{
+ "cfg": {
+  "plate": "rigid",
+  "thick_mm": 8.0,
+  "layers": 6,
+  "grid_mm": 7.0,
+  "young": 2000000.0,
+  "density": 25.0,
+  "fric": 0.8,
+  "artic": 0,
+  "maxforce": 20.0,
+  "out": "r/rigid.json"
+ },
+ "pad_x_open_mm": [
+  -22.5,
+  22.5
+ ],
+ "pad_x_closed_mm": [
+  -6.309999942779541,
+  6.360000133514404
+ ],
+ "pad_gap_closed_mm": 7.66,
+ "plate_thick_mm": 8.0,
+ "plate_mean_rise_mm": 80.0,
+ "plate_top_rise_mm": 80.0,
+ "pad_gap_end_mm": 7.67,
+ "nan": false
+}

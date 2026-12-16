@@ -1,0 +1,38 @@
+{
+ "cfg": {
+  "plate": "deform",
+  "thick_mm": 4.0,
+  "layers": 2,
+  "grid_mm": 14.0,
+  "young": 2000.0,
+  "bend": 4.0,
+  "density": 625.0,
+  "fric": 0.8,
+  "artic": 0,
+  "maxforce": 20.0,
+  "stiff": 3000.0,
+  "damp": 60.0,
+  "target_gap": -1.0,
+  "kin": 3.0,
+  "out": "r/VOL_KIN_6g.json"
+ },
+ "P1_xspan_top_mm": [
+  -0.4,
+  29.1
+ ],
+ "P1_zmin_mm": 100.5,
+ "pad_x_open_mm": [
+  -22.5,
+  22.5
+ ],
+ "pad_x_closed_mm": [
+  -4.0,
+  4.0
+ ],
+ "pad_gap_closed_mm": 3.0,
+ "plate_thick_mm": 4.0,
+ "plate_mean_rise_mm": -0.8,
+ "plate_top_rise_mm": -0.1,
+ "pad_gap_end_mm": 3.0,
+ "nan": false
+}

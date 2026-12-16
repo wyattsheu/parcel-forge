@@ -1,0 +1,37 @@
+argv: fr3_grip_demo.py --target wrap --grasp pin --grasp_xyz 0.2331,0.0378,0.9295 --axis -114.6 --lift_mm 100 --hold_s 1.0 --close_target_mm 6.1 --cpu_pipeline 1 --kin_hand 1 --out runs/KH_g1.json
+isaacsim 6.0.1.0 omni.physx 110.1.13 python 3.12.3
+effective: {"finger_joint1": {"drive:linear:physics:stiffness": 3000.0, "drive:linear:physics:damping": 60.0, "drive:linear:physics:maxForce": 20.0, "physics:lowerLimit": 0.005836800206452608, "physics:upperLimit": 0.03999999910593033, "physxJoint:maxJointVelocity": 0.20000000298023224}, "finger_joint2": {"physxMimicJoint:rotX:gearing": -1.0, "physics:lowerLimit": 0.005836800206452608, "physics:upperLimit": 0.03999999910593033, "apiSchemas": ["PhysxJointAPI", "PhysxMimicJointAPI:rotX", "PhysicsJointStateAPI:linear", "IsaacJointAPI"]}, "finger_material": {"physics:staticFriction": 1.0, "physics:dynamicFriction": 0.800000011920929, "path": "/World/ContactPhysics/Material"}, "finger_collider": {"physics:approximation": "convexDecomposition", "physxCollision:contactOffset": 0.0010000000474974513, "physxCollision:restOffset": 0.0}, "masses": {"panda_hand": 0.5583304762840271, "panda_leftfinger": 0.034347884356975555, "panda_rightfinger": 0.034347884356975555}, "hand_apis": ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "IsaacLinkAPI", "PhysxContactReportAPI", "PhysxRigidBodyAPI"], "wrap_material": {"omniphysics:youngsModulus": 2000.0, "omniphysics:poissonsRatio": 0.44999998807907104, "omniphysics:density": 25.0, "omniphysics:staticFriction": 0.800000011920929, "omniphysics:dynamicFriction": 0.800000011920929, "physxDeformableMaterial:elasticityDamping": 0.019999999552965164}, "wrap_body": {"physxDeformableBody:selfCollision": false, "physxDeformableBody:maxDepenetrationVelocity": 0.5, "physxDeformableBody:linearDamping": 0.6000000238418579, "physxCollision:contactOffset": 0.0020000000949949026, "physxCollision:restOffset": 0.0005000000237487257, "physxDeformableBody:solverPositionIterationCount": 128, "physxDeformableBody:collisionIterationMultiplier": 2, "physxDeformableBody:collisionPairUpdateFrequency": 2}, "close_target": 0.0060999999999999995, "open_target": 0.04}
+physics scene: World() changed {'physxScene:broadphaseType': ('GPU', 'MBP'), 'physxScene:enableGPUDynamics': ('True', 'False')} -> restored the authored values
+physics scene now: {'physxScene:enableGPUDynamics': 'True', 'physxScene:broadphaseType': 'GPU', 'physxScene:solverType': 'TGS', 'physxScene:timeStepsPerSecond': '240'}
+kin_hand: FR3 hand + fingers kinematic, posed from USD each step (finger speed 0.085 m/s)
+initialize_kinematic_bodies() ok
+volume deformable view count 1 max nodes 0
+t=0 (after 2 physics steps in world.reset): nodal count 3116 (USD 3116), |nodal - USD points| max 7.33e-04 m median 5.04e-04 m, nearest-USD-point index matches for 96.0% (sampled) mean diff vector (mm) [0.005, 0.001, -0.455]
+t=0 tets: 0 inverted (<=0), min vol ratio 0.971
+[ 0.508 s] freeair_open   q1 40.000 mm q2 40.000 mm pad gap 68.80 mm hand z 1.2574
+[ 1.008 s] freeair_closed q1 5.837 mm q2 5.837 mm pad gap 0.47 mm hand z 1.2574
+[ 1.508 s] freeair_reopen q1 40.000 mm q2 40.000 mm pad gap 68.80 mm hand z 1.2574
+FREEAIR open: q1 40.000 q2 40.000 mm | closed (target 5.837): q1 5.837 q2 5.837 mm | reopen: q1 40.000 q2 40.000 mm
+hand tracking during settle (hanging in the carrier): err 0.000 mm tilt 0.000 deg
+TARGET: {"v": 1925, "xyz": [0.2331, 0.0378, 0.9295], "axis_xy": [-0.41628079226040104, -0.9092361090470686], "axis": "-114.6", "clear_mm": [27.1, 33.4], "score_mm": 27.1, "type": "slab", "how": "pin", "tip_z": 0.9175, "straddle_actual_mm": 12.0, "press_in_mm": [0.0, 0.0], "layer": "slab", "height_above_box_floor_mm": 92.5}
+PIN (reuse this exact grasp in other runs): --grasp_xyz 0.2331,0.0378,0.9295 --axis -114.60
+[ 3.350 s] pre_close      q1 40.000 mm q2 40.000 mm pad gap 68.80 mm hand z 1.0749
+before close: wrap vertices between the pads: 2 (|x|<7 mm), 8 (|x|<15 mm)
+[ 3.750 s] closed         q1 6.100 mm q2 6.100 mm pad gap 1.00 mm hand z 1.0749
+[ 4.250 s] after_wait     q1 6.100 mm q2 6.100 mm pad gap 1.00 mm hand z 1.0749
+   pre-close between-pad vertex  791 slab         hand-frame (x,y,z) mm before [9.8, -11.2, 149.2] -> after close+wait [10.7, -11.1, 151.8]  (|y| inner face before 34.4, after 0.5)
+   pre-close between-pad vertex  827 slab         hand-frame (x,y,z) mm before [-4.5, -3.9, 152.1] -> after close+wait [-0.1, -2.4, 159.6]  (|y| inner face before 34.4, after 0.5)
+   pre-close between-pad vertex 1134 slab         hand-frame (x,y,z) mm before [14.9, 24.2, 143.0] -> after close+wait [15.3, 24.2, 142.9]  (|y| inner face before 34.4, after 0.5)
+   pre-close between-pad vertex 1135 slab         hand-frame (x,y,z) mm before [8.3, 10.2, 146.9] -> after close+wait [8.7, 10.3, 146.9]  (|y| inner face before 34.4, after 0.5)
+   pre-close between-pad vertex 1136 slab         hand-frame (x,y,z) mm before [7.8, -3.8, 156.5] -> after close+wait [8.0, -3.8, 156.3]  (|y| inner face before 34.4, after 0.5)
+   pre-close between-pad vertex 1889 slab         hand-frame (x,y,z) mm before [11.3, -7.7, 150.6] -> after close+wait [13.1, -7.7, 153.4]  (|y| inner face before 34.4, after 0.5)
+   pre-close between-pad vertex 1925 slab         hand-frame (x,y,z) mm before [-1.4, -1.6, 152.6] -> after close+wait [3.9, -0.5, 159.6]  (|y| inner face before 34.4, after 0.5)
+   pre-close between-pad vertex 2116 slab         hand-frame (x,y,z) mm before [11.3, 10.5, 149.1] -> after close+wait [11.7, 10.5, 149.1]  (|y| inner face before 34.4, after 0.5)
+after close+wait: between pads 0 (|x|<7 mm) / 0 (|x|<15 mm, +2 mm); inverted tets 2; tets near pads 28, vol ratio min 0.868 median 1.015; tets < 10% rest vol: 17
+[ 5.254 s] mid_lift       q1 6.100 mm q2 6.100 mm pad gap 1.00 mm hand z 1.1250
+[ 6.254 s] end_lift       q1 6.100 mm q2 6.100 mm pad gap 1.00 mm hand z 1.1749
+[ 7.254 s] end_hold       q1 6.100 mm q2 6.100 mm pad gap 1.00 mm hand z 1.1749
+snapshots -> /isaac-sim/test_scripts/wyattsheu/bobble_warp/grip_debug_20261216/demo/runs/KH_g1.npz ['t0', 'settled', 'pre_close', 'closed', 'after_wait', 'end_lift', 'end_hold']
+SUMMARY target=wrap follow_pad=None follow_wide=None follow_pre=0.02 (n 0/0/8) hand_rise=100.0mm max_vertex_rise=18.1mm | between pre=2/8 close=0/0 end=0/0 | q_close=(6.10,6.10) q_midlift=(6.10,6.10) gap_close=1.00mm | inv_tets close=2 max=6 volratio_min=0.868 | nan=False | vmax close=1.334 wait=0.936 lift=0.744 m/s (near 0.752/0.936/0.311) | sheet_far_med=1.6mm frac>15mm=0.082 mug=6.0mm | track_err=0.00mm tilt=0.00deg | vmax settle(no contact)=1.283 m/s
+FREEAIR_SUMMARY open q=(40.000,40.000) closed q=(5.837,5.837) target 5.837 reopen q=(40.000,40.000) mm
+wrote /isaac-sim/test_scripts/wyattsheu/bobble_warp/grip_debug_20261216/demo/runs/KH_g1.json

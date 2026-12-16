@@ -1,0 +1,37 @@
+{
+ "cfg": {
+  "plate": "deform",
+  "thick_mm": 8.0,
+  "layers": 6,
+  "grid_mm": 7.0,
+  "young": 2000000.0,
+  "density": 25.0,
+  "fric": 0.8,
+  "artic": 0,
+  "maxforce": 1000.0,
+  "stiff": 100000.0,
+  "damp": 2000.0,
+  "target_gap": 7.0,
+  "kin": 0.0,
+  "out": "r/STIFF.json"
+ },
+ "P1_xspan_top_mm": [
+  -5.0,
+  5.7
+ ],
+ "P1_zmin_mm": 100.1,
+ "pad_x_open_mm": [
+  -22.5,
+  22.5
+ ],
+ "pad_x_closed_mm": [
+  -6.0,
+  6.0
+ ],
+ "pad_gap_closed_mm": 7.0,
+ "plate_thick_mm": 8.0,
+ "plate_mean_rise_mm": -0.2,
+ "plate_top_rise_mm": -0.5,
+ "pad_gap_end_mm": 7.0,
+ "nan": false
+}
