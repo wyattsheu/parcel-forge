@@ -41,7 +41,7 @@ ap.add_argument("--peel", type=int, default=1, help="1 = after closing, lift alo
 ap.add_argument("--board_mu", type=float, default=-1.0, help=">0: a thin static board (2 mm) on the carton top under the sheet with this friction (average combine)")
 ap.add_argument("--export_usd", default="", help="save the edited scene (lids closed, kinematic carton, bubble sheet) as a flattened USD and exit")
 ap.add_argument("--finger_mu", type=float, default=-1.0, help="diagnostic: override the finger contact material friction (/World/ContactPhysics/Material)")
-ap.add_argument("--fold_memory", type=int, default=1); ap.add_argument("--cand", type=int, default=0); ap.add_argument("--body_max", type=int, default=6); ap.add_argument("--diag_mug_off_at_grasp", type=int, default=0); ap.add_argument("--flip_c", type=int, default=0); ap.add_argument("--settle_dump", type=int, default=0); ap.add_argument("--sweep_file", default=""); ap.add_argument("--sweep_idx", type=int, default=0); ap.add_argument("--fold_h", type=float, default=0.07); ap.add_argument("--swing_deg", type=float, default=45.0); ap.add_argument("--swing_s", type=float, default=4.0); ap.add_argument("--gather", type=int, default=1); ap.add_argument("--gather_dz", type=float, default=0.001); ap.add_argument("--close_s", type=float, default=1.5); ap.add_argument("--lid_deg", type=float, default=162.0); ap.add_argument("--settle", type=float, default=2.5)
+ap.add_argument("--fold_memory", type=int, default=1); ap.add_argument("--cand", type=int, default=0); ap.add_argument("--body_max", type=int, default=6); ap.add_argument("--diag_mug_off_at_grasp", type=int, default=0); ap.add_argument("--flip_c", type=int, default=0); ap.add_argument("--settle_dump", type=int, default=0); ap.add_argument("--sweep_file", default=""); ap.add_argument("--sweep_idx", type=int, default=0); ap.add_argument("--pull", type=int, default=0); ap.add_argument("--pull_back", type=float, default=0.05); ap.add_argument("--pull_up", type=float, default=0.10); ap.add_argument("--fold_h", type=float, default=0.07); ap.add_argument("--swing_deg", type=float, default=45.0); ap.add_argument("--swing_s", type=float, default=4.0); ap.add_argument("--gather", type=int, default=1); ap.add_argument("--gather_dz", type=float, default=0.001); ap.add_argument("--close_s", type=float, default=1.5); ap.add_argument("--lid_deg", type=float, default=162.0); ap.add_argument("--settle", type=float, default=2.5)
 ap.add_argument("--straddle", type=float, default=0.030); ap.add_argument("--wall_margin", type=float, default=0.0); ap.add_argument("--max_tip_z", type=float, default=1.22); ap.add_argument("--out_y", type=float, default=0.42)
 ap.add_argument("--video", default=""); ap.add_argument("--out", required=True)
 a = ap.parse_args()
@@ -371,12 +371,17 @@ def Rax(ax, an):
     K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); return np.eye(3) + math.sin(an)*K + (1 - math.cos(an))*K @ K
 sgn = 1.0 if (Rax(fax, 0.3) @ (tip_grasp - hpt)) @ outn > (tip_grasp - hpt) @ outn else -1.0
 STATE["phase"] = "lift"
-n_ = int(a.swing_s/DT); th = math.radians(a.swing_deg)
-for k in range(1, n_ + 1):
-    tau = k/n_; s_ = 10*tau**3 - 15*tau**4 + 6*tau**5; Rk = Rax(fax, sgn*th*s_)
-    step(1, hand_pose_for_tip(hpt + Rk @ (tip_grasp - hpt), Rk @ Rg))
-T_mv = hand_pose_for_tip(hpt + Rax(fax, sgn*th) @ (tip_grasp - hpt), Rax(fax, sgn*th) @ Rg)
-step(int(0.3/DT), T_mv); err = (float(np.linalg.norm(hand_T()[:3, 3] - T_mv[:3, 3])*1000), 0.0)
+if a.pull:       # unwrap: pull the flap edge back out along the pads, then up off the mug (load stays along the pads)
+    T_b = hand_pose_for_tip(tip_grasp - dax*a.pull_back, Rg); go(T_b, speed=0.03, settle=0.2, phase="lift")
+    T_mv = hand_pose_for_tip(tip_grasp - dax*a.pull_back + np.array([0, 0, a.pull_up]), Rg); go(T_mv, speed=0.04, settle=0.3, phase="move")
+else:
+    n_ = int(a.swing_s/DT); th = math.radians(a.swing_deg)
+    for k in range(1, n_ + 1):
+        tau = k/n_; s_ = 10*tau**3 - 15*tau**4 + 6*tau**5; Rk = Rax(fax, sgn*th*s_)
+        step(1, hand_pose_for_tip(hpt + Rk @ (tip_grasp - hpt), Rk @ Rg))
+    T_mv = hand_pose_for_tip(hpt + Rax(fax, sgn*th) @ (tip_grasp - hpt), Rax(fax, sgn*th) @ Rg)
+    step(int(0.3/DT), T_mv)
+err = (float(np.linalg.norm(hand_T()[:3, 3] - T_mv[:3, 3])*1000), 0.0)
 event("lifted", err_mm_deg=err); event("moved", err_mm_deg=err)
 P_h0 = sheet_pts(); T_h0 = hand_T()
 STATE["phase"] = "hold"; step(int(a.hold/DT), T_mv)
@@ -386,6 +391,9 @@ slip_hold = float(np.linalg.norm(rel(P_h1, T_h1)[grip] - rel(P_h0, T_h0)[grip], 
 _La = rel(P_h1, T_h1); _qh = qpos(); _face_h = _qh[IF[0]] - QOFF
 n_clamped = int(((np.abs(_La[:, 0]) <= 0.0105) & (np.abs(_La[:, 1]) <= _face_h + 0.0065) & (_La[:, 2] >= TIP - 0.08) & (_La[:, 2] <= TIP)).sum())
 edge_disp = float((P_h1[edge_set] @ outn).mean() - E_out0)*1000
+_ge = P_h1[edge_set] - P0[edge_set]; edge_move = float(np.linalg.norm(_ge.mean(0)))*1000; edge_rise = float(_ge[:, 2].mean())*1000
+grip_move = float(np.linalg.norm((P_h1[grip] - Pc[grip]).mean(0)))*1000 if len(grip) else 0.0
+if a.pull: edge_disp = grip_move           # pull mode: B3 = how far the grasped flap edge was moved
 mug_mv = float(np.linalg.norm(mug_p() - MUG0))*1000
 stretch = float((np.linalg.norm(P_h1[EDGES[:, 0]] - P_h1[EDGES[:, 1]], axis=1)/REST_LEN).max())
 event("held", flap_edge_toward_wall_mm=round(edge_disp, 1), slip_hold_mm=round(slip_hold, 2), clamped=n_clamped, mug_moved_mm=round(mug_mv, 2), max_edge_stretch=round(stretch, 3))
@@ -397,7 +405,7 @@ springback = float((P_h1[edge_set] @ outn).mean() - (P_r[edge_set] @ outn).mean(
 nan = bool(np.isnan(P_h1).any() or np.isnan(P_r).any())
 _ik_bad = err[0] > 5.0
 crit = dict(c0_ik_ok=not _ik_bad, cB1_clamped=n_clamped >= 3, cB2_hold_slip=slip_hold < 5.0, cB3_flap_opened=edge_disp >= 60.0, cB4_mug=mug_mv < 10.0, cB5_no_nan_stretch=(not nan and stretch < 1.2))
-R = dict(passed=all(crit.values()), criteria=crit, flap=side, grasp_vertex=vg, n_grip=len(grip), clamped_at_hold=n_clamped, slip_hold_mm=round(slip_hold, 2),
+R = dict(passed=all(crit.values()), criteria=crit, mode=("pull" if a.pull else "swing"), grasped_edge_moved_mm=round(grip_move, 1), edge_mean_move_mm=round(edge_move, 1), edge_mean_rise_mm=round(edge_rise, 1), flap=side, grasp_vertex=vg, n_grip=len(grip), clamped_at_hold=n_clamped, slip_hold_mm=round(slip_hold, 2),
          lift_reseat_max_mm=round(GRIP.get("slip_max", float("nan")), 2), flap_edge_toward_wall_mm=round(edge_disp, 1), mug_moved_mm=round(mug_mv, 2),
          springback_after_release_mm=round(springback, 1), max_edge_stretch=round(stretch, 3), nan=nan, swing_deg=a.swing_deg, pad_gap_hold_mm=round(float((_qh[IF[0]] + _qh[IF[1]] - 2*QOFF)*1000), 2))
 REC["result"] = R; REC["grip_trace_hand_frame_mm"] = GRIP.get("trace", [])
