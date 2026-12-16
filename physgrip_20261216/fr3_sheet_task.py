@@ -40,6 +40,7 @@ ap.add_argument("--pitch", type=float, default=90.0, help="degrees to pitch the 
 ap.add_argument("--peel", type=int, default=1, help="1 = after closing, lift along an arc up and inward over the carton (peel the sheet off the lid instead of dragging it over the edge)")
 ap.add_argument("--board_mu", type=float, default=-1.0, help=">0: a thin static board (2 mm) on the carton top under the sheet with this friction (average combine)")
 ap.add_argument("--export_usd", default="", help="save the edited scene (lids closed, kinematic carton, bubble sheet) as a flattened USD and exit")
+ap.add_argument("--finger_mu", type=float, default=-1.0, help="diagnostic: override the finger contact material friction (/World/ContactPhysics/Material)")
 ap.add_argument("--video", default=""); ap.add_argument("--out", required=True)
 a = ap.parse_args()
 OUTP = os.path.abspath(a.out); os.makedirs(os.path.dirname(OUTP), exist_ok=True)
@@ -94,6 +95,9 @@ if a.board_mu > 0:
     PhysxSchema.PhysxMaterialAPI.Apply(_bm.GetPrim()).CreateFrictionCombineModeAttr("average")
     UsdShade.MaterialBindingAPI.Apply(_bd.GetPrim()).Bind(_bm, UsdShade.Tokens.weakerThanDescendants, "physics")
     BOX_TOP += 0.002; P("board on carton top: friction %.2f (average); support top %.4f" % (a.board_mu, BOX_TOP))
+if a.finger_mu >= 0:
+    _cm = st.GetPrimAtPath("/World/ContactPhysics/Material"); _cm.GetAttribute("physics:staticFriction").Set(float(a.finger_mu)); _cm.GetAttribute("physics:dynamicFriction").Set(float(a.finger_mu))
+    P("DIAGNOSTIC finger friction override:", a.finger_mu)
 # ---------------------------------------------------------------- bubble-wrap sheet (surface deformable)
 rng = np.random.default_rng(a.seed)
 dxy = rng.uniform(-0.005, 0.005, 2) if a.seed > 0 else np.zeros(2); dyaw = math.radians(rng.uniform(-3, 3)) if a.seed > 0 else 0.0
