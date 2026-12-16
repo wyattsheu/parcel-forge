@@ -1,0 +1,9 @@
+argv: fr3_inbox_task.py --out runs/ib3.json
+carton walls bbox [0.185, -0.135, 0.834] [0.415, 0.135, 0.9605]
+wrap -> surface deformable at /World/plate: 1296 pts, spacing 13.9 mm, sheet 487 mm, 23.7 g, E 5000000, bend 12000, thick 4.0 mm, ro/co 2.0/6.0 mm, maxvel 1.44, selfcol 1 (flat filter pose, 6.0 mm)
+arm dofs 9 links 11; arm idx [0, 1, 2, 3, 4, 5, 6] finger idx [7, 8] hand link 8; jacobian shape (1, 10, 6, 9)
+arm gains (stiffness, damping) on arm dofs: [20000.0, 20000.0, 20000.0, 20000.0, 20000.0, 20000.0, 20000.0] [848.5, 848.5, 848.5, 848.5, 848.5, 848.5, 848.5] finger: [3000.0, 0.0] max force finger [20.0, 0.0]
+arm joint limits (deg): [[-166.2, 166.2], [-105.2, 105.2], [-166.2, 166.2], [-176.3, -6.7], [-164.8, 164.8], [25.2, 264.8], [-174.8, 174.8]]
+settled in the carton: wrap z 0.8376..0.9513, walls top 0.9605
+[  2.50 s] settled      hand [0.2099, 0.3003, 1.2975] fingers [40.0, 40.0] 
+NO pinchable ridge with finger clearance (checked 107 close edge pairs)

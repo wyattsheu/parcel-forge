@@ -31,3 +31,11 @@ $PY fr3_sheet_task.py --export_usd scene.usd --out runs/x.json # 只匯出最終
 | `run_repeats.sh` | 5 次重複 |
 | `runs/final_s1..5.*`、`runs/demo_s6.*` | 最終設定的實測紀錄 |
 | `scene/fr3_bubblewrap_task_scene.usd` | 匯出的最終場景（只在壓縮檔，不放 GitHub） |
+
+## 其他（2026-12-16 後段）
+| 檔案 | 內容 |
+|---|---|
+| `fr3_inbox_task.py` | 環境原本的箱內包材（換成 surface）+ 杯子已取出的開箱任務；實測沒有可夾特徵（報告 6.4） |
+| `convert_volwrap_to_surface.py` | 產生 `FR3_SCENE_DIR` 格式的場景資料夾，只把 `/World/plate` 換成 surface 包材，並驗證靜置穩定 |
+| `overlay/physgrip_override.usda` + `overlay/fr3_bubblewrap_task.usda` | 只含本次修改的 USD 疊加層；頂層檔用相對路徑疊在原本場景上 |
+| `run_sensitivity.sh` | E、彎曲各 ×0.5 / ×2 的敏感度測試 |

@@ -1,0 +1,9 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    subLayers = [
+        @./physgrip_override.usda@,
+        @../assets/dualarm_fr3_v3_volwrap_20261215/dualarm_fr3_carton_wrap.usd@
+    ]
+)
+

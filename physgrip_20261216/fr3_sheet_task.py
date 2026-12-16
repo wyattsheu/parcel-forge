@@ -39,6 +39,8 @@ ap.add_argument("--edge_in", type=float, default=0.012, help="--along: closing-p
 ap.add_argument("--pitch", type=float, default=90.0, help="degrees to pitch the hand about the edge-tangent axis during the lift (90 = fingertips end pointing down, the sheet hangs from the fingertips along the pads)")
 ap.add_argument("--peel", type=int, default=1, help="1 = after closing, lift along an arc up and inward over the carton (peel the sheet off the lid instead of dragging it over the edge)")
 ap.add_argument("--board_mu", type=float, default=-1.0, help=">0: a thin static board (2 mm) on the carton top under the sheet with this friction (average combine)")
+ap.add_argument("--export_override", default="", help="dir: write the scene edits as an override layer (physgrip_override.usda) + a top layer that sublayers the base scene by relative path, then exit")
+ap.add_argument("--base_rel", default="../assets/dualarm_fr3_v3_volwrap_20261215/dualarm_fr3_carton_wrap.usd")
 ap.add_argument("--export_usd", default="", help="save the edited scene (lids closed, kinematic carton, bubble sheet) as a flattened USD and exit")
 ap.add_argument("--finger_mu", type=float, default=-1.0, help="diagnostic: override the finger contact material friction (/World/ContactPhysics/Material)")
 ap.add_argument("--video", default=""); ap.add_argument("--out", required=True)
@@ -55,6 +57,7 @@ from pxr import Usd, UsdGeom, UsdPhysics, UsdShade, PhysxSchema, Gf, Sdf, Vt
 omni.usd.get_context().open_stage(a.usd)
 for _ in range(10): app.update()
 st = omni.usd.get_context().get_stage()
+if a.export_override: st.SetEditTarget(Usd.EditTarget(st.GetSessionLayer()))      # every scene edit goes to the session layer
 DT = 1.0/a.hz
 RA = "/World/FrankaDualARM_with_WorkTable/RightARM"; B = RA + "/Geometry/base"; HAND = B + "/panda_hand"
 LF, RF = B + "/panda_leftfinger", B + "/panda_rightfinger"
@@ -145,6 +148,14 @@ UsdGeom.Imageable(sp).CreateVisibilityAttr().Set(UsdGeom.Tokens.invisible)      
 MASS = a.density*a.thick*L*L
 P("sheet: %dx%d nodes, %.0f mm, %.1f g, E %.0f, bend %.2f, thick %.1f mm, ro/co %.1f/%.1f mm, maxvel %.2f m/s, selfcol %d, edge y %.4f, seed %d (dxy %s mm, yaw %.2f deg)"
   % (a.n, a.n, L*1000, MASS*1000, a.young, a.bend, a.thick*1000, a.ro*1000, a.co*1000, MAXVEL, a.selfcol, y_edge + dxy[1], a.seed, (dxy*1000).round(2).tolist(), math.degrees(dyaw)))
+if a.export_override:
+    UsdGeom.Imageable(sp).CreateVisibilityAttr().Set(UsdGeom.Tokens.inherited)
+    od = os.path.abspath(a.export_override); os.makedirs(od, exist_ok=True)
+    st.GetSessionLayer().Export(os.path.join(od, "physgrip_override.usda"))
+    top = Sdf.Layer.CreateNew(os.path.join(od, "fr3_bubblewrap_task.usda")); top.subLayerPaths.append("./physgrip_override.usda"); top.subLayerPaths.append(a.base_rel)
+    top.defaultPrim = "World"; top.Save()
+    P("override layer ->", os.path.join(od, "physgrip_override.usda"), "| top layer ->", os.path.join(od, "fr3_bubblewrap_task.usda"), "| base:", a.base_rel)
+    LOG.close(); app.close(); sys.exit(0)
 if a.export_usd:
     _vis_tmp = UsdGeom.Imageable(sp); _vis_tmp.CreateVisibilityAttr().Set(UsdGeom.Tokens.inherited)      # the exported sheet is visible
     st.Export(os.path.abspath(a.export_usd))                                                  # flattened stage
