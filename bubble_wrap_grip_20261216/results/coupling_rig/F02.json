@@ -1,0 +1,34 @@
+{
+ "cfg": {
+  "plate": "deform",
+  "thick_mm": 8.0,
+  "layers": 6,
+  "grid_mm": 7.0,
+  "young": 2000000.0,
+  "density": 25.0,
+  "fric": 0.8,
+  "artic": 0,
+  "maxforce": 0.2,
+  "kin": 0.0,
+  "out": "r/F02.json"
+ },
+ "P1_xspan_top_mm": [
+  -13.5,
+  -0.7
+ ],
+ "P1_zmin_mm": 100.2,
+ "pad_x_open_mm": [
+  -22.5,
+  22.5
+ ],
+ "pad_x_closed_mm": [
+  -2.5,
+  2.5
+ ],
+ "pad_gap_closed_mm": 0.01,
+ "plate_thick_mm": 8.0,
+ "plate_mean_rise_mm": 0.9,
+ "plate_top_rise_mm": 0.7,
+ "pad_gap_end_mm": 0.0,
+ "nan": false
+}

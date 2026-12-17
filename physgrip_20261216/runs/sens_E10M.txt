@@ -1,0 +1,20 @@
+argv: fr3_sheet_task.py --seed 2 --young 1e7 --out runs/sens_E10M.json
+carton bbox [0.185, -0.135, 0.834] [0.415, 0.135, 0.9679]
+sheet: 36x36 nodes, 245 mm, 6.0 g, E 10000000, bend 12000.00, thick 4.0 mm, ro/co 2.0/6.0 mm, maxvel 1.44 m/s, selfcol 1, edge y 0.1930, seed 2 (dxy [-2.38, -2.02] mm, yaw 1.89 deg)
+arm dofs 9 links 11; arm idx [0, 1, 2, 3, 4, 5, 6] finger idx [7, 8] hand link 8; jacobian shape (1, 10, 6, 9)
+arm gains (stiffness, damping) on arm dofs: [20000.0, 20000.0, 20000.0, 20000.0, 20000.0, 20000.0, 20000.0] [848.5, 848.5, 848.5, 848.5, 848.5, 848.5, 848.5] finger: [3000.0, 0.0] max force finger [20.0, 0.0]
+arm joint limits (deg): [[-166.2, 166.2], [-105.2, 105.2], [-166.2, 166.2], [-176.3, -6.7], [-164.8, 164.8], [25.2, 264.8], [-174.8, 174.8]]
+settled: sheet z 0.9596..0.9704, edge centre (tan 0.2936, out 0.1925, z 0.9626), droop at edge 8.3 mm, overhang dir y
+[  1.50 s] settled      hand [0.2099, 0.3003, 1.2975] fingers [40.0, 40.0] {'z_edge': 0.9626}
+overhang profile (mm past carton edge, mm vs carton top): [(57.6, np.float64(-5.3)), (50.7, np.float64(-4.3)), (43.8, np.float64(-3.3)), (36.8, np.float64(-2.4)), (29.9, np.float64(-1.5)), (23.0, np.float64(-0.6)), (16.0, np.float64(0.2)), (9.0, np.float64(0.9)), (2.1, np.float64(1.5)), (-4.9, np.float64(2.0))]
+fingertip target [0.2981, 0.1625, 0.9667], sheet slope dz/dy -0.136 (-7.7 deg)
+[  3.15 s] above        hand [0.2981, 0.4175, 1.0521] fingers [40.0, 40.0] {'err_mm_deg': (0.056031863157716244, 0.0)}
+[  4.45 s] pre_grasp    hand [0.2981, 0.4175, 0.9321] fingers [40.0, 40.0] {'err_mm_deg': (0.01171720204992347, 0.0009097185352123548)}
+[  6.95 s] at_grasp     hand [0.2981, 0.3185, 0.9455] fingers [40.0, 40.0] {'err_mm_deg': (0.0007514723718929073, 4.2599580821465546e-05)}
+vertices between the open pads: 6
+[  8.05 s] closed       hand [0.2981, 0.3185, 0.9455] fingers [6.755, 6.756] {'n_grip_wide': 15, 'pad_gap_mm': 2.31, 'n_grip': 5, 'n_inside_pads': 0}
+[ 17.20 s] lifted       hand [0.2981, 0.0637, 1.4227] fingers [6.758, 6.758] {'err_mm_deg': (0.0012602897525365918, 0.0)}
+[ 18.90 s] moved        hand [0.2981, 0.2138, 1.4227] fingers [6.75, 6.751] {'err_mm_deg': (0.06503329507305526, 0.0025728546412595345)}
+[ 20.90 s] held         hand [0.2981, 0.2137, 1.4227] fingers [6.754, 6.755] {'min_z_above_carton_top_mm': 77.2, 'slip_hold_mm': 0.35, 'slip_since_close_mm': 2.04, 'max_edge_stretch': 1.004}
+[ 24.40 s] released     hand [0.2981, 0.2272, 1.5218] fingers [40.0, 40.0] {'grip_drop_mm': 215.2, 'verts_left_near_fingers': 0, 'sheet_mean_drop_mm': 215.1}
+RESULT {"passed": true, "criteria": {"c1_clear": true, "c2_hold_slip": true, "c3_moved": true, "c4_release": true, "c5_no_nan_stretch": true}, "t_first_slip": null, "phase_first_slip": null, "slip_max_mm": 2.04, "clamped_at_hold": 15, "in_finger_at_hold": 0, "below_tip_at_hold": 3, "pad_gap_hold_mm": 2.31, "lift_reseat_max_mm": 2.04, "n_between_open": 6, "n_grip": 5, "pad_gap_closed_mm": 2.31, "n_inside_pads": 0, "clear_min_mm": 77.2, "slip_hold_mm": 0.35, "slip_since_close_mm": 2.04, "hand_travel_from_grasp_mm": 488.6, "max_edge_stretch": 1.004, "release_drop_mm": 215.2, "sheet_mean_drop_mm": 215.1, "verts_near_fingers_after_release": 0, "nan": false, "sheet_mass_g": 6.0}

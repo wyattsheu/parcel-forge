@@ -1,0 +1,74 @@
+argv: fr3_pinch_harness.py --target wrap --defplate 1 --grasp pin --grasp_xyz 0.2983,0.0822,0.9517 --axis x --depth_mode fixed --defplate_grid_mm 7 --defplate_layers 6 --defplate_thick_mm 8 --young 2e6 --out runs/X_stiff.json
+isaacsim 6.0.1.0 omni.physx 110.1.13 python 3.12.3
+effective: {"finger_joint1": {"drive:linear:physics:stiffness": 3000.0, "drive:linear:physics:damping": 60.0, "drive:linear:physics:maxForce": 20.0, "physics:lowerLimit": 0.005836800206452608, "physics:upperLimit": 0.03999999910593033, "physxJoint:maxJointVelocity": 0.20000000298023224}, "finger_joint2": {"physxMimicJoint:rotX:gearing": -1.0, "physics:lowerLimit": 0.005836800206452608, "physics:upperLimit": 0.03999999910593033, "apiSchemas": ["PhysxJointAPI", "PhysxMimicJointAPI:rotX", "PhysicsJointStateAPI:linear", "IsaacJointAPI"]}, "finger_material": {"physics:staticFriction": 1.0, "physics:dynamicFriction": 0.800000011920929, "path": "/World/ContactPhysics/Material"}, "finger_collider": {"physics:approximation": "convexDecomposition", "physxCollision:contactOffset": 0.0010000000474974513, "physxCollision:restOffset": 0.0}, "masses": {"panda_hand": 0.5583304762840271, "panda_leftfinger": 0.034347884356975555, "panda_rightfinger": 0.034347884356975555}, "hand_apis": ["PhysicsRigidBodyAPI", "PhysicsMassAPI", "IsaacLinkAPI", "PhysxContactReportAPI", "PhysxRigidBodyAPI", "PhysicsArticulationRootAPI", "PhysxArticulationAPI"], "wrap_material": {"omniphysics:youngsModulus": 2000000.0, "omniphysics:poissonsRatio": 0.44999998807907104, "omniphysics:density": 25.0, "omniphysics:staticFriction": 0.800000011920929, "omniphysics:dynamicFriction": 0.800000011920929, "physxDeformableMaterial:elasticityDamping": 0.019999999552965164}, "wrap_body": {"physxDeformableBody:selfCollision": false, "physxDeformableBody:maxDepenetrationVelocity": 0.5, "physxDeformableBody:linearDamping": 0.6000000238418579, "physxCollision:contactOffset": 0.0020000000949949026, "physxCollision:restOffset": 0.0005000000237487257, "physxDeformableBody:solverPositionIterationCount": 128, "physxDeformableBody:collisionIterationMultiplier": 2, "physxDeformableBody:collisionPairUpdateFrequency": 2}, "close_target": 0.005836800206452608, "open_target": 0.04}
+physics scene: World() changed {'physxScene:enableCCD': ('True', 'False')} -> restored the authored values
+physics scene now: {'physxScene:enableGPUDynamics': 'True', 'physxScene:broadphaseType': 'GPU', 'physxScene:solverType': 'TGS', 'physxScene:timeStepsPerSecond': '240'}
+articulation view count 1 dofs ['/World/FrankaDualARM_with_WorkTable/RightARM/Geometry/base/panda_hand/panda_finger_joint1', '/World/FrankaDualARM_with_WorkTable/RightARM/Geometry/base/panda_hand/panda_finger_joint2'] links ['/World/FrankaDualARM_with_WorkTable/RightARM/Geometry/base/panda_hand', '/World/FrankaDualARM_with_WorkTable/RightARM/Geometry/base/panda_leftfinger', '/World/FrankaDualARM_with_WorkTable/RightARM/Geometry/base/panda_rightfinger']
+initialize_kinematic_bodies() ok
+volume deformable view count 1 max nodes 420
+t=0 (after 2 physics steps in world.reset): nodal count 420 (USD 420), |nodal - USD points| max 1.49e-03 m median 1.31e-03 m, nearest-USD-point index matches for 100.0% (sampled) mean diff vector (mm) [0.019, 0.037, 1.28]
+t=0 tets: 0 inverted (<=0), min vol ratio 0.980
+[ 0.508 s] freeair_open   q1 40.000 mm q2 40.000 mm pad gap 68.80 mm hand z 1.2572
+[ 1.008 s] freeair_closed q1 5.837 mm q2 5.837 mm pad gap 0.47 mm hand z 1.2572
+[ 1.508 s] freeair_reopen q1 39.999 mm q2 39.999 mm pad gap 68.80 mm hand z 1.2572
+FREEAIR open: q1 40.000 q2 40.000 mm | closed (target 5.837): q1 5.837 q2 5.837 mm | reopen: q1 39.999 q2 39.999 mm
+hand tracking during settle (hanging in the carrier): err 0.170 mm tilt 0.021 deg
+TARGET: {"v": 390, "xyz": [0.2983, 0.0822, 0.9517], "axis_xy": [1.0, 0.0], "axis": "x", "clear_mm": [114.7, 114.7], "score_mm": 114.7, "type": "slab", "how": "pin", "tip_z": 0.9397, "straddle_actual_mm": 12.0, "press_in_mm": [0.0, 0.0], "layer": "slab", "height_above_box_floor_mm": 114.7}
+PIN (reuse this exact grasp in other runs): --grasp_xyz 0.2983,0.0822,0.9517 --axis 0.00
+[ 3.350 s] pre_close      q1 39.999 mm q2 39.999 mm pad gap 68.80 mm hand z 1.0969
+before close: wrap vertices between the pads: 24 (|x|<7 mm), 48 (|x|<15 mm)
+[ 3.750 s] closed         q1 5.862 mm q2 5.862 mm pad gap 0.52 mm hand z 1.0969
+[ 4.250 s] after_wait     q1 5.837 mm q2 5.837 mm pad gap 0.47 mm hand z 1.0969
+   pre-close between-pad vertex  318 slab         hand-frame (x,y,z) mm before [-10.6, 3.4, 151.8] -> after close+wait [-9.0, -7.3, 155.8]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  319 slab         hand-frame (x,y,z) mm before [-10.5, 4.9, 152.3] -> after close+wait [-9.1, -5.9, 156.6]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  320 slab         hand-frame (x,y,z) mm before [-10.5, 6.4, 152.9] -> after close+wait [-9.4, -4.4, 157.7]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  321 slab         hand-frame (x,y,z) mm before [-10.5, 7.9, 153.4] -> after close+wait [-9.6, -3.0, 158.3]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  322 slab         hand-frame (x,y,z) mm before [-10.5, 9.4, 153.9] -> after close+wait [-9.4, -1.2, 158.7]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  323 slab         hand-frame (x,y,z) mm before [-10.5, 10.9, 154.5] -> after close+wait [-9.6, 0.2, 159.6]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  324 slab         hand-frame (x,y,z) mm before [-3.9, 3.3, 151.8] -> after close+wait [-2.9, -7.3, 156.8]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  325 slab         hand-frame (x,y,z) mm before [-3.9, 4.8, 152.4] -> after close+wait [-3.0, -6.8, 158.3]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  326 slab         hand-frame (x,y,z) mm before [-3.8, 6.3, 152.9] -> after close+wait [-2.8, -6.1, 159.6]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  327 slab         hand-frame (x,y,z) mm before [-3.8, 7.8, 153.4] -> after close+wait [-2.8, -4.7, 160.5]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  328 slab         hand-frame (x,y,z) mm before [-3.8, 9.4, 153.9] -> after close+wait [-3.4, -3.1, 161.0]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  329 slab         hand-frame (x,y,z) mm before [-3.8, 10.9, 154.5] -> after close+wait [-3.2, -1.8, 162.3]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  330 slab         hand-frame (x,y,z) mm before [2.8, 3.2, 151.8] -> after close+wait [3.1, -9.3, 156.7]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  331 slab         hand-frame (x,y,z) mm before [2.8, 4.7, 152.3] -> after close+wait [3.5, -8.3, 157.9]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  332 slab         hand-frame (x,y,z) mm before [2.8, 6.2, 152.9] -> after close+wait [3.9, -7.0, 158.7]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  333 slab         hand-frame (x,y,z) mm before [2.9, 7.7, 153.4] -> after close+wait [4.0, -5.3, 159.6]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  334 slab         hand-frame (x,y,z) mm before [2.9, 9.3, 153.9] -> after close+wait [4.3, -3.5, 159.4]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  335 slab         hand-frame (x,y,z) mm before [2.9, 10.8, 154.4] -> after close+wait [4.8, -2.1, 160.1]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  336 slab         hand-frame (x,y,z) mm before [9.5, 3.1, 151.8] -> after close+wait [9.6, -10.9, 155.8]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  337 slab         hand-frame (x,y,z) mm before [9.5, 4.6, 152.3] -> after close+wait [10.0, -9.5, 156.3]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  338 slab         hand-frame (x,y,z) mm before [9.5, 6.2, 152.9] -> after close+wait [10.0, -8.1, 156.5]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  339 slab         hand-frame (x,y,z) mm before [9.6, 7.7, 153.4] -> after close+wait [10.4, -6.5, 156.8]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  340 slab         hand-frame (x,y,z) mm before [9.6, 9.2, 153.9] -> after close+wait [10.7, -4.9, 157.0]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  341 slab         hand-frame (x,y,z) mm before [9.6, 10.7, 154.4] -> after close+wait [11.1, -3.4, 157.7]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  378 slab         hand-frame (x,y,z) mm before [-10.5, 5.6, 145.6] -> after close+wait [-6.4, -3.4, 153.2]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  379 slab         hand-frame (x,y,z) mm before [-10.5, 7.1, 146.1] -> after close+wait [-6.8, -1.4, 152.9]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  380 slab         hand-frame (x,y,z) mm before [-10.5, 8.7, 146.6] -> after close+wait [-6.0, -0.5, 153.9]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  381 slab         hand-frame (x,y,z) mm before [-10.5, 10.2, 147.2] -> after close+wait [-6.5, 1.0, 154.1]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  382 slab         hand-frame (x,y,z) mm before [-10.5, 11.7, 147.7] -> after close+wait [-7.0, 2.5, 154.6]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  383 slab         hand-frame (x,y,z) mm before [-10.4, 13.2, 148.2] -> after close+wait [-7.4, 3.9, 155.1]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  384 slab         hand-frame (x,y,z) mm before [-3.9, 5.5, 145.6] -> after close+wait [-0.9, 0.0, 159.5]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  385 slab         hand-frame (x,y,z) mm before [-3.8, 7.0, 146.1] -> after close+wait [-1.9, -0.3, 159.4]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  386 slab         hand-frame (x,y,z) mm before [-3.8, 8.5, 146.6] -> after close+wait [-2.6, 0.3, 160.3]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  387 slab         hand-frame (x,y,z) mm before [-3.8, 10.1, 147.2] -> after close+wait [-2.3, 2.1, 160.6]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  388 slab         hand-frame (x,y,z) mm before [-3.8, 11.6, 147.7] -> after close+wait [-2.1, 3.5, 161.3]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  389 slab         hand-frame (x,y,z) mm before [-3.8, 13.1, 148.2] -> after close+wait [-1.4, 3.6, 162.7]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  390 slab         hand-frame (x,y,z) mm before [2.8, 5.4, 145.6] -> after close+wait [5.0, 0.7, 159.7]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  391 slab         hand-frame (x,y,z) mm before [2.8, 6.9, 146.1] -> after close+wait [3.8, -1.2, 159.0]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  392 slab         hand-frame (x,y,z) mm before [2.9, 8.4, 146.6] -> after close+wait [3.2, -1.3, 159.8]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  393 slab         hand-frame (x,y,z) mm before [2.9, 9.9, 147.1] -> after close+wait [4.4, 1.1, 159.2]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  394 slab         hand-frame (x,y,z) mm before [2.9, 11.5, 147.6] -> after close+wait [5.3, 2.8, 158.6]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  395 slab         hand-frame (x,y,z) mm before [2.9, 13.0, 148.2] -> after close+wait [5.9, 3.1, 159.7]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  396 slab         hand-frame (x,y,z) mm before [9.5, 5.3, 145.6] -> after close+wait [7.5, -6.9, 150.1]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  397 slab         hand-frame (x,y,z) mm before [9.5, 6.8, 146.1] -> after close+wait [8.3, -5.7, 150.7]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  398 slab         hand-frame (x,y,z) mm before [9.5, 8.3, 146.6] -> after close+wait [8.6, -4.4, 151.2]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  399 slab         hand-frame (x,y,z) mm before [9.6, 9.8, 147.1] -> after close+wait [9.3, -3.1, 151.4]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  400 slab         hand-frame (x,y,z) mm before [9.6, 11.4, 147.6] -> after close+wait [9.9, -1.8, 151.6]  (|y| inner face before 34.4, after 0.2)
+   pre-close between-pad vertex  401 slab         hand-frame (x,y,z) mm before [9.6, 12.9, 148.1] -> after close+wait [10.6, -0.5, 152.3]  (|y| inner face before 34.4, after 0.2)
+after close+wait: between pads 0 (|x|<7 mm) / 12 (|x|<15 mm, +2 mm); inverted tets 8; tets near pads 475, vol ratio min -0.989 median 0.955; tets < 10% rest vol: 14
+[ 5.054 s] mid_lift       q1 5.837 mm q2 5.837 mm pad gap 0.47 mm hand z 1.1372
+[ 5.854 s] end_lift       q1 5.837 mm q2 5.837 mm pad gap 0.47 mm hand z 1.1771
+[ 6.854 s] end_hold       q1 5.837 mm q2 5.837 mm pad gap 0.47 mm hand z 1.1769
+snapshots -> /isaac-sim/test_scripts/wyattsheu/bobble_warp/grip_debug_20261216/gaptest/runs/X_stiff.npz ['t0', 'settled', 'pre_close', 'closed', 'after_wait', 'end_lift', 'end_hold']

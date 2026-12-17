@@ -1,0 +1,1 @@
+{"file": "runs/sweep_fm1_scene.npz", "poses": 5376, "pad3": 5376, "no_env_collision": 4, "no_plough": 1, "feasible_examples": [{"edge": "j0", "v": 27, "approach": [0.502, -0.024, -0.865], "closing": [-0.148, -0.987, -0.058], "straddle": 0.05, "n_pad": 24, "plough": 1, "tip": [0.3337, 0.1147, 0.8734]}]}

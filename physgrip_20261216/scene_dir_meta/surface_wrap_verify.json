@@ -1,0 +1,12 @@
+{
+ "n_nodes": 1296,
+ "nan": false,
+ "settle_disp_median_mm": 2.08,
+ "settle_disp_max_mm": 10.54,
+ "end_vmax_mps": 0.001,
+ "z_range": [
+  0.8353,
+  0.9513
+ ],
+ "stretch_max": 1.009
+}
