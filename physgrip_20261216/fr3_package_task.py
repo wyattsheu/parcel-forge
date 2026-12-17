@@ -54,8 +54,10 @@ ap.add_argument("--pouch_h", type=float, default=0.007, help="pouch sheet grid s
 ap.add_argument("--pouch_gap", type=float, default=0.015, help="half gap between the two upright walls above the mug (m)"); ap.add_argument("--pouch_neck", type=float, default=0.030, help="height above the mug top where the walls become parallel (m)")
 ap.add_argument("--pouch_wall", type=float, default=0.045, help="parallel wall height above the neck (m)"); ap.add_argument("--pouch_side", type=float, default=0.006, help="clearance between the sheet side walls and the mug body (m)")
 ap.add_argument("--pouch_end_rise", type=float, default=0.0, help="boat-shaped pouch: the sheet rises by this much (m) toward both open ends, so the mug cannot slide out along the open direction"); ap.add_argument("--pouch_end_y0", type=float, default=0.055, help="distance from the mug axis where the end rise starts (m)")
+ap.add_argument("--pouch_lie", type=int, default=0, help="1 = mug lies on its side in the pouch, cup axis along the open direction, handle up (like the shipped pack; removes the tip-over mode)")
 ap.add_argument("--tip_above", type=float, default=0.035, help="pouch_axis x: fingertip height above the mug top (m)")
 ap.add_argument("--pouch_axis", default="y", choices=["x", "y"], help="open direction of the pouch. y: walls face +-x, the hand enters horizontally from the +y open end (the arm side), closing along x")
+ap.add_argument("--approach_pitch", type=float, default=0.0, help="pouch side entry: approach direction pitched this many degrees below horizontal within the wall plane (0 = horizontal from +y, 90 = straight down); fingers come over the wall tops instead of pushing the walls")
 ap.add_argument("--grip_below_top", type=float, default=0.012, help="pouch_axis y: pad centre height below the settled wall top (m)")
 ap.add_argument("--twist_deg", type=float, default=0.0, help="after closing, rotate the hand about its approach axis (through the pad centre) by this angle: the gripped wrap winds round the pads (capstan friction, like twisting a bag neck)"); ap.add_argument("--twist_speed", type=float, default=45.0, help="deg/s")
 ap.add_argument("--drape", type=int, default=0, help="criterion-6 wrap test: a FLAT sheet of the same material (flat rest shape) is dropped onto the upright mug and settles; conformity is measured; no robot motion"); ap.add_argument("--drape_size", type=float, default=0.30); ap.add_argument("--drape_h", type=float, default=0.030)
@@ -145,6 +147,7 @@ if a.pouch:
     SUP_TOP = float(_bb.GetMax()[2]); _bc = 0.5*(np.array(_bb.GetMin()) + np.array(_bb.GetMax()))
     # upright mug: local1 (opening) -> +z, local0 (handle) -> +x, body axis at the carton-top centre
     Rm = np.c_[[1.0, 0, 0], [0, 0, 1.0], [0, -1.0, 0]] if a.pouch_axis == "x" else np.c_[[0, -1.0, 0], [0, 0, 1.0], [-1.0, 0, 0]]   # columns = world images of local x (handle), y (opening), z
+    if a.pouch_lie: Rm = np.c_[[0, 0, 1.0], [0, -1.0, 0], [1.0, 0, 0]] if a.pouch_axis == "y" else np.c_[[0, 0, 1.0], [-1.0, 0, 0], [0, -1.0, 0]]   # handle up, cup axis along the open direction
     z_sheet = SUP_TOP + a.ro + 0.0005; z_bot = z_sheet + a.ro + 0.001 + 0.001
     Tm = np.eye(4); Tm[:3, :3] = Rm; Tm[:3, 3] = np.array([_bc[0], _bc[1], 0.0]) - Rm @ np.array([_C0, 0.0, _C2]) ; Tm[2, 3] = z_bot - (Rm @ _ML.T).T[:, 2].min()
     if a.seed > 0:
@@ -152,7 +155,7 @@ if a.pouch:
         _Rz = np.array([[math.cos(_dyaw), -math.sin(_dyaw), 0], [math.sin(_dyaw), math.cos(_dyaw), 0], [0, 0, 1.0]])
         _ax0 = Tm[:3, :3] @ np.array([_C0, 0.0, _C2]) + Tm[:3, 3]; Tm[:3, :3] = _Rz @ Tm[:3, :3]; Tm[:3, 3] = _ax0 - Tm[:3, :3] @ np.array([_C0, 0.0, _C2]) + np.r_[_dxy, 0.0]
         P("seed %d: mug placement perturbed by dx %.1f mm, dy %.1f mm, yaw %.1f deg" % (a.seed, _dxy[0]*1000, _dxy[1]*1000, math.degrees(_dyaw)))
-    _mtop = z_bot + _Hm
+    _mtop = z_bot + _Hm if not a.pouch_lie else float((Rm @ _ML.T).T[:, 2].max() - (Rm @ _ML.T).T[:, 2].min()) + z_bot   # lying: top = handle top
     # sheet cross-section (y-z), arc-length parametrised: bottom flat, side wall up the mug, inclined to the neck, parallel walls
     yw = _rb + a.pouch_side; segs = [((0.0, z_sheet), (yw, z_sheet)), ((yw, z_sheet), (yw, _mtop + 0.005)),
                                        ((yw, _mtop + 0.005), (a.pouch_gap, _mtop + a.pouch_neck)), ((a.pouch_gap, _mtop + a.pouch_neck), (a.pouch_gap, _mtop + a.pouch_neck + a.pouch_wall))]
@@ -181,7 +184,7 @@ if a.pouch:
     _par = np.array(UsdGeom.XformCache().GetLocalToWorldTransform(_mg.GetParent()), float).T
     UsdGeom.Xformable(_mg).GetOrderedXformOps()[0].Set(_gfm(np.linalg.inv(_par) @ Tm))
     POUCH = dict(mug_top=_mtop, wall_top=_mtop + a.pouch_neck + a.pouch_wall, neck=_mtop + a.pouch_neck, gap=a.pouch_gap, yw=yw, body_r=_rb, centre=_bc[:2].tolist())
-    P("POUCH start state: sheet %dx%d (spacing %.1f / %.1f mm, %.0f x %.0f mm), mug upright on the sheet (body r %.1f mm, height %.1f mm), open along %s, handle toward %s, side walls at |%s| %.1f mm, neck %.0f mm and wall top %.0f mm above the mug top, wall half-gap %.1f mm; end rise %.0f mm from %.0f mm"
+    P(("POUCH start state: sheet %dx%d (spacing %.1f / %.1f mm, %.0f x %.0f mm), mug " + ("lying (handle up)" if a.pouch_lie else "upright") + " on the sheet (body r %.1f mm, height %.1f mm), open along %s, handle toward %s, side walls at |%s| %.1f mm, neck %.0f mm and wall top %.0f mm above the mug top, wall half-gap %.1f mm; end rise %.0f mm from %.0f mm")
       % (GY, GX, hy*1000, a.pouch_h*1000, Ltot*2000, a.pouch_lx*1000, _rb*1000, _Hm*1000, a.pouch_axis, "+x" if a.pouch_axis == "x" else "-y", "y" if a.pouch_axis == "x" else "x", yw*1000, a.pouch_neck*1000, (a.pouch_neck + a.pouch_wall)*1000, a.pouch_gap*1000, a.pouch_end_rise*1000, a.pouch_end_y0*1000))
 G0 = G
 if a.refine > 1 and not a.pouch:                                     # bilinear refinement of the structured grid (same surface, same material, finer vertex sampling)
@@ -476,7 +479,8 @@ def step(n=1, Td=None):
         _step0(1, Td)
         if STATE["phase"] in ("lift", "hold") and NSTEP[0] % 24 == 0:
             _Tm = mug_T(); _lo = float((_Tm @ np.c_[MUG_LOCAL[::50], np.ones(len(MUG_LOCAL[::50]))].T).T[:, 2].min())
-            MUGTR.append((round(NSTEP[0]*DT, 3), STATE["phase"], round(_lo, 4), round(float(hand_T()[2, 3]), 4), (REC["samples"][-1].get("rot_err_deg") if REC["samples"] else None)))
+            MUGTR.append((round(NSTEP[0]*DT, 3), STATE["phase"], round(_lo, 4), round(float(hand_T()[2, 3]), 4), (REC["samples"][-1].get("rot_err_deg") if REC["samples"] else None),
+                          round(math.degrees(math.acos(max(-1.0, min(1.0, float((_Tm[:3, AX]/np.linalg.norm(_Tm[:3, AX])) @ (Tm0[:3, AX]/np.linalg.norm(Tm0[:3, AX]))))))), 2), round(float(sheet_pts()[:, 2].min()), 4)))
             if REC["samples"] and REC["samples"][-1].get("rot_err_deg") is not None: ROTMAX[0] = max(ROTMAX[0], REC["samples"][-1]["rot_err_deg"])
         if STATE["phase"] in ("insert", "close", "twist", "lift", "hold"):
             f = contact_f(); CF["max"] = np.maximum(CF["max"], f)
@@ -487,7 +491,22 @@ def step(n=1, Td=None):
 def covered_frac(Pn, Tm):
     Mw = (Tm @ np.c_[MUG_LOCAL[::40], np.ones(len(MUG_LOCAL[::40]))].T).T[:, :3]; return float((_KD(Pn).query(Mw)[0] < 0.025).mean())
 Tm_init = mug_T()
-step(int(a.settle/DT)); STATE["phase"] = "settle"
+if a.pouch and not a.drape:
+    step(max(0, int((a.settle - 0.5)/DT))); _Tm_a = mug_T(); step(int(0.5/DT)); _Tm_b = mug_T()
+    SETTLE_END = dict(speed_mm_s=round(float(np.linalg.norm(_Tm_b[:3, 3] - _Tm_a[:3, 3]))/0.5*1000, 2),
+                      rot_deg_s=round(math.degrees(math.acos(max(-1.0, min(1.0, float((np.trace(_Tm_a[:3, :3].T @ _Tm_b[:3, :3]) - 1)/2)))))/0.5, 2))
+elif a.drape:
+    DRT = []; _Pp = sheet_pts(); _t = 0.0
+    while _t < 15.0:
+        step(int(0.25/DT)); _t += 0.25; _Pn = sheet_pts(); _v = float(np.linalg.norm(_Pn - _Pp, axis=1).max()/0.25); _Pp = _Pn
+        _Pg_ = _Pn.reshape(GY, GX, 3); _ed = np.r_[_Pg_[0], _Pg_[-1], _Pg_[:, 0], _Pg_[:, -1]]
+        DRT.append((round(_t, 2), round(_v*1000, 2), round(float(_ed[:, 2].mean()), 4)))
+        if _t >= a.settle and _v < 0.002: break
+    REC["drape_trace"] = DRT; P("drape settle: %.2f s, final vmax %.2f mm/s, edge mean z %.4f" % (_t, DRT[-1][1], DRT[-1][2]))
+else:
+    step(int(a.settle/DT))
+STATE["phase"] = "settle"
+if not (a.pouch and not a.drape): SETTLE_END = None
 P0 = sheet_pts(); Tm0 = mug_T()
 SUPPORT = SUP_TOP if a.on_carton else TABLE_Z
 in_mug0 = wrap_in_mug(P0, Tm0) if not a.ctrl_nowrap else 0; cov0 = covered_frac(P0, Tm0)
@@ -532,7 +551,8 @@ if a.pouch:
                  wall_top_y=[round(float(_e0[:, 1 if a.pouch_axis == "x" else 0].mean()), 4), round(float(_e1[:, 1 if a.pouch_axis == "x" else 0].mean()), 4)], mug_top_now=round(float((Tm0 @ np.c_[MUG_LOCAL, np.ones(len(MUG_LOCAL))].T).T[:, 2].max()), 4))
     P("pouch after a free settle (no locks): mug moved %.2f mm, tilted %.2f deg; wall top edges (mean over full length) z %s x/y %s; mug top z %.4f" % (_dmv, _dtilt, POUCH["wall_top_z"], POUCH["wall_top_y"], POUCH["mug_top_now"]))
     REC["pouch"] = POUCH
-    if _dmv > 10.0 or _dtilt > 10.0: ABORT.append("pouch start state not at rest: mug moved %.1f mm / tilted %.1f deg during the free settle" % (_dmv, _dtilt))
+    POUCH["settle_end"] = SETTLE_END; P("pouch settle end: mug speed %.2f mm/s, rotation %.2f deg/s over the last 0.5 s" % (SETTLE_END["speed_mm_s"], SETTLE_END["rot_deg_s"]))
+    if SETTLE_END["speed_mm_s"] > 2.0 or SETTLE_END["rot_deg_s"] > 1.0: ABORT.append("pouch start state not at rest at the end of the free settle: %s" % SETTLE_END)
 if ABORT: abort_now("settle")
 if a.settle_only or a.prep_out:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_settled.npz", P0=P0, tri=TRI, mug0=Tm0); json.dump(REC, open(OUTP, "w"), indent=1, default=float)
@@ -547,12 +567,15 @@ if a.pouch and a.pouch_axis == "y":
     z_grip = _wt - a.grip_below_top
     if z_grip - 0.0115 < POUCH["neck"] + 0.003: P("WARNING: pad lower edge %.1f mm below the neck" % ((POUCH["neck"] + 0.003 - (z_grip - 0.0115))*1000))
     tip_grasp = np.array([0.5*(_Pg[0][:, 0].mean() + _Pg[-1][:, 0].mean()), _mc[1] - 0.040, z_grip])           # pads span y in [mug - 40 mm, mug + 40 mm]
-    z_h = np.array([0, -1.0, 0]); y_h = np.array([1.0, 0, 0]); x_h = np.cross(y_h, z_h); Rg = np.c_[x_h, y_h, z_h]
+    _pt = math.radians(a.approach_pitch); z_h = np.array([0, -math.cos(_pt), -math.sin(_pt)]); y_h = np.array([1.0, 0, 0]); x_h = np.cross(y_h, z_h); Rg = np.c_[x_h, y_h, z_h]
     if a.flip: Rg = np.c_[-x_h, -y_h, z_h]
     a_w = np.array([0, 0, 1.0])
-    P("grasp (pouch, side entry): fingertip centre %s; pads cover y %.3f..%.3f (mug axis y %.3f), z %.4f +/- 5 mm = %.0f mm above the mug top, %.0f mm below the wall top; walls now at x %s (pads open at +/-%.1f mm)"
+    if a.approach_pitch > 0:            # fingertip 5 mm above the neck (walls parallel there), pads centred over the mug along y
+        _cz = POUCH["neck"] + (POUCH["mug_top_now"] - POUCH["mug_top"]) + 0.005 + 0.040*math.sin(_pt)
+        tip_grasp = np.array([tip_grasp[0], _mc[1], _cz]) + z_h*0.040; z_grip = _cz
+    P("grasp (pouch, side entry, pitch %.0f deg):" % a.approach_pitch + " fingertip centre %s; pads cover y %.3f..%.3f (mug axis y %.3f), z %.4f +/- 5 mm = %.0f mm above the mug top, %.0f mm below the wall top; walls now at x %s (pads open at +/-%.1f mm)"
       % (tip_grasp.round(4).tolist(), tip_grasp[1], tip_grasp[1] + 0.08, _mc[1], z_grip, (z_grip - POUCH["mug_top_now"])*1000, a.grip_below_top*1000, POUCH["wall_top_y"], (0.040 - QOFF)*1000))
-    T_pre = hand_pose_for_tip(tip_grasp + np.array([0, 0.20, 0]), Rg)
+    T_pre = hand_pose_for_tip(tip_grasp - z_h*0.20, Rg)
 elif a.pouch:
     # pinch the two upright walls together above the mug: pads face-on, fingertips tip_above over the mug top (fingers never reach the mug)
     _Pg = P0.reshape(GY, GX, 3); _ctr = 0.5*(_Pg[0].mean(0) + _Pg[-1].mean(0))
