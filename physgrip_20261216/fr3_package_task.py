@@ -492,7 +492,13 @@ def covered_frac(Pn, Tm):
     Mw = (Tm @ np.c_[MUG_LOCAL[::40], np.ones(len(MUG_LOCAL[::40]))].T).T[:, :3]; return float((_KD(Pn).query(Mw)[0] < 0.025).mean())
 Tm_init = mug_T()
 if a.pouch and not a.drape:
-    step(max(0, int((a.settle - 0.5)/DT))); _Tm_a = mug_T(); step(int(0.5/DT)); _Tm_b = mug_T()
+    WTR = []; _Pp = sheet_pts(); _tt = 0.0; _n_ = max(1, int((a.settle - 0.5)/0.25))
+    for _k in range(_n_):
+        step(int(0.25/DT)); _tt += 0.25; _Pn = sheet_pts(); _g = _Pn.reshape(GY, GX, 3)
+        _mid = slice(GX//2 - 3, GX//2 + 4)
+        WTR.append((round(_tt, 2), round(float(np.linalg.norm(_Pn - _Pp, axis=1).max()/0.25*1000), 2), round(float(_g[0][_mid, 2].mean()), 4), round(float(_g[-1][_mid, 2].mean()), 4))); _Pp = _Pn
+    REC["wall_trace"] = WTR
+    _Tm_a = mug_T(); step(int(0.5/DT)); _Tm_b = mug_T()
     SETTLE_END = dict(speed_mm_s=round(float(np.linalg.norm(_Tm_b[:3, 3] - _Tm_a[:3, 3]))/0.5*1000, 2),
                       rot_deg_s=round(math.degrees(math.acos(max(-1.0, min(1.0, float((np.trace(_Tm_a[:3, :3].T @ _Tm_b[:3, :3]) - 1)/2)))))/0.5, 2))
 elif a.drape:
