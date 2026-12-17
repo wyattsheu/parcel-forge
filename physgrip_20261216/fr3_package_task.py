@@ -63,6 +63,7 @@ ap.add_argument("--twist_deg", type=float, default=0.0, help="after closing, rot
 ap.add_argument("--drape", type=int, default=0, help="criterion-6 wrap test: a FLAT sheet of the same material (flat rest shape) is dropped onto the upright mug and settles; conformity is measured; no robot motion"); ap.add_argument("--drape_size", type=float, default=0.30); ap.add_argument("--drape_h", type=float, default=0.030)
 ap.add_argument("--maxdepen", type=float, default=0.5, help="wrap physxDeformableBody:maxDepenetrationVelocity (m/s); scene original 0.5")
 ap.add_argument("--mug_mass", type=float, default=-1.0, help="DIAGNOSTIC: override the mug mass (kg) to measure the pinch capacity; such runs never pass")
+ap.add_argument("--pkg_move", type=float, default=0.0, help="after the hold, carry the package this far along --move_dir (m), then lower it onto the support and release"); ap.add_argument("--move_dir", default="x", choices=["x", "-x", "y", "-y"])
 ap.add_argument("--ctrl_nowrap", type=int, default=0, help="CONTROL: send the wrap far away so the gripper meets the bare mug (contact-sensor positive control)")
 ap.add_argument("--insert_speed", type=float, default=0.02); ap.add_argument("--fing_thr", type=float, default=0.05, help="max finger/hand-mug PhysX contact force (N) allowed")
 ap.add_argument("--video", default=""); ap.add_argument("--out", required=True)
@@ -663,7 +664,30 @@ REC["result"] = R; REC["contact_trace"] = CF["trace"]; REC["finger_clip_trace"] 
 P("RESULT", json.dumps(R))
 json.dump(REC, open(OUTP, "w"), indent=1, default=float)
 np.savez_compressed(os.path.splitext(OUTP)[0] + ".npz", P0=P0, P_pre=P_pre, Pc=Pc, P_h1=P_h1, tri=TRI, T_close=Tc, T_hold=T_h1, mug_hold=Tm_h1, mug0=Tm0, mug_close=Tmc, grip=grip)
-STATE["phase"] = "release"; go(T_g, speed=0.06, settle=0.3, phase="release"); fingers(40.0, 0.5); step(int(0.3/DT), T_g); go(T_pre, speed=0.08, settle=0.5, phase="release")
+if a.pkg_move > 0 and not REC["result"].get("aborted"):
+    _dv = {"x": [1, 0, 0], "-x": [-1, 0, 0], "y": [0, 1, 0], "-y": [0, -1, 0]}[a.move_dir]
+    T_mv = T_up.copy(); T_mv[:3, 3] += np.array(_dv, float)*a.pkg_move
+    _Tm_m0 = mug_T(); _Th_m0 = hand_T()
+    err_mv = go(T_mv, speed=0.05, settle=0.5, phase="hold")
+    _Tm_m1 = mug_T(); _Th_m1 = hand_T(); P_mv = sheet_pts()
+    mv_drift = float(np.linalg.norm((np.linalg.inv(_Th_m1) @ _Tm_m1)[:3, 3] - (np.linalg.inv(_Th_m0) @ _Tm_m0)[:3, 3]))*1000
+    mv_mug = float(np.linalg.norm(_Tm_m1[:3, 3] - _Tm_m0[:3, 3]))*1000; mv_low = float((_Tm_m1 @ np.c_[MUG_LOCAL[::50], np.ones(len(MUG_LOCAL[::50]))].T).T[:, 2].min()) - SUPPORT
+    event("moved", err_mm_deg=err_mv, mug_travel_mm=round(mv_mug, 1), mug_rel_hand_drift_move_mm=round(mv_drift, 2), mug_bottom_above_support_mm=round(mv_low*1000, 1), wrap_min_above_support_mm=round((float(P_mv[:, 2].min()) - SUPPORT)*1000, 1))
+    T_dn = T_mv.copy(); T_dn[2, 3] = T_g[2, 3] + 0.004
+    go(T_dn, speed=0.04, settle=0.8, phase="release"); fingers(40.0, 1.0); step(int(0.5/DT), T_dn)
+    T_out = T_dn.copy(); T_out[:3, 3] -= T_dn[:3, 2]*0.15; go(T_out, speed=0.08, settle=0.5, phase="release"); step(int(1.5/DT), T_out)
+    _Tm_r = mug_T(); P_r = sheet_pts(); _Th_r = hand_T()
+    tilt_r = math.degrees(math.acos(max(-1.0, min(1.0, float((_Tm_r[:3, AX]/np.linalg.norm(_Tm_r[:3, AX])) @ (Tm0[:3, AX]/np.linalg.norm(Tm0[:3, AX])))))))
+    _Lr = (np.linalg.inv(_Th_r) @ np.c_[P_r, np.ones(len(P_r))].T).T[:, :3]
+    in_hand = int(((np.abs(_Lr[:, 0]) < 0.012) & (np.abs(_Lr[:, 1]) < 0.045) & (_Lr[:, 2] > TIP - 0.09) & (_Lr[:, 2] < TIP + 0.005)).sum())
+    REL = dict(mug_travel_mm=round(mv_mug, 1), mug_rel_hand_drift_move_mm=round(mv_drift, 2), mug_min_above_support_during_move_mm=round(mv_low*1000, 1),
+               released_mug_bottom_above_support_mm=round((float((_Tm_r @ np.c_[MUG_LOCAL[::50], np.ones(len(MUG_LOCAL[::50]))].T).T[:, 2].min()) - SUPPORT)*1000, 1),
+               released_mug_tilt_deg=round(tilt_r, 1), released_mug_xy_from_target_mm=round(float(np.linalg.norm(_Tm_r[:2, 3] - (Tm0[:2, 3] + np.array(_dv, float)[:2]*a.pkg_move)))*1000, 1),
+               wrap_left_in_fingers=in_hand, released_nan=bool(np.isnan(P_r).any()))
+    REL["crit_move_release"] = bool(mv_drift < 5.0 and mv_low > 0.03 and REL["released_mug_tilt_deg"] < 30 and in_hand == 0 and abs(REL["released_mug_bottom_above_support_mm"]) < 15 and not REL["released_nan"])
+    REC["move_release"] = REL; P("MOVE_RELEASE", json.dumps(REL)); json.dump(REC, open(OUTP, "w"), indent=1, default=float)
+else:
+    STATE["phase"] = "release"; go(T_g, speed=0.06, settle=0.3, phase="release"); fingers(40.0, 0.5); step(int(0.3/DT), T_g); go(T_pre, speed=0.08, settle=0.5, phase="release")
 if RAW is not None: RAW.close(); P("video", a.video)
 LOG.close()
 app.close()
