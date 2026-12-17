@@ -16,13 +16,13 @@
 | 摩擦 | 0.8 / 0.8 | 0.8 / 0.8；手指材料 static 1.0 / dynamic 0.8（場景原值） | 不變 |
 | 阻尼 | elasticityDamping 0.02，linearDamping 0.6 | bend/elasticity damping 0.85，linearDamping 0.6 | 殼模型需較大阻尼避免抖動 |
 | 碰撞 restOffset / contactOffset | 0.5 / 2 mm | 2 / 6 mm | NVIDIA SurfaceDeformableDemo：contactOffset = 3×restOffset；restOffset ≈ 半厚 |
-| maxLinearVelocity | 未設 | contactOffset × 240 = 1.44 m/s | 同上 demo 準則，避免穿透 |
+| maxLinearVelocity | 未設 | contactOffset × 步數/秒：240 Hz → 1.44 m/s；場景 C 960 Hz → 5.76 m/s | 同上 demo 準則，避免穿透 |
 | 自碰撞 | 關 | 開，過濾距離 6 mm（平面過濾姿態） | 多層包覆必須有自碰撞 |
-| 求解迭代 | 128 | 64 | 64 已足夠（場景 A 128 vs 64 無差） |
+| 求解迭代 | 128 | 場景 A：64；場景 C：128 | 場景 C 兩層夾持需較多迭代（capB） |
 | maxDepenetrationVelocity | 0.5 m/s | 場景 C pouch 測試用 20 m/s | 0.5 時被夾的兩層泡泡紙回推力只有 0.3 N、被壓進手指（po5）；≥ 5 後 1.1–1.2 N、手指內 0（po7）。屬求解器參數，非材料 |
 | 靜止形狀 | 體積 rest | 交付轉換：restShapeDefault（保留包裝形狀）；pouch：靜止形狀 = 起始 pouch 形狀 | 與原交付包材同一作法（用靜止形狀撐住襯墊形狀） |
 
-場景物理設定（未改）：TGS、GPU dynamics、240 步/秒、CCD 開、gpuMaxDeformableSurfaceContacts 4,194,304。
+場景物理設定：TGS、GPU dynamics、CCD 開、gpuMaxDeformableSurfaceContacts 4,194,304（未改）；timeStepsPerSecond 原 240，場景 C 用 960（夾住兩層泡泡紙時手指出力 240 Hz 約 1.1 N、960 Hz 約 2.6 N，見 capB）。
 
 ## 碰撞模型（剛體）
 
