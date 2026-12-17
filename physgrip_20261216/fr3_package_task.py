@@ -64,6 +64,7 @@ ap.add_argument("--drape", type=int, default=0, help="criterion-6 wrap test: a F
 ap.add_argument("--maxdepen", type=float, default=0.5, help="wrap physxDeformableBody:maxDepenetrationVelocity (m/s); scene original 0.5")
 ap.add_argument("--mug_mass", type=float, default=-1.0, help="DIAGNOSTIC: override the mug mass (kg) to measure the pinch capacity; such runs never pass")
 ap.add_argument("--pkg_move", type=float, default=0.0, help="after the hold, carry the package this far along --move_dir (m), then lower it onto the support and release"); ap.add_argument("--move_dir", default="x", choices=["x", "-x", "y", "-y"])
+ap.add_argument("--lift_speed", type=float, default=0.04)
 ap.add_argument("--ctrl_nowrap", type=int, default=0, help="CONTROL: send the wrap far away so the gripper meets the bare mug (contact-sensor positive control)")
 ap.add_argument("--insert_speed", type=float, default=0.02); ap.add_argument("--fing_thr", type=float, default=0.05, help="max finger/hand-mug PhysX contact force (N) allowed")
 ap.add_argument("--video", default=""); ap.add_argument("--out", required=True)
@@ -629,7 +630,7 @@ if abs(a.twist_deg) > 0:
     Tt = hand_T(); event("twisted", deg=a.twist_deg, err_mm_deg=(round(float(np.linalg.norm(Tt[:3, 3] - T_g[:3, 3])*1000), 2), round(float(np.degrees(np.linalg.norm(rot_err(T_g[:3, :3], Tt[:3, :3])))), 2)),
           contact_max_N=CF["max"].round(3).tolist(), wrap_in_fingers_max=FIN["max"])
 T_up = T_g.copy(); T_up[2, 3] += a.pkg_lift
-err = go(T_up, speed=0.04, settle=0.2, phase="lift"); event("lifted", err_mm_deg=err)
+err = go(T_up, speed=a.lift_speed, settle=0.2, phase="lift"); event("lifted", err_mm_deg=err)
 T_h0 = hand_T(); Tm_h0 = mug_T(); P_h0 = sheet_pts()
 STATE["phase"] = "hold"; step(int(a.pkg_hold/DT), T_up)
 T_h1 = hand_T(); Tm_h1 = mug_T(); P_h1 = sheet_pts()
@@ -668,14 +669,15 @@ if a.pkg_move > 0 and not REC["result"].get("aborted"):
     _dv = {"x": [1, 0, 0], "-x": [-1, 0, 0], "y": [0, 1, 0], "-y": [0, -1, 0]}[a.move_dir]
     T_mv = T_up.copy(); T_mv[:3, 3] += np.array(_dv, float)*a.pkg_move
     _Tm_m0 = mug_T(); _Th_m0 = hand_T()
-    err_mv = go(T_mv, speed=0.05, settle=0.5, phase="hold")
+    err_mv = go(T_mv, speed=0.03, settle=0.5, phase="hold")
     _Tm_m1 = mug_T(); _Th_m1 = hand_T(); P_mv = sheet_pts()
     mv_drift = float(np.linalg.norm((np.linalg.inv(_Th_m1) @ _Tm_m1)[:3, 3] - (np.linalg.inv(_Th_m0) @ _Tm_m0)[:3, 3]))*1000
     mv_mug = float(np.linalg.norm(_Tm_m1[:3, 3] - _Tm_m0[:3, 3]))*1000; mv_low = float((_Tm_m1 @ np.c_[MUG_LOCAL[::50], np.ones(len(MUG_LOCAL[::50]))].T).T[:, 2].min()) - SUPPORT
     event("moved", err_mm_deg=err_mv, mug_travel_mm=round(mv_mug, 1), mug_rel_hand_drift_move_mm=round(mv_drift, 2), mug_bottom_above_support_mm=round(mv_low*1000, 1), wrap_min_above_support_mm=round((float(P_mv[:, 2].min()) - SUPPORT)*1000, 1))
     T_dn = T_mv.copy(); T_dn[2, 3] = T_g[2, 3] + 0.004
     go(T_dn, speed=0.04, settle=0.8, phase="release"); fingers(40.0, 1.0); step(int(0.5/DT), T_dn)
-    T_out = T_dn.copy(); T_out[:3, 3] -= T_dn[:3, 2]*0.15; go(T_out, speed=0.08, settle=0.5, phase="release"); step(int(1.5/DT), T_out)
+    T_up2 = T_dn.copy(); T_up2[2, 3] += 0.08; go(T_up2, speed=0.03, settle=0.3, phase="release")        # lift the open fingers straight up first (do not drag the wrap)
+    T_out = T_up2.copy(); T_out[:3, 3] -= T_dn[:3, 2]*0.15; go(T_out, speed=0.08, settle=0.5, phase="release"); step(int(1.5/DT), T_out)
     _Tm_r = mug_T(); P_r = sheet_pts(); _Th_r = hand_T()
     tilt_r = math.degrees(math.acos(max(-1.0, min(1.0, float((_Tm_r[:3, AX]/np.linalg.norm(_Tm_r[:3, AX])) @ (Tm0[:3, AX]/np.linalg.norm(Tm0[:3, AX])))))))
     _Lr = (np.linalg.inv(_Th_r) @ np.c_[P_r, np.ones(len(P_r))].T).T[:, :3]
