@@ -1,0 +1,205 @@
+{
+ "args": {
+  "usd": "/isaac-sim/test_scripts/wyattsheu/bobble_warp/physgrip/scene_dir/dualarm_fr3_v3_surfwrap_20261216/dualarm_fr3_carton_wrap.usd",
+  "hz": 240,
+  "n": 36,
+  "grid_mm": 7.0,
+  "overhang": 0.06,
+  "young": 5000000.0,
+  "poisson": 0.45,
+  "bend": 12000.0,
+  "thick": 0.004,
+  "density": 25.0,
+  "fric": 0.8,
+  "ro": 0.002,
+  "co": 0.006,
+  "maxvel": -1.0,
+  "iters": 64,
+  "selfcol": 1,
+  "selfcol_filt": 0.006,
+  "lin_damp": 0.6,
+  "bite": 0.03,
+  "close_q_mm": 6.6,
+  "lift": 0.3,
+  "move": 0.25,
+  "hold": 2.0,
+  "speed": 0.1,
+  "seed": 0,
+  "arm_kp": 20000.0,
+  "ik_test": 0,
+  "settle_only": 0,
+  "tip_margin": 0.02,
+  "align": 1,
+  "flip": 1,
+  "out_dir": "y",
+  "along_sign": 1.0,
+  "along": 0,
+  "edge_in": 0.012,
+  "pitch": 90.0,
+  "peel": 1,
+  "board_mu": -1.0,
+  "export_usd": "",
+  "finger_mu": -1.0,
+  "fold_memory": 1,
+  "depth": 0.03,
+  "pkg_lift": 0.15,
+  "pkg_hold": 3.0,
+  "keep_box": 1,
+  "on_carton": 1,
+  "edge_gap": 0.012,
+  "pkg_yaw": -90.0,
+  "grip_side": "top",
+  "cand": 0,
+  "body_max": 6,
+  "diag_mug_off_at_grasp": 0,
+  "flip_c": 0,
+  "settle_dump": 0,
+  "sweep_file": "",
+  "sweep_idx": 0,
+  "pull": 0,
+  "pull_back": 0.05,
+  "pull_up": 0.1,
+  "fold_h": 0.07,
+  "swing_deg": 45.0,
+  "swing_s": 4.0,
+  "gather": 1,
+  "gather_dz": 0.001,
+  "close_s": 1.5,
+  "lid_deg": 0.0,
+  "settle": 2.5,
+  "straddle": 0.03,
+  "wall_margin": 0.0,
+  "max_tip_z": 1.22,
+  "out_y": 0.42,
+  "video": "",
+  "out": "runs/pk4.json"
+ },
+ "events": {
+  "settled": {
+   "t": 2.5,
+   "hand": [
+    0.2099,
+    0.3003,
+    1.2975
+   ],
+   "q_finger_mm": [
+    40.0,
+    40.0
+   ]
+  },
+  "pre_grasp": {
+   "t": 4.433,
+   "hand": [
+    0.3013,
+    0.4286,
+    1.1742
+   ],
+   "q_finger_mm": [
+    40.002,
+    40.001
+   ],
+   "err_mm_deg": [
+    99.77962057247206,
+    14.013936717383764
+   ]
+  },
+  "at_grasp": {
+   "t": 11.854,
+   "hand": [
+    0.2904,
+    0.2418,
+    1.0843
+   ],
+   "q_finger_mm": [
+    39.894,
+    39.894
+   ],
+   "err_mm_deg": [
+    0.0005480976991952801,
+    0.0001420983371454369
+   ]
+  },
+  "closed": {
+   "t": 13.254,
+   "hand": [
+    0.2904,
+    0.2418,
+    1.0843
+   ],
+   "q_finger_mm": [
+    13.366,
+    13.375
+   ],
+   "pad_gap_mm": 15.54,
+   "wrap_between_pads": 9,
+   "finger_mug_min_mm": 3.78
+  },
+  "lifted": {
+   "t": 17.204,
+   "hand": [
+    0.2904,
+    0.2417,
+    1.2344
+   ],
+   "q_finger_mm": [
+    12.471,
+    12.481
+   ],
+   "err_mm_deg": [
+    0.011166384516664884,
+    0.0011760491863725998
+   ]
+  },
+  "held": {
+   "t": 20.204,
+   "hand": [
+    0.2904,
+    0.2418,
+    1.2343
+   ],
+   "q_finger_mm": [
+    12.471,
+    12.48
+   ],
+   "mug_bottom_above_table_mm": 153.6,
+   "wrap_min_above_table_mm": 112.8,
+   "hand_rise_mm": 150.0,
+   "mug_rise_mm": 152.9,
+   "mug_rel_hand_drift_hold_mm": 0.0,
+   "wrap_grip_slip_hold_mm": 1.27,
+   "finger_mug_min_mm": 3.78,
+   "wrap_verts_in_cup_wall": 6,
+   "mug_covered_frac": 0.583,
+   "max_edge_stretch": 1.019
+  }
+ },
+ "result": {
+  "passed": false,
+  "criteria": {
+   "c0_ik_ok": true,
+   "cC1_lifted": true,
+   "cC2_hold": true,
+   "cC3_mug_carried": true,
+   "cC4_no_direct_finger_mug": false,
+   "cC5_no_nan_stretch": true
+  },
+  "mug_bottom_above_table_mm": 153.6,
+  "wrap_min_above_table_mm": 112.8,
+  "hand_rise_mm": 150.0,
+  "mug_rise_mm": 152.9,
+  "mug_rel_hand_drift_hold_mm": 0.0,
+  "wrap_grip_slip_hold_mm": 1.27,
+  "wrap_between_pads": 9,
+  "finger_mug_min_mm": 3.78,
+  "wrap_verts_in_cup_wall": 6,
+  "mug_covered_frac": 0.583,
+  "max_edge_stretch": 1.019,
+  "nan": false,
+  "pad_gap_closed_mm": 15.54,
+  "close_q_mm": 6.6,
+  "depth_mm": 30.0,
+  "fold_memory": 1
+ },
+ "contact_trace": null,
+ "finger_clip_trace": null
+}
