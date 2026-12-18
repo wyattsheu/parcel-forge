@@ -16,7 +16,7 @@ ap.add_argument("--usd", default="/isaac-sim/test_scripts/wyattsheu/bobble_warp/
 ap.add_argument("--ridge3", type=int, default=0, help="two-arm v3: right waits safe; left drags in small steps, after each step the ridge is searched with clearance checks (no fallback); right re-measures, pinches, verifies the hold while the left unloads, then opens the flap"); ap.add_argument("--r3_steps", default="10,15,20,30,40"); ap.add_argument("--r3_prom", type=float, default=0.008); ap.add_argument("--r3_dy", type=float, default=0.10)
 ap.add_argument("--ridge2", type=int, default=0, help="two-arm: LEFT arm presses+drags the flap toward its fold to raise a ridge and holds; RIGHT arm pinches the ridge face-on from above, left lets go, right peels the flap over the wall"); ap.add_argument("--r2_yL", type=float, default=-0.05); ap.add_argument("--r2_yR", type=float, default=0.05); ap.add_argument("--r2_open", type=float, default=18.0); ap.add_argument("--r2_depth", type=float, default=0.010); ap.add_argument("--r2_xmin", type=float, default=0.047, help="pinch point at least this far from the -x wall (finger body is ~28 mm thick beyond the pad face)")
 ap.add_argument("--drag", type=float, default=0.0, help=">0: ridge-making probe: closed fingertips pressed on the flap near its free edge are dragged this far toward the flap fold, then lifted; the sheet profile is logged (no grasp)"); ap.add_argument("--drag_press", type=float, default=0.006); ap.add_argument("--drag_x0", type=float, default=0.02, help="start this far from the free edge toward the fold (m)")
-ap.add_argument("--ik_screen", default="", help="json file with a list of sweep poses: test IK reachability of pre-pose and grasp pose for each (both closing signs) and exit"); ap.add_argument("--g_pose", default="", help="JSON from the pitched feasibility sweep: {edge, tip, approach, closing}; overrides the top-down gather grasp"); ap.add_argument("--robot", type=int, default=0, help="1 = run the gather-pinch flap opening after the settle"); ap.add_argument("--g_flap", default="j0"); ap.add_argument("--g_frac", type=float, default=0.45, help="grasp point along the flap, from its free edge (0) to the carton wall (1)"); ap.add_argument("--g_press", type=float, default=0.004); ap.add_argument("--g_close", type=float, default=6.0); ap.add_argument("--g_lift", type=float, default=0.06); ap.add_argument("--g_out", type=float, default=0.06, help="how far beyond the carton wall to lay the flap (m)"); ap.add_argument("--post", type=float, default=4.0); ap.add_argument("--g_flip", type=int, default=0)
+ap.add_argument("--screen_arm", default="R", choices=["R", "L"]); ap.add_argument("--ik_screen", default="", help="json file with a list of sweep poses: test IK reachability of pre-pose and grasp pose for each (both closing signs) and exit"); ap.add_argument("--g_pose", default="", help="JSON from the pitched feasibility sweep: {edge, tip, approach, closing}; overrides the top-down gather grasp"); ap.add_argument("--robot", type=int, default=0, help="1 = run the gather-pinch flap opening after the settle"); ap.add_argument("--g_flap", default="j0"); ap.add_argument("--g_frac", type=float, default=0.45, help="grasp point along the flap, from its free edge (0) to the carton wall (1)"); ap.add_argument("--g_press", type=float, default=0.004); ap.add_argument("--g_close", type=float, default=6.0); ap.add_argument("--g_lift", type=float, default=0.06); ap.add_argument("--g_out", type=float, default=0.06, help="how far beyond the carton wall to lay the flap (m)"); ap.add_argument("--post", type=float, default=4.0); ap.add_argument("--g_flip", type=int, default=0)
 ap.add_argument("--refine", type=int, default=1, help="bilinear refinement of the original 36x36 cloth grid (13.9 mm -> 13.9/k mm); same surface, finer contact sampling"); ap.add_argument("--hz", type=int, default=240); ap.add_argument("--maxdepen", type=float, default=0.5, help="wrap maxDepenetrationVelocity (m/s); scene original 0.5")
 # sheet (bubble wrap, homogenised thin shell)
 ap.add_argument("--n", type=int, default=36, help="grid nodes per side"); ap.add_argument("--grid_mm", type=float, default=7.0)
@@ -349,24 +349,6 @@ while _t < a.settle - 1e-9:
     _Pp = _Pn
     if int(_t*4) % 4 == 0: print("[T] t %.2f s exposure %.1f%% vmax %.1f mm/s mug moved %.1f mm zmax %.4f" % (_t, TR[-1]["exposure"], TR[-1]["vmax_mm_s"], TR[-1]["mug_move_mm"], TR[-1]["zmax"]), flush=True)
 ROB = None
-if a.ik_screen:
-    cands = json.load(open(a.ik_screen)); OUTS = []
-    T_home = hand_T()
-    for ci, cd in enumerate(cands):
-        for sgn in (1, -1):
-            d_ap = np.array(cd["approach"], float); d_ap /= np.linalg.norm(d_ap); c_cl = sgn*np.array(cd["closing"], float); c_cl -= d_ap*(c_cl @ d_ap); c_cl /= np.linalg.norm(c_cl)
-            Rg = np.c_[np.cross(c_cl, d_ap), c_cl, d_ap]; tipc = np.array(cd["tip"], float)
-            T_pre = hand_pose_for_tip(tipc - d_ap*0.12, Rg); e1 = go(T_pre, speed=0.3, settle=0.4, phase="screen")
-            T_g = hand_pose_for_tip(tipc, Rg); e2 = go(T_g, speed=0.1, settle=0.3, phase="screen") if e1[0] < 10 and e1[1] < 5 else (None, None)
-            q7 = float(np.degrees(qpos()[IA[6]]))
-            OUTS.append(dict(i=ci, sign=sgn, edge=cd["edge"], tip=cd["tip"], approach=cd["approach"], closing=(sgn*np.array(cd["closing"])).round(3).tolist(), pre_err=[round(e1[0], 1), round(e1[1], 1)],
-                             grasp_err=None if e2[0] is None else [round(e2[0], 1), round(e2[1], 1)], q7_deg=round(q7, 1)))
-            P("screen %d sign %+d: pre err %.1f mm %.1f deg; grasp err %s; q7 %.0f" % (ci, sgn, e1[0], e1[1], OUTS[-1]["grasp_err"], q7))
-            go(hand_pose_for_tip(hand_T()[:3, 3] + hand_T()[:3, 2]*TIP - d_ap*0.15, hand_T()[:3, :3]), speed=0.2, settle=0.2, phase="screen")   # back out along the approach
-            go(T_home, speed=0.3, settle=0.3, phase="screen")
-    json.dump(OUTS, open(os.path.splitext(OUTP)[0] + "_screen.json", "w"), indent=1)
-    ok = [o for o in OUTS if o["grasp_err"] and o["grasp_err"][0] < 5 and o["grasp_err"][1] < 3]
-    P("IK_SCREEN reachable %d / %d" % (len(ok), len(OUTS))); LOG.close(); app.close(); sys.exit(0)
 def go_L(T1, speed=0.05, settle=0.3, Tr=None):
     T0 = hand_T_L(); d = np.linalg.norm(T1[:3, 3] - T0[:3, 3]); n = max(1, int(math.ceil(d/speed/DT)))
     q0 = Gf.Matrix3d(*T0[:3, :3].T.ravel().tolist()).ExtractRotation().GetQuat(); q1 = Gf.Matrix3d(*T1[:3, :3].T.ravel().tolist()).ExtractRotation().GetQuat()
@@ -378,6 +360,32 @@ def go_L(T1, speed=0.05, settle=0.3, Tr=None):
 def fingers_L(q_mm, dur, Tr=None):
     q0 = TGT_L[IF_L].copy(); n = max(1, int(dur/DT))
     for k in range(1, n + 1): TGT_L[IF_L] = q0 + (q_mm/1000.0 - q0)*k/n; step(1, Tr)
+if a.ik_screen:
+    cands = json.load(open(a.ik_screen)); OUTS = []
+    T_home = hand_T(); T_homeL = hand_T_L()
+    for ci, cd in enumerate(cands):
+        for sgn in (1, -1):
+            d_ap = np.array(cd["approach"], float); d_ap /= np.linalg.norm(d_ap); c_cl = sgn*np.array(cd["closing"], float); c_cl -= d_ap*(c_cl @ d_ap); c_cl /= np.linalg.norm(c_cl)
+            Rg = np.c_[np.cross(c_cl, d_ap), c_cl, d_ap]; tipc = np.array(cd["tip"], float)
+            qo = float(cd.get("q_open_mm", 40.0))
+            if a.screen_arm == "R":
+                fingers(qo, 0.3); T_pre = hand_pose_for_tip(tipc - d_ap*0.12, Rg); e1 = go(T_pre, speed=0.3, settle=0.4, phase="screen")
+                T_g = hand_pose_for_tip(tipc, Rg); e2 = go(T_g, speed=0.1, settle=0.3, phase="screen") if e1[0] < 10 and e1[1] < 5 else (None, None)
+                q7 = float(np.degrees(qpos()[IA[6]]))
+            else:
+                fingers_L(qo, 0.3); T_pre = hand_pose_for_tip(tipc - d_ap*0.12, Rg); e1 = go_L(T_pre, speed=0.3, settle=0.4)
+                T_g = hand_pose_for_tip(tipc, Rg); e2 = go_L(T_g, speed=0.1, settle=0.3) if e1[0] < 10 and e1[1] < 5 else (None, None)
+                q7 = float(np.degrees(qpos_L()[IA_L[6]]))
+            OUTS.append(dict(i=ci, sign=sgn, edge=cd["edge"], tip=cd["tip"], approach=cd["approach"], closing=(sgn*np.array(cd["closing"])).round(3).tolist(), pre_err=[round(e1[0], 1), round(e1[1], 1)],
+                             grasp_err=None if e2[0] is None else [round(e2[0], 1), round(e2[1], 1)], q7_deg=round(q7, 1)))
+            P("screen %d sign %+d: pre err %.1f mm %.1f deg; grasp err %s; q7 %.0f" % (ci, sgn, e1[0], e1[1], OUTS[-1]["grasp_err"], q7))
+            if a.screen_arm == "R":
+                go(hand_pose_for_tip(hand_T()[:3, 3] + hand_T()[:3, 2]*TIP - d_ap*0.15, hand_T()[:3, :3]), speed=0.2, settle=0.2, phase="screen"); go(T_home, speed=0.3, settle=0.3, phase="screen")
+            else:
+                go_L(hand_pose_for_tip(hand_T_L()[:3, 3] + hand_T_L()[:3, 2]*TIP - d_ap*0.15, hand_T_L()[:3, :3]), speed=0.2, settle=0.2); go_L(T_homeL, speed=0.3, settle=0.3)
+    json.dump(OUTS, open(os.path.splitext(OUTP)[0] + "_screen.json", "w"), indent=1)
+    ok = [o for o in OUTS if o["grasp_err"] and o["grasp_err"][0] < 5 and o["grasp_err"][1] < 3]
+    P("IK_SCREEN reachable %d / %d" % (len(ok), len(OUTS))); LOG.close(); app.close(); sys.exit(0)
 if a.ridge3:
     RES3 = dict(steps=[], events={}); EMPTY_GAP = 1.8; FBODY = 0.028; MARG = 0.004; HAND_W = 0.012
     nr = 10*max(1, a.refine); FL = np.arange((G - nr)*G, G*G)                    # flap j35 = the last nr rows (same physical range for any refinement)
