@@ -1,0 +1,548 @@
+{
+ "args": {
+  "usd": "/isaac-sim/test_scripts/wyattsheu/bobble_warp/dualarm_fr3_v3_volwrap_20261215/dualarm_fr3_v3_volwrap_20261215/dualarm_fr3_carton_wrap.usd",
+  "robot": 1,
+  "g_flap": "j0",
+  "g_frac": 0.45,
+  "g_press": 0.004,
+  "g_close": 6.0,
+  "g_lift": 0.06,
+  "g_out": 0.06,
+  "post": 4.0,
+  "g_flip": 0,
+  "hz": 240,
+  "maxdepen": 20.0,
+  "n": 36,
+  "grid_mm": 7.0,
+  "overhang": 0.06,
+  "young": 5000000.0,
+  "poisson": 0.45,
+  "bend": 3000.0,
+  "thick": 0.004,
+  "density": 25.0,
+  "fric": 0.8,
+  "ro": 0.002,
+  "co": 0.006,
+  "maxvel": -1.0,
+  "iters": 64,
+  "selfcol": 1,
+  "selfcol_filt": 0.006,
+  "lin_damp": 0.6,
+  "bite": 0.03,
+  "close_q_mm": 6.6,
+  "lift": 0.3,
+  "move": 0.25,
+  "hold": 2.0,
+  "speed": 0.1,
+  "seed": 0,
+  "arm_kp": 20000.0,
+  "ik_test": 0,
+  "settle_only": 0,
+  "tip_margin": 0.02,
+  "align": 1,
+  "flip": 1,
+  "out_dir": "box",
+  "along_sign": 1.0,
+  "along": 0,
+  "edge_in": 0.012,
+  "pitch": 90.0,
+  "peel": 1,
+  "board_mu": -1.0,
+  "export_usd": "",
+  "finger_mu": -1.0,
+  "fold_memory": 0,
+  "cand": 0,
+  "body_max": 6,
+  "diag_mug_off_at_grasp": 0,
+  "flip_c": 0,
+  "settle_dump": 0,
+  "sweep_file": "",
+  "sweep_idx": 0,
+  "pull": 0,
+  "pull_back": 0.05,
+  "pull_up": 0.1,
+  "fold_h": 0.07,
+  "swing_deg": 45.0,
+  "swing_s": 4.0,
+  "gather": 1,
+  "gather_dz": 0.001,
+  "close_s": 1.5,
+  "lid_deg": 162.0,
+  "settle": 6.0,
+  "straddle": 0.03,
+  "wall_margin": 0.0,
+  "max_tip_z": 1.22,
+  "out_y": 0.42,
+  "video": "unwrap/runs/r1_j0.mp4",
+  "out": "unwrap/runs/r1_j0.json"
+ },
+ "trace": [
+  {
+   "t": 0.25,
+   "exposure": 4.5,
+   "vmax_mm_s": 48.04,
+   "mug_move_mm": 2.83,
+   "zmax": 0.9586,
+   "nan": false
+  },
+  {
+   "t": 0.5,
+   "exposure": 4.5,
+   "vmax_mm_s": 6.71,
+   "mug_move_mm": 2.8,
+   "zmax": 0.9579,
+   "nan": false
+  },
+  {
+   "t": 0.75,
+   "exposure": 4.5,
+   "vmax_mm_s": 2.2,
+   "mug_move_mm": 2.79,
+   "zmax": 0.9578,
+   "nan": false
+  },
+  {
+   "t": 1.0,
+   "exposure": 4.5,
+   "vmax_mm_s": 1.78,
+   "mug_move_mm": 2.77,
+   "zmax": 0.9579,
+   "nan": false
+  },
+  {
+   "t": 1.25,
+   "exposure": 4.3,
+   "vmax_mm_s": 1.34,
+   "mug_move_mm": 2.76,
+   "zmax": 0.9582,
+   "nan": false
+  },
+  {
+   "t": 1.5,
+   "exposure": 4.1,
+   "vmax_mm_s": 1.7,
+   "mug_move_mm": 2.76,
+   "zmax": 0.958,
+   "nan": false
+  },
+  {
+   "t": 1.75,
+   "exposure": 3.9,
+   "vmax_mm_s": 1.62,
+   "mug_move_mm": 2.75,
+   "zmax": 0.9579,
+   "nan": false
+  },
+  {
+   "t": 2.0,
+   "exposure": 3.9,
+   "vmax_mm_s": 0.78,
+   "mug_move_mm": 2.73,
+   "zmax": 0.9579,
+   "nan": false
+  },
+  {
+   "t": 2.25,
+   "exposure": 4.1,
+   "vmax_mm_s": 0.87,
+   "mug_move_mm": 2.72,
+   "zmax": 0.9578,
+   "nan": false
+  },
+  {
+   "t": 2.5,
+   "exposure": 3.5,
+   "vmax_mm_s": 0.84,
+   "mug_move_mm": 2.76,
+   "zmax": 0.9579,
+   "nan": false
+  },
+  {
+   "t": 2.75,
+   "exposure": 2.7,
+   "vmax_mm_s": 1.59,
+   "mug_move_mm": 2.79,
+   "zmax": 0.958,
+   "nan": false
+  },
+  {
+   "t": 3.0,
+   "exposure": 2.5,
+   "vmax_mm_s": 1.33,
+   "mug_move_mm": 2.8,
+   "zmax": 0.958,
+   "nan": false
+  },
+  {
+   "t": 3.25,
+   "exposure": 2.9,
+   "vmax_mm_s": 1.06,
+   "mug_move_mm": 2.66,
+   "zmax": 0.9581,
+   "nan": false
+  },
+  {
+   "t": 3.5,
+   "exposure": 3.1,
+   "vmax_mm_s": 0.72,
+   "mug_move_mm": 2.64,
+   "zmax": 0.9581,
+   "nan": false
+  },
+  {
+   "t": 3.75,
+   "exposure": 3.1,
+   "vmax_mm_s": 0.8,
+   "mug_move_mm": 2.63,
+   "zmax": 0.9583,
+   "nan": false
+  },
+  {
+   "t": 4.0,
+   "exposure": 3.5,
+   "vmax_mm_s": 2.42,
+   "mug_move_mm": 2.63,
+   "zmax": 0.9584,
+   "nan": false
+  },
+  {
+   "t": 4.25,
+   "exposure": 3.7,
+   "vmax_mm_s": 0.59,
+   "mug_move_mm": 2.62,
+   "zmax": 0.9584,
+   "nan": false
+  },
+  {
+   "t": 4.5,
+   "exposure": 4.1,
+   "vmax_mm_s": 0.92,
+   "mug_move_mm": 2.62,
+   "zmax": 0.9584,
+   "nan": false
+  },
+  {
+   "t": 4.75,
+   "exposure": 4.3,
+   "vmax_mm_s": 0.72,
+   "mug_move_mm": 2.62,
+   "zmax": 0.9584,
+   "nan": false
+  },
+  {
+   "t": 5.0,
+   "exposure": 4.3,
+   "vmax_mm_s": 0.82,
+   "mug_move_mm": 2.62,
+   "zmax": 0.9585,
+   "nan": false
+  },
+  {
+   "t": 5.25,
+   "exposure": 4.3,
+   "vmax_mm_s": 0.63,
+   "mug_move_mm": 2.62,
+   "zmax": 0.9586,
+   "nan": false
+  },
+  {
+   "t": 5.5,
+   "exposure": 4.7,
+   "vmax_mm_s": 0.64,
+   "mug_move_mm": 2.62,
+   "zmax": 0.9587,
+   "nan": false
+  },
+  {
+   "t": 5.75,
+   "exposure": 4.9,
+   "vmax_mm_s": 1.2,
+   "mug_move_mm": 2.61,
+   "zmax": 0.9587,
+   "nan": false
+  },
+  {
+   "t": 6.0,
+   "exposure": 4.9,
+   "vmax_mm_s": 1.04,
+   "mug_move_mm": 2.66,
+   "zmax": 0.9588,
+   "nan": false
+  }
+ ],
+ "robot": {
+  "events": {
+   "pre": {
+    "t": 8.2,
+    "exposure": 4.3,
+    "between_pads": 0,
+    "q_mm": [
+     40.0,
+     40.0
+    ],
+    "hand": [
+     0.3511,
+     0.0002,
+     1.2238
+    ],
+    "contact_max_N": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mug_move_mm": 2.8,
+    "ik": [
+     0.06584534087861453,
+     0.005110656571341586
+    ]
+   },
+   "pressed": {
+    "t": 14.7,
+    "exposure": 2.4,
+    "between_pads": 4,
+    "q_mm": [
+     40.0,
+     40.0
+    ],
+    "hand": [
+     0.3511,
+     0.0002,
+     1.1038
+    ],
+    "contact_max_N": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mug_move_mm": 3.4,
+    "ik": [
+     0.0002810278679858162,
+     4.242910021391341e-05
+    ]
+   },
+   "closed": {
+    "t": 16.7,
+    "exposure": 2.0,
+    "between_pads": 2,
+    "q_mm": [
+     6.96,
+     6.96
+    ],
+    "hand": [
+     0.3511,
+     0.0002,
+     1.1038
+    ],
+    "contact_max_N": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mug_move_mm": 3.5
+   },
+   "lifted": {
+    "t": 19.0,
+    "exposure": 2.0,
+    "between_pads": 0,
+    "q_mm": [
+     6.0,
+     6.0
+    ],
+    "hand": [
+     0.3511,
+     0.0002,
+     1.1638
+    ],
+    "contact_max_N": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mug_move_mm": 3.5
+   },
+   "over_wall": {
+    "t": 23.43,
+    "exposure": 1.8,
+    "between_pads": 0,
+    "q_mm": [
+     6.0,
+     6.0
+    ],
+    "hand": [
+     0.4311,
+     0.023,
+     1.1616
+    ],
+    "contact_max_N": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mug_move_mm": 4.0
+   },
+   "laid": {
+    "t": 26.93,
+    "exposure": 1.8,
+    "between_pads": 0,
+    "q_mm": [
+     5.84,
+     5.84
+    ],
+    "hand": [
+     0.4318,
+     0.0226,
+     1.1288
+    ],
+    "contact_max_N": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mug_move_mm": 4.4
+   },
+   "released": {
+    "t": 31.81,
+    "exposure": 1.4,
+    "between_pads": 0,
+    "q_mm": [
+     40.0,
+     40.0
+    ],
+    "hand": [
+     0.4266,
+     0.0253,
+     1.2209
+    ],
+    "contact_max_N": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mug_move_mm": 4.8
+   },
+   "post": {
+    "t": 35.81,
+    "exposure": 2.8,
+    "between_pads": 0,
+    "q_mm": [
+     40.0,
+     40.0
+    ],
+    "hand": [
+     0.4266,
+     0.0253,
+     1.2209
+    ],
+    "contact_max_N": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mug_move_mm": 4.9
+   }
+  },
+  "springback": [
+   [
+    0.25,
+    0.0,
+    2.2,
+    1.4
+   ],
+   [
+    0.5,
+    0.0,
+    2.2,
+    1.4
+   ],
+   [
+    0.75,
+    0.0,
+    2.2,
+    1.4
+   ],
+   [
+    1.0,
+    0.0,
+    2.2,
+    1.4
+   ],
+   [
+    1.25,
+    0.0,
+    2.2,
+    1.6
+   ],
+   [
+    1.5,
+    0.0,
+    2.2,
+    1.6
+   ],
+   [
+    1.75,
+    0.0,
+    2.2,
+    1.8
+   ],
+   [
+    2.0,
+    0.1,
+    2.2,
+    2.0
+   ],
+   [
+    2.25,
+    0.0,
+    2.2,
+    2.4
+   ],
+   [
+    2.5,
+    0.0,
+    2.2,
+    2.2
+   ],
+   [
+    2.75,
+    0.0,
+    2.2,
+    2.2
+   ],
+   [
+    3.0,
+    0.0,
+    2.2,
+    2.4
+   ],
+   [
+    3.25,
+    -0.0,
+    2.2,
+    2.4
+   ],
+   [
+    3.5,
+    0.0,
+    2.2,
+    2.4
+   ],
+   [
+    3.75,
+    0.0,
+    2.2,
+    2.8
+   ],
+   [
+    4.0,
+    0.0,
+    2.2,
+    2.8
+   ]
+  ],
+  "flap_open_at_release_mm": 2.2,
+  "springback_ratio": 0.003
+ },
+ "start_exposure": 4.5,
+ "end_exposure": 4.9,
+ "stretch": 1.0102194962512265
+}

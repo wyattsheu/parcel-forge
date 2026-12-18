@@ -13,7 +13,8 @@ Usage:  python6.sh fr3_sheet_task.py --out runs/r1.json [--video r1.mp4] [--seed
 import argparse, json, math, os, sys, time, numpy as np
 ap = argparse.ArgumentParser()
 ap.add_argument("--usd", default="/isaac-sim/test_scripts/wyattsheu/bobble_warp/dualarm_fr3_v3_volwrap_20261215/dualarm_fr3_v3_volwrap_20261215/dualarm_fr3_carton_wrap.usd")
-ap.add_argument("--hz", type=int, default=240)
+ap.add_argument("--robot", type=int, default=0, help="1 = run the gather-pinch flap opening after the settle"); ap.add_argument("--g_flap", default="j0"); ap.add_argument("--g_frac", type=float, default=0.45, help="grasp point along the flap, from its free edge (0) to the carton wall (1)"); ap.add_argument("--g_press", type=float, default=0.004); ap.add_argument("--g_close", type=float, default=6.0); ap.add_argument("--g_lift", type=float, default=0.06); ap.add_argument("--g_out", type=float, default=0.06, help="how far beyond the carton wall to lay the flap (m)"); ap.add_argument("--post", type=float, default=4.0); ap.add_argument("--g_flip", type=int, default=0)
+ap.add_argument("--hz", type=int, default=240); ap.add_argument("--maxdepen", type=float, default=0.5, help="wrap maxDepenetrationVelocity (m/s); scene original 0.5")
 # sheet (bubble wrap, homogenised thin shell)
 ap.add_argument("--n", type=int, default=36, help="grid nodes per side"); ap.add_argument("--grid_mm", type=float, default=7.0)
 ap.add_argument("--overhang", type=float, default=0.060, help="how far the sheet edge sticks out past the carton (m)")
@@ -133,7 +134,7 @@ MAXVEL = a.maxvel if a.maxvel > 0 else a.co*a.hz
 for k_, ty, v_ in (("physxCollision:contactOffset", Sdf.ValueTypeNames.Float, a.co), ("physxCollision:restOffset", Sdf.ValueTypeNames.Float, a.ro),
                    ("physxDeformableBody:selfCollision", Sdf.ValueTypeNames.Bool, bool(a.selfcol)), ("physxDeformableBody:selfCollisionFilterDistance", Sdf.ValueTypeNames.Float, a.selfcol_filt),
                    ("physxDeformableBody:solverPositionIterationCount", Sdf.ValueTypeNames.UInt, a.iters), ("physxDeformableBody:linearDamping", Sdf.ValueTypeNames.Float, a.lin_damp),
-                   ("physxDeformableBody:maxDepenetrationVelocity", Sdf.ValueTypeNames.Float, 0.5), ("physxDeformableBody:maxLinearVelocity", Sdf.ValueTypeNames.Float, MAXVEL),
+                   ("physxDeformableBody:maxDepenetrationVelocity", Sdf.ValueTypeNames.Float, a.maxdepen), ("physxDeformableBody:maxLinearVelocity", Sdf.ValueTypeNames.Float, MAXVEL),
                    ("physxDeformableBody:collisionIterationMultiplier", Sdf.ValueTypeNames.UInt, 2), ("physxDeformableBody:collisionPairUpdateFrequency", Sdf.ValueTypeNames.UInt, 2)):
     sp.CreateAttribute(k_, ty).Set(v_)
 m = UsdShade.Material.Define(st, "/World/plate_surface_mat").GetPrim()
@@ -308,10 +309,77 @@ while _t < a.settle - 1e-9:
                    mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 2), zmax=round(float(_Pn[:, 2].max()), 4), nan=bool(np.isnan(_Pn).any())))
     _Pp = _Pn
     if int(_t*4) % 4 == 0: print("[T] t %.2f s exposure %.1f%% vmax %.1f mm/s mug moved %.1f mm zmax %.4f" % (_t, TR[-1]["exposure"], TR[-1]["vmax_mm_s"], TR[-1]["mug_move_mm"], TR[-1]["zmax"]), flush=True)
-REC_U = dict(args=vars(a), trace=TR, start_exposure=TR[0]["exposure"] if TR else None, end_exposure=TR[-1]["exposure"] if TR else None,
+ROB = None
+if a.robot:
+    # ---------------- gather-pinch opening of one flap (pure contact/friction; no attachments) ----------------
+    G_ = G; Pg = _Pp.reshape(G_, G_, 3)
+    edge = {"j0": Pg[0], "j35": Pg[-1], "i0": Pg[:, 0], "i35": Pg[:, -1]}[a.g_flap]
+    ecen = edge[G_//2 - 4:G_//2 + 4].mean(0)                                   # middle of the free edge
+    cx_, cy_ = 0.5*(BOX_MIN[0] + BOX_MAX[0]), 0.5*(BOX_MIN[1] + BOX_MAX[1])
+    # which carton wall does this flap fold from: the side of its (unfolded) body = opposite of the free edge's offset from the far wall
+    body = {"j0": Pg[3:8], "j35": Pg[-8:-3], "i0": Pg[:, 3:8], "i35": Pg[:, -8:-3]}[a.g_flap].reshape(-1, 3)
+    d_ = body[:, :2].mean(0) - ecen[:2]; outdir = np.array([np.sign(d_[0]), 0, 0.0]) if abs(d_[0]) > abs(d_[1]) else np.array([0, np.sign(d_[1]), 0.0])
+    wall = (BOX_MAX if outdir.sum() > 0 else BOX_MIN)[0 if outdir[0] != 0 else 1]
+    gpt = ecen.copy(); k_ax = 0 if outdir[0] != 0 else 1
+    gpt[k_ax] = ecen[k_ax] + a.g_frac*(wall - ecen[k_ax])
+    from scipy.spatial import cKDTree as _K2
+    _kd = _K2(_Pp[:, :2]); _nb = _kd.query_ball_point(gpt[:2], 0.012); zsurf = float(_Pp[_nb, 2].max()) if _nb else float(ecen[2])
+    closing = outdir.copy(); z_h = np.array([0, 0, -1.0]); x_h = np.cross(closing, z_h); Rg = np.c_[x_h, closing, z_h]
+    if a.g_flip: Rg = np.c_[-x_h, -closing, z_h]
+    tip_c = np.array([gpt[0], gpt[1], zsurf - a.g_press])
+    P("ROBOT: flap %s, free-edge centre %s, opens toward %s (wall at %.3f); grasp at %s (surface z %.4f), closing along %s"
+      % (a.g_flap, ecen.round(3).tolist(), outdir.tolist(), wall, tip_c.round(4).tolist(), zsurf, closing.tolist()))
+    CVu = sv.create_rigid_contact_view([LF, RF, HAND], [["/World/mug"], ["/World/mug"], ["/World/mug"]], 0)
+    CFu = dict(max=np.zeros(3))
+    _step_prev = step
+    def step(n=1, Td=None):
+        for _ in range(n):
+            _step_prev(1, Td)
+            try: CFu["max"] = np.maximum(CFu["max"], np.linalg.norm(tn(CVu.get_contact_force_matrix(DT)).reshape(3, -1, 3), axis=2).max(1))
+            except Exception: pass
+    EV = {}
+    def snap(tag, **kw):
+        Pn = sheet_pts(); Th = hand_T(); q = qpos()
+        Lh = (np.linalg.inv(Th) @ np.c_[Pn, np.ones(len(Pn))].T).T[:, :3]; face = q[IF[0]] - QOFF
+        between = int(((np.abs(Lh[:, 0]) <= 0.0105) & (np.abs(Lh[:, 1]) <= face + 0.0065) & (Lh[:, 2] >= TIP - 0.08) & (Lh[:, 2] <= TIP + 0.003)).sum())
+        EV[tag] = dict(t=round(NSTEP[0]*DT, 2), exposure=round(mug_vis(Pn), 1), between_pads=between, q_mm=(q[IF]*1000).round(2).tolist(), hand=Th[:3, 3].round(4).tolist(),
+                       contact_max_N=CFu["max"].round(3).tolist(), mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1), **kw)
+        P("[%6.2f s] %-10s %s" % (NSTEP[0]*DT, tag, EV[tag])); return Pn
+    TGT[IF] = 0.040
+    T_pre = hand_pose_for_tip(tip_c + np.array([0, 0, 0.12]), Rg); err = go(T_pre, speed=0.2, settle=0.5, phase="approach"); snap("pre", ik=err)
+    T_g = hand_pose_for_tip(tip_c, Rg); err = go(T_g, speed=0.02, settle=0.5, phase="press"); snap("pressed", ik=err)
+    fingers(a.g_close, 1.5); step(int(0.5/DT), T_g); snap("closed")
+    T_l = T_g.copy(); T_l[2, 3] += a.g_lift; go(T_l, speed=0.03, settle=0.3, phase="lift"); snap("lifted")
+    T_o = T_l.copy(); T_o[:3, 3] += outdir*(abs(wall - tip_c[k_ax]) + a.g_out); T_o[2, 3] = max(T_l[2, 3], BOX_TOP + 0.03 + TIP); go(T_o, speed=0.03, settle=0.3, phase="open"); snap("over_wall")
+    T_d = T_o.copy(); T_d[2, 3] = BOX_TOP + 0.01 + TIP; go(T_d, speed=0.02, settle=0.5, phase="lay"); P_rel = snap("laid")
+    fingers(40.0, 1.0); T_u = T_d.copy(); T_u[2, 3] += 0.10; go(T_u, speed=0.03, settle=0.2, phase="retreat"); snap("released")
+    # springback: flap vertices' distance back toward their wrapped position, over time after release
+    fl = {"j0": np.arange(0, 10*G_), "j35": np.arange((G_ - 10)*G_, G_*G_), "i0": np.array([r*G_ + c for r in range(G_) for c in range(10)]), "i35": np.array([r*G_ + c for r in range(G_) for c in range(G_ - 10, G_)])}[a.g_flap]
+    d_rel = np.linalg.norm(P_rel[fl] - _Pp[fl], axis=1); SB = []
+    for kk in range(int(a.post/0.25)):
+        step(int(0.25/DT), T_u); Pn = sheet_pts(); d_now = np.linalg.norm(Pn[fl] - _Pp[fl], axis=1)
+        SB.append((round((kk + 1)*0.25, 2), round(float(np.median(d_rel - d_now)*1000), 1), round(float(np.median(d_now)*1000), 1), round(mug_vis(Pn), 1)))
+    Pn = snap("post")
+    ROB = dict(events=EV, springback=SB, flap_open_at_release_mm=round(float(np.median(d_rel)*1000), 1),
+               springback_ratio=round(float(np.median(d_rel - np.linalg.norm(Pn[fl] - _Pp[fl], axis=1))/max(1e-6, np.median(d_rel))), 3))
+    P("ROBOT_RESULT", json.dumps(dict(open_mm=ROB["flap_open_at_release_mm"], springback_ratio=ROB["springback_ratio"], exposure_post=EV["post"]["exposure"], contact=EV["post"]["contact_max_N"])))
+    _Pp = Pn
+REC_U = dict(args=vars(a), trace=TR, robot=ROB, start_exposure=TR[0]["exposure"] if TR else None, end_exposure=TR[-1]["exposure"] if TR else None,
              stretch=float((np.linalg.norm(_Pp[EDGES[:, 0]] - _Pp[EDGES[:, 1]], axis=1)/REST_LEN).max()))
 P("RESULT", json.dumps(dict(end_exposure=REC_U["end_exposure"], end_vmax=TR[-1]["vmax_mm_s"] if TR else None, mug_move=TR[-1]["mug_move_mm"] if TR else None, stretch=round(REC_U["stretch"], 3))))
 json.dump(REC_U, open(OUTP, "w"), indent=1, default=float)
 np.savez_compressed(os.path.splitext(OUTP)[0] + ".npz", P_end=_Pp, P_start=PTS0, tri=TRI, mug_end=mug_T(), mug_start=_M0)
+# scene dump for grasp_feasibility_sweep.py (carton collision cubes, mug collision meshes at the settled pose, settled wrap)
+_cubes = []
+for _pr in Usd.PrimRange(st.GetPrimAtPath("/World/Box")):
+    if _pr.IsA(UsdGeom.Cube) and _pr.HasAPI(UsdPhysics.CollisionAPI):
+        _c = np.array(UsdGeom.XformCache().GetLocalToWorldTransform(_pr), float).T @ np.diag([float(UsdGeom.Cube(_pr).GetSizeAttr().Get())]*3 + [1.0]); _cubes.append(_c)
+_mh = []; _Tend = mug_T()
+for _pr in Usd.PrimRange(st.GetPrimAtPath("/World/mug")):
+    if _pr.IsA(UsdGeom.Mesh) and _pr.HasAPI(UsdPhysics.CollisionAPI):
+        _M = np.array(UsdGeom.XformCache().GetLocalToWorldTransform(_pr), float).T; _Q = np.array(UsdGeom.Mesh(_pr).GetPointsAttr().Get(), float)
+        _Ml = np.linalg.inv(_TmU) @ _M; _mh.append((_Tend @ _Ml @ np.c_[_Q, np.ones(len(_Q))].T).T[:, :3])
+np.savez_compressed(os.path.splitext(OUTP)[0] + "_scene.npz", P0=_Pp, tri=TRI, cubes=np.array(_cubes), mug_hulls=np.array(_mh, dtype=object), G=G, box_min=BOX_MIN, box_max=BOX_MAX, floor=float(_Pp[:, 2].min()))
+P("scene dump: %d box cubes, %d mug collision meshes" % (len(_cubes), len(_mh)))
 if RAW is not None: RAW.close()
 LOG.close(); app.close()
