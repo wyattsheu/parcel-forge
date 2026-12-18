@@ -18,7 +18,7 @@ ap.add_argument("--ridge2", type=int, default=0, help="two-arm: LEFT arm presses
 ap.add_argument("--drag", type=float, default=0.0, help=">0: ridge-making probe: closed fingertips pressed on the flap near its free edge are dragged this far toward the flap fold, then lifted; the sheet profile is logged (no grasp)"); ap.add_argument("--drag_press", type=float, default=0.006); ap.add_argument("--drag_x0", type=float, default=0.02, help="start this far from the free edge toward the fold (m)")
 ap.add_argument("--q7_seeds", default="", help="comma list of joint-7 seeds (rad) to retry the IK screen from when the first attempt fails, e.g. 0,-1.5,1.5"); ap.add_argument("--screen_arm", default="R", choices=["R", "L"]); ap.add_argument("--ik_screen", default="", help="json file with a list of sweep poses: test IK reachability of pre-pose and grasp pose for each (both closing signs) and exit"); ap.add_argument("--finger_kp", type=float, default=-1.0, help=">0: right-hand finger drive stiffness (N/m); scene 3000 N/m, max force stays 20 N"); ap.add_argument("--arc_deg", type=float, default=0.0, help=">0: after the peel, carry the pinch on an arc about the measured hinge line of the flap (no mid-air re-grasp) up to this flap angle (90 = vertical), then release with continuous springback sampling"); ap.add_argument("--roll_deg", type=float, default=0.0, help="after closing: roll the closed hand about the flap-edge direction (through the pinch) by this angle in 10 deg steps to wind the edge round the fingers (capstan friction); sign picks the direction"); ap.add_argument("--release_from", default="", help="diagnostic: path.npz:tag - start the sheet from that snapshot (no robot), zero velocity, then let it go and record how far the flap returns"); ap.add_argument("--gravity", type=float, default=1.0, help="gravity multiplier for --release_from")
 ap.add_argument("--servo_mm", type=float, default=0.0, help=">0: after the close, lift this far in 5 mm steps along --servo_dir while the hand also follows the observed slip of the pinched vertices in the pad frame (slip servo), then release and sample springback"); ap.add_argument("--servo_gain", type=float, default=1.0); ap.add_argument("--servo_dir", default="up", choices=["up", "peel"])
-ap.add_argument("--hold_s", type=float, default=0.0, help=">0: after the close, hold still this long (snap every 0.5 s), then stop: tests creep without motion"); ap.add_argument("--left_after", default="", help="json pose for the LEFT arm: after the right arm's hinge arc (still holding), the left arm grasps this second site, peels and follows its own hinge arc; then both release together"); ap.add_argument("--arc_rot", type=int, default=0, help="1 = rotate the hand with the flap during the arcs (pad plane follows the flap, like turning a page)"); ap.add_argument("--arc2_deg", type=float, default=0.0, help=">0: after the hinge arc, continue on a second arc about the wall-top lip (x = wall, z = wall top) out to this angle (measured the same way), so the flap comes to rest draped over the lip before release"); ap.add_argument("--arc_r", type=float, default=0.92, help="arc radius as a fraction of the along-sheet pinch-to-hinge distance (slack)")
+ap.add_argument("--hold_s", type=float, default=0.0, help=">0: after the close, hold still this long (snap every 0.5 s), then stop: tests creep without motion"); ap.add_argument("--drape", type=int, default=0, help="1 = after its arc each hand carries its corner out over the wall top (5 mm steps, hold-checked), opens there and retreats up; the corner is then sampled for 2 s"); ap.add_argument("--left_after", default="", help="json pose for the LEFT arm: after the right arm's hinge arc (still holding), the left arm grasps this second site, peels and follows its own hinge arc; then both release together"); ap.add_argument("--arc_rot", type=int, default=0, help="1 = rotate the hand with the flap during the arcs (pad plane follows the flap, like turning a page)"); ap.add_argument("--arc2_deg", type=float, default=0.0, help=">0: after the hinge arc, continue on a second arc about the wall-top lip (x = wall, z = wall top) out to this angle (measured the same way), so the flap comes to rest draped over the lip before release"); ap.add_argument("--arc_r", type=float, default=0.92, help="arc radius as a fraction of the along-sheet pinch-to-hinge distance (slack)")
 ap.add_argument("--dual", type=int, default=0, help="1 = two-arm flap opening: right arm at --gpR, left arm at --gpL (sweep poses on the same flap edge), force-style close, alternating 5 mm peel steps toward the hinge, then a hinge arc, simultaneous release"); ap.add_argument("--gpR", default=""); ap.add_argument("--gpL", default=""); ap.add_argument("--dual_flap", default="j0")
 ap.add_argument("--peel_total", type=float, default=0.0, help=">0: state-driven peel: 5 mm peel steps toward the fold with a hold check; when the hold weakens (gap < 0.8 mm or force < 0.8 N) re-grasp (open, back off 15 mm, re-insert 20 mm, close); stop at this total peel; then carry over the wall in small checked steps"); ap.add_argument("--max_regrasp", type=int, default=8)
 ap.add_argument("--regrasp", type=int, default=0, help="N cycles of: peel until just before the grip weakens (<= peel_step*k mm), open, back off, re-insert deeper, close"); ap.add_argument("--rg_peel", type=float, default=0.010); ap.add_argument("--rg_deeper", type=float, default=0.010)
@@ -922,8 +922,33 @@ if a.robot:
         EV["arc_summary"] = dict(steps=n_arc, done=ka, lost_at=lost)
         # --- release, with springback sampled every 0.05 s from the moment the grip opens (through the retreat), times re-based to the actual loss of grip
         LEFT_HELD = None
+        def corner_open():
+            Pn_ = sheet_pts(); G_ = int(round(math.sqrt(len(Pn_)))); fl_ = np.arange(0, (10*max(1, a.refine))*G_)
+            return round(float(np.median(np.linalg.norm(Pn_[fl_] - _Pp[fl_], axis=1))*1000), 1)
+        def drape(side):
+            gt = (lambda: hand_T()) if side == "R" else (lambda: hand_T_L())
+            Th_ = gt(); Rk_ = Th_[:3, :3].copy(); tp = Th_[:3, 3] + Th_[:3, 2]*TIP; goal = tp.copy(); goal = goal + ((wall + 0.025) - goal @ u)*u; goal[2] = BOX_TOP + 0.012
+            n_ = max(1, int(math.ceil(np.linalg.norm(goal - tp)/0.005))); lostd = None
+            for kd in range(1, n_ + 1):
+                tq = tp + (goal - tp)*kd/n_
+                if side == "R": go(hand_pose_for_tip(tq, Rk_), speed=0.01, settle=0.1, phase="drape"); snap("drR_%02d" % kd); held_ = not is_empty(EV["drR_%02d" % kd])
+                else: go_L(hand_pose_for_tip(tq, Rk_), speed=0.01, settle=0.1, Tr=DRAPE_TR[0]); held_ = pinL() > 0
+                if not held_: lostd = kd; break
+            if side == "R":
+                fingers(40.0, 0.5); Tu = hand_T().copy(); Tu[2, 3] += 0.08; go(Tu, speed=0.03, settle=0.2, phase="retreat")
+            else:
+                fingers_L(40.0, 0.5, Tr=DRAPE_TR[0]); Tu = hand_T_L().copy(); Tu[2, 3] += 0.08; go_L(Tu, speed=0.03, settle=0.2, Tr=DRAPE_TR[0])
+            series = []
+            for kk in range(1, 21):
+                step(int(0.1/DT), DRAPE_TR[0] if side == "L" else None) if side == "L" else step(int(0.1/DT), hand_T())
+                if kk in (1, 5, 10, 20): series.append((round(kk*0.1, 1), corner_open(), round(mug_vis(sheet_pts()), 1)))
+            EV["drape_" + side] = dict(steps=n_, lost_at=lostd, open_after=series); P("DRAPE_%s %s" % (side, json.dumps(EV["drape_" + side])))
+        DRAPE_TR = [None]
+        if a.drape and lost is None:
+            if a.left_after:
+                drape("R")
         if a.left_after and lost is None:
-            T_R = hand_T(); TR_hold = hand_pose_for_tip(T_R[:3, 3] + T_R[:3, 2]*TIP, T_R[:3, :3])
+            T_R = hand_T(); TR_hold = hand_pose_for_tip(T_R[:3, 3] + T_R[:3, 2]*TIP, T_R[:3, :3]); DRAPE_TR[0] = TR_hold
             gpL = json.loads(a.left_after); dL = np.array(gpL["approach"], float); dL /= np.linalg.norm(dL); cL = np.array(gpL["closing"], float); cL -= dL*(cL @ dL); cL /= np.linalg.norm(cL)
             RgL = np.c_[np.cross(cL, dL), cL, dL]; tipL = np.array(gpL["tip"], float)
             _Pnow = sheet_pts(); _row0 = np.where(np.arange(len(_Pnow)) < int(round(math.sqrt(len(_Pnow)))))[0] if a.g_flap == "j0" else np.arange(len(_Pnow))
@@ -956,6 +981,7 @@ if a.robot:
                     if e_["pinL"] == 0: break
                 LEFT_HELD = e_["pinL"] > 0
             P("LEFT_SUMMARY %s" % json.dumps(dict(held_at_end=LEFT_HELD, last=e_)))
+            if a.drape and LEFT_HELD: drape("L"); LEFT_HELD = None
         snap("release_now"); Pn = sheet_pts(); P_rel = Pn.copy(); held_at_release = (not is_empty(EV["release_now"])) or bool(LEFT_HELD)
         _nr = 10*max(1, a.refine); fl = {"j0": np.arange(0, _nr*G_), "j35": np.arange((G_ - _nr)*G_, G_*G_), "i0": np.array([r*G_ + c for r in range(G_) for c in range(_nr)]), "i35": np.array([r*G_ + c for r in range(G_) for c in range(G_ - _nr, G_)])}[a.g_flap]
         d_rel = float(np.median(np.linalg.norm(P_rel[fl] - _Pp[fl], axis=1))); SB = []; t_open = NSTEP[0]*DT; Tr = hand_T(); q0 = TGT[IF].copy()
