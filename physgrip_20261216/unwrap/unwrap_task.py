@@ -16,7 +16,7 @@ ap.add_argument("--usd", default="/isaac-sim/test_scripts/wyattsheu/bobble_warp/
 ap.add_argument("--ridge3", type=int, default=0, help="two-arm v3: right waits safe; left drags in small steps, after each step the ridge is searched with clearance checks (no fallback); right re-measures, pinches, verifies the hold while the left unloads, then opens the flap"); ap.add_argument("--r3_steps", default="10,15,20,30,40"); ap.add_argument("--r3_prom", type=float, default=0.008); ap.add_argument("--r3_dy", type=float, default=0.10)
 ap.add_argument("--ridge2", type=int, default=0, help="two-arm: LEFT arm presses+drags the flap toward its fold to raise a ridge and holds; RIGHT arm pinches the ridge face-on from above, left lets go, right peels the flap over the wall"); ap.add_argument("--r2_yL", type=float, default=-0.05); ap.add_argument("--r2_yR", type=float, default=0.05); ap.add_argument("--r2_open", type=float, default=18.0); ap.add_argument("--r2_depth", type=float, default=0.010); ap.add_argument("--r2_xmin", type=float, default=0.047, help="pinch point at least this far from the -x wall (finger body is ~28 mm thick beyond the pad face)")
 ap.add_argument("--drag", type=float, default=0.0, help=">0: ridge-making probe: closed fingertips pressed on the flap near its free edge are dragged this far toward the flap fold, then lifted; the sheet profile is logged (no grasp)"); ap.add_argument("--drag_press", type=float, default=0.006); ap.add_argument("--drag_x0", type=float, default=0.02, help="start this far from the free edge toward the fold (m)")
-ap.add_argument("--screen_arm", default="R", choices=["R", "L"]); ap.add_argument("--ik_screen", default="", help="json file with a list of sweep poses: test IK reachability of pre-pose and grasp pose for each (both closing signs) and exit"); ap.add_argument("--g_qopen", type=float, default=40.0, help="finger opening (mm per side) used for the approach/insertion"); ap.add_argument("--g_pose", default="", help="JSON from the pitched feasibility sweep: {edge, tip, approach, closing}; overrides the top-down gather grasp"); ap.add_argument("--robot", type=int, default=0, help="1 = run the gather-pinch flap opening after the settle"); ap.add_argument("--g_flap", default="j0"); ap.add_argument("--g_frac", type=float, default=0.45, help="grasp point along the flap, from its free edge (0) to the carton wall (1)"); ap.add_argument("--g_press", type=float, default=0.004); ap.add_argument("--g_close", type=float, default=6.0); ap.add_argument("--g_lift", type=float, default=0.06); ap.add_argument("--g_out", type=float, default=0.06, help="how far beyond the carton wall to lay the flap (m)"); ap.add_argument("--post", type=float, default=4.0); ap.add_argument("--g_flip", type=int, default=0)
+ap.add_argument("--screen_arm", default="R", choices=["R", "L"]); ap.add_argument("--ik_screen", default="", help="json file with a list of sweep poses: test IK reachability of pre-pose and grasp pose for each (both closing signs) and exit"); ap.add_argument("--finger_kp", type=float, default=-1.0, help=">0: right-hand finger drive stiffness (N/m); scene 3000 N/m, max force stays 20 N"); ap.add_argument("--g_peel", type=int, default=0, help="1 = after closing, peel: move up and toward the flap fold in 5 mm steps with a hold check each step (early stop on slip)"); ap.add_argument("--g_qopen", type=float, default=40.0, help="finger opening (mm per side) used for the approach/insertion"); ap.add_argument("--g_pose", default="", help="JSON from the pitched feasibility sweep: {edge, tip, approach, closing}; overrides the top-down gather grasp"); ap.add_argument("--robot", type=int, default=0, help="1 = run the gather-pinch flap opening after the settle"); ap.add_argument("--g_flap", default="j0"); ap.add_argument("--g_frac", type=float, default=0.45, help="grasp point along the flap, from its free edge (0) to the carton wall (1)"); ap.add_argument("--g_press", type=float, default=0.004); ap.add_argument("--g_close", type=float, default=6.0); ap.add_argument("--g_lift", type=float, default=0.06); ap.add_argument("--g_out", type=float, default=0.06, help="how far beyond the carton wall to lay the flap (m)"); ap.add_argument("--post", type=float, default=4.0); ap.add_argument("--g_flip", type=int, default=0)
 ap.add_argument("--refine", type=int, default=1, help="bilinear refinement of the original 36x36 cloth grid (13.9 mm -> 13.9/k mm); same surface, finer contact sampling"); ap.add_argument("--hz", type=int, default=240); ap.add_argument("--maxdepen", type=float, default=0.5, help="wrap maxDepenetrationVelocity (m/s); scene original 0.5")
 # sheet (bubble wrap, homogenised thin shell)
 ap.add_argument("--n", type=int, default=36, help="grid nodes per side"); ap.add_argument("--grid_mm", type=float, default=7.0)
@@ -212,6 +212,11 @@ P("arm dofs %d links %d; arm idx %s finger idx %s hand link %d; jacobian shape %
 if a.arm_kp > 0:
     _k = arm.get_dof_stiffnesses(); _d = arm.get_dof_dampings(); kp = tn(_k).reshape(1, -1); kd = tn(_d).reshape(1, -1)
     kp[0, IA] = a.arm_kp; kd[0, IA] = 2*math.sqrt(a.arm_kp)*3
+    _i = torch.tensor([0], dtype=torch.int32, device=_k.device)
+    arm.set_dof_stiffnesses(torch.tensor(kp, dtype=torch.float32, device=_k.device), _i); arm.set_dof_dampings(torch.tensor(kd, dtype=torch.float32, device=_d.device), _i)
+if a.finger_kp > 0:
+    _k = arm.get_dof_stiffnesses(); _d = arm.get_dof_dampings(); kp = tn(_k).reshape(1, -1); kd = tn(_d).reshape(1, -1)
+    kp[0, IF] = a.finger_kp; kd[0, IF] = 2*math.sqrt(a.finger_kp*0.034)*2
     _i = torch.tensor([0], dtype=torch.int32, device=_k.device)
     arm.set_dof_stiffnesses(torch.tensor(kp, dtype=torch.float32, device=_k.device), _i); arm.set_dof_dampings(torch.tensor(kd, dtype=torch.float32, device=_d.device), _i)
 P("arm gains (stiffness, damping) on arm dofs:", tn(arm.get_dof_stiffnesses()).reshape(-1)[IA].round(1).tolist(), tn(arm.get_dof_dampings()).reshape(-1)[IA].round(1).tolist(),
@@ -618,10 +623,23 @@ if a.robot:
     T_pre = hand_pose_for_tip(tip_c - Rg[:, 2]*0.12, Rg); err = go(T_pre, speed=0.2, settle=0.5, phase="approach"); snap("pre", ik=err)
     T_g = hand_pose_for_tip(tip_c, Rg); err = go(T_g, speed=0.02, settle=0.5, phase="press"); snap("pressed", ik=err)
     fingers(a.g_close, 1.5); step(int(0.5/DT), T_g); snap("closed")
-    if EV["closed"]["pad_gap_mm"] < 1.8 + 4.0:
+    _ffc = EV["closed"].get("f_finger_N") or [0, 0]
+    if EV["closed"]["pad_gap_mm"] < 1.8 + 1.0 and max(abs(x) for x in _ffc) < 0.3:       # clearly empty (operational early stop; D2 judging is separate)
         P("ABORT: pad gap %.2f mm at close vs empty 1.8 mm: nothing held" % EV["closed"]["pad_gap_mm"]); json.dump(dict(aborted="closed", events=EV), open(OUTP, "w"), indent=1, default=float)
         np.savez_compressed(os.path.splitext(OUTP)[0] + "_snaps.npz", tri=TRI, **SNAPS); LOG.close(); app.close(); sys.exit(0)
-    T_l = T_g.copy(); T_l[2, 3] += a.g_lift; go(T_l, speed=0.03, settle=0.3, phase="lift"); snap("lifted")
+    if a.g_peel:
+        pdir = np.array([0, 0, 1.0]) + 0.7*outdir; pdir /= np.linalg.norm(pdir); T_cur = T_g.copy(); nsteps = int(a.g_lift/0.005)
+        for kk in range(1, nsteps + 1):
+            T_cur = T_cur.copy(); T_cur[:3, 3] += pdir*0.005; go(T_cur, speed=0.01, settle=0.15, phase="peel")
+            snap("peel_%02d" % kk)
+            e_ = EV["peel_%02d" % kk]; ff_ = e_.get("f_finger_N") or [0, 0]
+            if e_["pad_gap_mm"] < 1.8 + 1.0 and max(abs(x) for x in ff_) < 0.3:
+                P("ABORT: grip lost during the peel at step %d (%.0f mm)" % (kk, kk*5)); json.dump(dict(aborted="peel_%02d" % kk, events=EV), open(OUTP, "w"), indent=1, default=float)
+                np.savez_compressed(os.path.splitext(OUTP)[0] + "_snaps.npz", tri=TRI, **SNAPS); LOG.close(); app.close(); sys.exit(0)
+        T_l = T_cur
+    else:
+        T_l = T_g.copy(); T_l[2, 3] += a.g_lift; go(T_l, speed=0.03, settle=0.3, phase="lift")
+    snap("lifted")
     T_o = T_l.copy(); T_o[:3, 3] += outdir*(abs(wall - tip_c[k_ax]) + a.g_out); T_o[2, 3] = max(T_l[2, 3], BOX_TOP + 0.03 + TIP); go(T_o, speed=0.03, settle=0.3, phase="open"); snap("over_wall")
     T_d = T_o.copy(); T_d[2, 3] = BOX_TOP + 0.01 + TIP; go(T_d, speed=0.02, settle=0.5, phase="lay"); P_rel = snap("laid")
     fingers(40.0, 1.0); T_u = T_d.copy(); T_u[2, 3] += 0.10; go(T_u, speed=0.03, settle=0.2, phase="retreat"); snap("released")
