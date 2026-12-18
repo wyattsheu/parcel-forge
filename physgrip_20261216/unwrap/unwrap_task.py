@@ -16,7 +16,8 @@ ap.add_argument("--usd", default="/isaac-sim/test_scripts/wyattsheu/bobble_warp/
 ap.add_argument("--ridge3", type=int, default=0, help="two-arm v3: right waits safe; left drags in small steps, after each step the ridge is searched with clearance checks (no fallback); right re-measures, pinches, verifies the hold while the left unloads, then opens the flap"); ap.add_argument("--r3_steps", default="10,15,20,30,40"); ap.add_argument("--r3_prom", type=float, default=0.008); ap.add_argument("--r3_dy", type=float, default=0.10)
 ap.add_argument("--ridge2", type=int, default=0, help="two-arm: LEFT arm presses+drags the flap toward its fold to raise a ridge and holds; RIGHT arm pinches the ridge face-on from above, left lets go, right peels the flap over the wall"); ap.add_argument("--r2_yL", type=float, default=-0.05); ap.add_argument("--r2_yR", type=float, default=0.05); ap.add_argument("--r2_open", type=float, default=18.0); ap.add_argument("--r2_depth", type=float, default=0.010); ap.add_argument("--r2_xmin", type=float, default=0.047, help="pinch point at least this far from the -x wall (finger body is ~28 mm thick beyond the pad face)")
 ap.add_argument("--drag", type=float, default=0.0, help=">0: ridge-making probe: closed fingertips pressed on the flap near its free edge are dragged this far toward the flap fold, then lifted; the sheet profile is logged (no grasp)"); ap.add_argument("--drag_press", type=float, default=0.006); ap.add_argument("--drag_x0", type=float, default=0.02, help="start this far from the free edge toward the fold (m)")
-ap.add_argument("--screen_arm", default="R", choices=["R", "L"]); ap.add_argument("--ik_screen", default="", help="json file with a list of sweep poses: test IK reachability of pre-pose and grasp pose for each (both closing signs) and exit"); ap.add_argument("--finger_kp", type=float, default=-1.0, help=">0: right-hand finger drive stiffness (N/m); scene 3000 N/m, max force stays 20 N"); ap.add_argument("--arc_deg", type=float, default=0.0, help=">0: after the peel, carry the pinch on an arc about the measured hinge line of the flap (no mid-air re-grasp) up to this flap angle (90 = vertical), then release with continuous springback sampling"); ap.add_argument("--arc_r", type=float, default=0.92, help="arc radius as a fraction of the along-sheet pinch-to-hinge distance (slack)")
+ap.add_argument("--q7_seeds", default="", help="comma list of joint-7 seeds (rad) to retry the IK screen from when the first attempt fails, e.g. 0,-1.5,1.5"); ap.add_argument("--screen_arm", default="R", choices=["R", "L"]); ap.add_argument("--ik_screen", default="", help="json file with a list of sweep poses: test IK reachability of pre-pose and grasp pose for each (both closing signs) and exit"); ap.add_argument("--finger_kp", type=float, default=-1.0, help=">0: right-hand finger drive stiffness (N/m); scene 3000 N/m, max force stays 20 N"); ap.add_argument("--arc_deg", type=float, default=0.0, help=">0: after the peel, carry the pinch on an arc about the measured hinge line of the flap (no mid-air re-grasp) up to this flap angle (90 = vertical), then release with continuous springback sampling"); ap.add_argument("--roll_deg", type=float, default=0.0, help="after closing: roll the closed hand about the flap-edge direction (through the pinch) by this angle in 10 deg steps to wind the edge round the fingers (capstan friction); sign picks the direction"); ap.add_argument("--arc2_deg", type=float, default=0.0, help=">0: after the hinge arc, continue on a second arc about the wall-top lip (x = wall, z = wall top) out to this angle (measured the same way), so the flap comes to rest draped over the lip before release"); ap.add_argument("--arc_r", type=float, default=0.92, help="arc radius as a fraction of the along-sheet pinch-to-hinge distance (slack)")
+ap.add_argument("--dual", type=int, default=0, help="1 = two-arm flap opening: right arm at --gpR, left arm at --gpL (sweep poses on the same flap edge), force-style close, alternating 5 mm peel steps toward the hinge, then a hinge arc, simultaneous release"); ap.add_argument("--gpR", default=""); ap.add_argument("--gpL", default=""); ap.add_argument("--dual_flap", default="j0")
 ap.add_argument("--peel_total", type=float, default=0.0, help=">0: state-driven peel: 5 mm peel steps toward the fold with a hold check; when the hold weakens (gap < 0.8 mm or force < 0.8 N) re-grasp (open, back off 15 mm, re-insert 20 mm, close); stop at this total peel; then carry over the wall in small checked steps"); ap.add_argument("--max_regrasp", type=int, default=8)
 ap.add_argument("--regrasp", type=int, default=0, help="N cycles of: peel until just before the grip weakens (<= peel_step*k mm), open, back off, re-insert deeper, close"); ap.add_argument("--rg_peel", type=float, default=0.010); ap.add_argument("--rg_deeper", type=float, default=0.010)
 ap.add_argument("--g_peel", type=int, default=0, help="1 = after closing, peel: move up and toward the flap fold in 5 mm steps with a hold check each step (early stop on slip)"); ap.add_argument("--g_qopen", type=float, default=40.0, help="finger opening (mm per side) used for the approach/insertion"); ap.add_argument("--g_pose", default="", help="JSON from the pitched feasibility sweep: {edge, tip, approach, closing}; overrides the top-down gather grasp"); ap.add_argument("--robot", type=int, default=0, help="1 = run the gather-pinch flap opening after the settle"); ap.add_argument("--g_flap", default="j0"); ap.add_argument("--g_frac", type=float, default=0.45, help="grasp point along the flap, from its free edge (0) to the carton wall (1)"); ap.add_argument("--g_press", type=float, default=0.004); ap.add_argument("--g_close", type=float, default=6.0); ap.add_argument("--g_lift", type=float, default=0.06); ap.add_argument("--g_out", type=float, default=0.06, help="how far beyond the carton wall to lay the flap (m)"); ap.add_argument("--post", type=float, default=4.0); ap.add_argument("--g_flip", type=int, default=0)
@@ -376,15 +377,21 @@ if a.ik_screen:
             d_ap = np.array(cd["approach"], float); d_ap /= np.linalg.norm(d_ap); c_cl = sgn*np.array(cd["closing"], float); c_cl -= d_ap*(c_cl @ d_ap); c_cl /= np.linalg.norm(c_cl)
             Rg = np.c_[np.cross(c_cl, d_ap), c_cl, d_ap]; tipc = np.array(cd["tip"], float)
             qo = float(cd.get("q_open_mm", 40.0))
-            if a.screen_arm == "R":
-                fingers(qo, 0.3); T_pre = hand_pose_for_tip(tipc - d_ap*0.12, Rg); e1 = go(T_pre, speed=0.3, settle=0.4, phase="screen")
-                T_g = hand_pose_for_tip(tipc, Rg); e2 = go(T_g, speed=0.1, settle=0.3, phase="screen") if e1[0] < 10 and e1[1] < 5 else (None, None)
-                q7 = float(np.degrees(qpos()[IA[6]]))
-            else:
-                fingers_L(qo, 0.3); T_pre = hand_pose_for_tip(tipc - d_ap*0.12, Rg); e1 = go_L(T_pre, speed=0.3, settle=0.4)
-                T_g = hand_pose_for_tip(tipc, Rg); e2 = go_L(T_g, speed=0.1, settle=0.3) if e1[0] < 10 and e1[1] < 5 else (None, None)
-                q7 = float(np.degrees(qpos_L()[IA_L[6]]))
-            OUTS.append(dict(i=ci, sign=sgn, edge=cd["edge"], tip=cd["tip"], approach=cd["approach"], closing=(sgn*np.array(cd["closing"])).round(3).tolist(), pre_err=[round(e1[0], 1), round(e1[1], 1)],
+            seeds = [None] + [float(v) for v in a.q7_seeds.split(",") if v.strip()]
+            for sd in seeds:
+                if a.screen_arm == "R":
+                    if sd is not None: go(T_home, speed=0.3, settle=0.2, phase="screen"); TGT[IA[6]] = sd; step(int(1.0/DT), None)
+                    fingers(qo, 0.3); T_pre = hand_pose_for_tip(tipc - d_ap*0.12, Rg); e1 = go(T_pre, speed=0.3, settle=0.4, phase="screen")
+                    T_g = hand_pose_for_tip(tipc, Rg); e2 = go(T_g, speed=0.1, settle=0.3, phase="screen") if e1[0] < 10 and e1[1] < 5 else (None, None)
+                    q7 = float(np.degrees(qpos()[IA[6]]))
+                else:
+                    if sd is not None: go_L(T_homeL, speed=0.3, settle=0.2); TGT_L[IA_L[6]] = sd; HOLD_L[0] = None; step(int(1.0/DT), None); HOLD_L[0] = hand_T_L()
+                    fingers_L(qo, 0.3); T_pre = hand_pose_for_tip(tipc - d_ap*0.12, Rg); e1 = go_L(T_pre, speed=0.3, settle=0.4)
+                    T_g = hand_pose_for_tip(tipc, Rg); e2 = go_L(T_g, speed=0.1, settle=0.3) if e1[0] < 10 and e1[1] < 5 else (None, None)
+                    q7 = float(np.degrees(qpos_L()[IA_L[6]]))
+                if e2[0] is not None and e2[0] < 5 and e2[1] < 3: break
+                if sd is not None or len(seeds) > 1: P("screen %d sign %+d seed %s failed (pre %.1f mm, q7 %.0f)" % (ci, sgn, sd, e1[0], q7))
+            OUTS.append(dict(seed=sd, i=ci, sign=sgn, edge=cd["edge"], tip=cd["tip"], approach=cd["approach"], closing=(sgn*np.array(cd["closing"])).round(3).tolist(), pre_err=[round(e1[0], 1), round(e1[1], 1)],
                              grasp_err=None if e2[0] is None else [round(e2[0], 1), round(e2[1], 1)], q7_deg=round(q7, 1)))
             P("screen %d sign %+d: pre err %.1f mm %.1f deg; grasp err %s; q7 %.0f" % (ci, sgn, e1[0], e1[1], OUTS[-1]["grasp_err"], q7))
             if a.screen_arm == "R":
@@ -394,6 +401,118 @@ if a.ik_screen:
     json.dump(OUTS, open(os.path.splitext(OUTP)[0] + "_screen.json", "w"), indent=1)
     ok = [o for o in OUTS if o["grasp_err"] and o["grasp_err"][0] < 5 and o["grasp_err"][1] < 3]
     P("IK_SCREEN reachable %d / %d" % (len(ok), len(OUTS))); LOG.close(); app.close(); sys.exit(0)
+if a.dual:
+    D = dict(events={}); GD = int(round(math.sqrt(len(_Pp)))); RCD = np.array([divmod(i, GD) for i in range(len(_Pp))]); M0d = mug_T()
+    def gframe(gp_):
+        d_ = np.array(gp_["approach"], float); d_ /= np.linalg.norm(d_); c_ = np.array(gp_["closing"], float); c_ -= d_*(c_ @ d_); c_ /= np.linalg.norm(c_)
+        return np.c_[np.cross(c_, d_), c_, d_], np.array(gp_["tip"], float)
+    RgR, tipR = gframe(json.loads(a.gpR)); RgL, tipL = gframe(json.loads(a.gpL))
+    u = np.array([1.0, 0, 0]) if a.dual_flap == "j0" else np.array([-1.0, 0, 0]); zh = np.array([0, 0, 1.0])
+    wall = float(BOX_MAX[0]) if a.dual_flap == "j0" else float(BOX_MIN[0])
+    def pinch(Th, q, fidx):
+        Pn = sheet_pts(); Lh = (np.linalg.inv(Th) @ np.c_[Pn, np.ones(len(Pn))].T).T[:, :3]; face = q[fidx[0]] - QOFF
+        return int(((np.abs(Lh[:, 0]) <= 0.0105) & (np.abs(Lh[:, 1]) <= max(face, 0.0) + 0.002) & (Lh[:, 2] >= TIP - 0.08) & (Lh[:, 2] <= TIP)).sum())
+    def dsnap(tag, **kw):
+        Pn = sheet_pts(); qR = qpos(); qL = qpos_L()
+        e = dict(t=round(NSTEP[0]*DT, 2), exposure=round(mug_vis(Pn), 1), pinR=pinch(hand_T(), qR, IF), pinL=pinch(hand_T_L(), qL, IF_L),
+                 gapR=round(float((qR[IF[0]] + qR[IF[1]] - 2*QOFF)*1000), 2), gapL=round(float((qL[IF_L[0]] + qL[IF_L[1]] - 2*QOFF)*1000), 2),
+                 mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - M0d[:3, 3])*1000), 1), **kw)
+        try: e["contact_max_N"] = CFd["max"].round(3).tolist()
+        except Exception: pass
+        D["events"][tag] = e; SNAPS[tag] = Pn.copy(); P("[%6.2f s] %-12s %s" % (NSTEP[0]*DT, tag, e)); return e
+    SNAPS = {"settled": _Pp.copy()}
+    # contact sensors fingers/hands (both arms) vs mug
+    try:
+        _bodies = [p_ for p_ in [LF, RF, HAND] if p_]
+        CVd = sv.create_rigid_contact_view(_bodies, [["/World/mug"]]*len(_bodies), 0); CFd = dict(max=np.zeros(len(_bodies)))
+    except Exception as ex_: CVd = None; CFd = dict(max=np.zeros(1)); P("dual: no contact view (%s)" % ex_)
+    TR_ = hand_T(); TL_ = hand_T_L()
+    def mvR(T, sp=0.05, st=0.2): HOLD_L[0] = HOLD_L[0] if HOLD_L[0] is not None else TL_; return go(T, speed=sp, settle=st, phase="dual")
+    def mvL(T, sp=0.05, st=0.2): return go_L(T, speed=sp, settle=st, Tr=CUR["R"])
+    CUR = dict(R=hand_T(), L=hand_T_L()); HOLD_L[0] = CUR["L"]
+    def setR(T, sp=0.05, st=0.2): e = mvR(T, sp, st); CUR["R"] = T; return e
+    def setL(T, sp=0.05, st=0.2): HOLD_L[0] = CUR["L"]; e = go_L(T, speed=sp, settle=st, Tr=CUR["R"]); CUR["L"] = T; return e
+    # approach: open, pre-pose 120 mm back along the approach, insert to the sweep-validated tip
+    fingers(a.g_qopen, 0.3); fingers_L(a.g_qopen, 0.3, Tr=CUR["R"])
+    eR = setR(hand_pose_for_tip(tipR - RgR[:, 2]*0.12, RgR), 0.3, 0.3); eL = setL(hand_pose_for_tip(tipL - RgL[:, 2]*0.12, RgL), 0.3, 0.3)
+    dsnap("pre", ikR=eR, ikL=eL)
+    eR = setR(hand_pose_for_tip(tipR, RgR), 0.03, 0.3); eL = setL(hand_pose_for_tip(tipL, RgL), 0.03, 0.3)
+    dsnap("pressed", ikR=eR, ikL=eL)
+    if max(eR[0], eL[0]) > 5 or max(eR[1], eL[1]) > 3: P("DUAL ABORT: IK error R %s L %s" % (eR, eL)); json.dump(D, open(OUTP, "w"), indent=1, default=float); LOG.close(); app.close(); sys.exit(0)
+    def close_both():
+        n = int(1.0/DT); q0R = TGT[IF].copy(); q0L = TGT_L[IF_L].copy()
+        for k in range(1, n + 1): TGT[IF] = q0R*(1 - k/n); TGT_L[IF_L] = q0L*(1 - k/n); step(1, CUR["R"])
+        step(int(0.4/DT), CUR["R"])
+    def open_arm(side, q_mm=None):
+        q_mm = a.g_qopen if q_mm is None else q_mm
+        if side == "R": fingers(q_mm, 0.4)
+        else: fingers_L(q_mm, 0.4, Tr=CUR["R"])
+    def regrasp(side, tag):
+        Rg_ = RgR if side == "R" else RgL; setp = setR if side == "R" else setL
+        open_arm(side); T0 = CUR[side].copy(); Tb = T0.copy(); Tb[:3, 3] -= Rg_[:, 2]*0.015; setp(Tb, 0.02, 0.2); setp(T0, 0.01, 0.3)
+        if side == "R": fingers(0.0, 1.0)
+        else: fingers_L(0.0, 1.0, Tr=CUR["R"])
+        step(int(0.4/DT), CUR["R"]); e = dsnap(tag); return e["pin" + side] > 0
+    close_both(); e = dsnap("closed")
+    for side in ("R", "L"):
+        k_ = 0
+        while e["pin" + side] == 0 and k_ < 3: k_ += 1; regrasp(side, "retry%s%d" % (side, k_)); e = D["events"]["retry%s%d" % (side, k_)]
+    if e["pinR"] == 0 or e["pinL"] == 0: P("DUAL ABORT: empty close (R %d, L %d)" % (e["pinR"], e["pinL"])); json.dump(D, open(OUTP, "w"), indent=1, default=float); np.savez_compressed(os.path.splitext(OUTP)[0] + "_snaps.npz", **SNAPS); LOG.close(); app.close(); sys.exit(0)
+    # peel: alternate 5 mm steps of each hand along up + 0.7*u; re-grasp a hand whose pinch is weak (<=1), the flap is still supported by the bundle here
+    pdir = zh + 0.7*u; pdir /= np.linalg.norm(pdir); nreg = dict(R=0, L=0); peeled = 0.0; stop = None
+    while peeled < a.peel_total - 1e-6 and stop is None:
+        peeled += 0.005
+        for side in ("R", "L"):
+            T = CUR[side].copy(); T[:3, 3] += pdir*0.005; (setR if side == "R" else setL)(T, 0.01, 0.1)
+        e = dsnap("p%03d" % round(peeled*1000), peeled_mm=round(peeled*1000))
+        for side in ("R", "L"):
+            if e["pin" + side] <= 1:
+                if nreg[side] >= a.max_regrasp: stop = "max_regrasp_" + side; break
+                nreg[side] += 1
+                if not regrasp(side, "r%s%02d" % (side, nreg[side])): stop = "regrasp_empty_" + side; break
+    D["peel"] = dict(peeled_mm=round(peeled*1000), regrasps=nreg, stop=stop); P("DUAL_PEEL %s" % json.dumps(D["peel"]))
+    # hinge arc: hinge height = highest wall-hugging vertex of the flap band under each hand; both hands keep their own along-hinge coordinate
+    Pn = sheet_pts(); lost = None
+    def hinge_for(tipw):
+        v_e = int(np.argmin(np.linalg.norm(Pn - tipw, axis=1))); band = np.abs(RCD[:, 1] - RCD[v_e, 1]) <= 2
+        hug = band & (np.abs(Pn[:, 0] - wall) < 0.012) & (Pn[:, 2] < BOX_TOP)
+        if not hug.any(): hug = band & (np.abs(Pn[:, 0] - wall) < 0.03)
+        return Pn[np.where(hug)[0][np.argmax(Pn[hug, 2])]].copy()
+    tips = {s_: CUR[s_][:3, 3] + CUR[s_][:3, 2]*TIP for s_ in ("R", "L")}; HS = {s_: hinge_for(tips[s_]) for s_ in ("R", "L")}
+    Hx = 0.5*(HS["R"][0] + HS["L"][0]); Hz = 0.5*(HS["R"][2] + HS["L"][2]); ARC = {}
+    for s_ in ("R", "L"):
+        rel = tips[s_] - np.array([Hx, tips[s_][1], Hz]); R0 = math.hypot(rel @ u, rel[2]); phi0 = math.degrees(math.atan2(rel[2], -(rel @ u)))
+        ARC[s_] = dict(R=min(R0, 0.92*float(np.linalg.norm(tips[s_][[0, 2]] - np.array([Hx, Hz])) + 0.0)), phi0=phi0)
+    P("DUAL_ARC hinge x %.3f z %.3f; %s" % (Hx, Hz, json.dumps({k: dict(R_mm=round(v["R"]*1000, 1), phi0=round(v["phi0"], 1)) for k, v in ARC.items()})))
+    phi_end = a.arc_deg if a.arc_deg > 0 else 88.0; n_arc = max(1, int(math.ceil(abs(phi_end - min(v["phi0"] for v in ARC.values()))/math.degrees(0.005/min(v["R"] for v in ARC.values())))))
+    for ka in range(1, n_arc + 1):
+        for s_ in ("R", "L"):
+            ph = math.radians(ARC[s_]["phi0"] + (phi_end - ARC[s_]["phi0"])*ka/n_arc)
+            tp = np.array([Hx, tips[s_][1], Hz]) + ARC[s_]["R"]*(math.cos(ph)*(-u) + math.sin(ph)*zh)
+            (setR if s_ == "R" else setL)(hand_pose_for_tip(tp, CUR[s_][:3, :3]), 0.01, 0.05)
+        e = dsnap("arc_%02d" % ka, flap_deg=round(math.degrees(ph), 1))
+        if e["pinR"] == 0 and e["pinL"] == 0: lost = ka; P("DUAL_ARC: both hands lost the flap at step %d" % ka); break
+    D["arc"] = dict(steps=n_arc, done=ka, lost_both_at=lost, end_pin=[e["pinR"], e["pinL"]])
+    # simultaneous release; springback sampled every 0.05 s from the opening, re-based to the actual loss of grip (both hands empty)
+    fl = np.arange(0, 10*GD) if a.dual_flap == "j0" else np.arange((GD - 10)*GD, GD*GD)
+    Prel = sheet_pts(); d_rel = float(np.median(np.linalg.norm(Prel[fl] - _Pp[fl], axis=1))); held = e["pinR"] > 0 or e["pinL"] > 0
+    SB = []; t_open = NSTEP[0]*DT; q0R = TGT[IF].copy(); q0L = TGT_L[IF_L].copy(); TRr = CUR["R"].copy(); TLr = CUR["L"].copy()
+    for kk in range(int(max(a.post, 3.5)/0.05)):
+        ts = kk*0.05
+        if ts <= 0.5: TGT[IF] = q0R + (0.040 - q0R)*min(1.0, ts/0.5); TGT_L[IF_L] = q0L + (0.040 - q0L)*min(1.0, ts/0.5)
+        elif ts <= 1.5: TRr = TRr.copy(); TRr[:3, 3] -= RgR[:, 2]*0.004; TLr = TLr.copy(); TLr[:3, 3] -= RgL[:, 2]*0.004; HOLD_L[0] = TLr
+        step(int(0.05/DT), TRr); Pn = sheet_pts(); d_now = float(np.median(np.linalg.norm(Pn[fl] - _Pp[fl], axis=1)))
+        pR = pinch(hand_T(), qpos(), IF) if ts <= 0.5 else 0; pL = pinch(hand_T_L(), qpos_L(), IF_L) if ts <= 0.5 else 0
+        SB.append(dict(t=round(NSTEP[0]*DT - t_open, 3), pinR=pR, pinL=pL, open_mm=round(d_now*1000, 1), back_ratio=round((d_rel - d_now)/max(d_rel, 1e-6), 3), exposure=round(mug_vis(Pn), 1)))
+    t_loss = next((r_["t"] for r_ in SB if r_["pinR"] == 0 and r_["pinL"] == 0), SB[0]["t"])
+    for r_ in SB: r_["t_from_loss"] = round(r_["t"] - t_loss, 3)
+    def at(ts_): c_ = [r_ for r_ in SB if r_["t_from_loss"] >= ts_ - 1e-6]; return c_[0] if c_ else SB[-1]
+    D3 = dict(valid=bool(held), held_at_release=held, open_at_release_mm=round(d_rel*1000, 1), t_loss_after_open_s=t_loss, at={str(x): at(x) for x in (0.1, 0.5, 1.0, 3.0)},
+              peak_back_ratio=max(r_["back_ratio"] for r_ in SB if r_["t_from_loss"] >= 0))
+    dsnap("post"); D["springback_series"] = SB; D["D3"] = D3; P("D3 %s" % json.dumps(D3))
+    json.dump(D, open(OUTP, "w"), indent=1, default=float); np.savez_compressed(os.path.splitext(OUTP)[0] + "_snaps.npz", tri=TRI, **SNAPS)
+    P("DUAL_RESULT %s" % json.dumps(dict(peel=D["peel"], arc=D["arc"], D3_valid=D3["valid"], open_at_release_mm=D3["open_at_release_mm"], open_3s_mm=D3["at"]["3.0"]["open_mm"], exposure_post=D["events"]["post"]["exposure"], mug_move_mm=D["events"]["post"]["mug_move_mm"])))
+    LOG.close(); app.close(); sys.exit(0)
 if a.ridge3:
     RES3 = dict(steps=[], events={}); EMPTY_GAP = 1.8; FBODY = 0.028; MARG = 0.004; HAND_W = 0.012
     nr = 10*max(1, a.refine); FL = np.arange((G - nr)*G, G*G)                    # flap j35 = the last nr rows (same physical range for any refinement)
@@ -641,8 +760,19 @@ if a.robot:
     if is_empty(EV["closed"]):       # clearly empty (operational early stop; D2 judging is separate)
         P("ABORT: nothing between the pad faces at close (pinched 0, gap %.2f mm)" % EV["closed"]["pad_gap_mm"]); json.dump(dict(aborted="closed", events=EV), open(OUTP, "w"), indent=1, default=float)
         np.savez_compressed(os.path.splitext(OUTP)[0] + "_snaps.npz", tri=TRI, **SNAPS); LOG.close(); app.close(); sys.exit(0)
+    if a.roll_deg != 0:
+        ax_e = np.array([0, 1.0, 0]) if a.g_flap in ("j0", "j35") else np.array([1.0, 0, 0])
+        Th0 = hand_T(); cen = Th0[:3, 3] + Th0[:3, 2]*(TIP - 0.02); nst = max(1, int(round(abs(a.roll_deg)/10.0))); ROLLOK = 0
+        def Rax(axis, ang):
+            axis = axis/np.linalg.norm(axis); K = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]]); return np.eye(3) + math.sin(ang)*K + (1 - math.cos(ang))*K @ K
+        for kr in range(1, nst + 1):
+            Rr = Rax(ax_e, math.radians(a.roll_deg)*kr/nst); Tn = np.eye(4); Tn[:3, :3] = Rr @ Th0[:3, :3]; Tn[:3, 3] = cen + Rr @ (Th0[:3, 3] - cen)
+            er = go(Tn, speed=0.01, settle=0.15, phase="roll"); snap("roll_%02d" % kr, roll_deg=round(a.roll_deg*kr/nst, 1), ik=er)
+            if is_empty(EV["roll_%02d" % kr]): P("ROLL: hold lost at step %d" % kr); break
+            T_g = Tn; ROLLOK = kr
+        EV["roll_summary"] = dict(steps=nst, done=ROLLOK); P("ROLL_SUMMARY", json.dumps(EV["roll_summary"]))
     if a.peel_total > 0:
-        pdir = np.array([0, 0, 1.0]) + 0.7*outdir; pdir /= np.linalg.norm(pdir); T_cur = T_g.copy(); d_ap = Rg[:, 2]; peeled = 0.0; nreg = 0; kk = 0; RGLOG = []
+        pdir = np.array([0, 0, 1.0]) + 0.7*outdir; pdir /= np.linalg.norm(pdir); T_cur = T_g.copy(); d_ap = T_cur[:3, 2].copy(); peeled = 0.0; nreg = 0; kk = 0; RGLOG = []
         def weak(e_): return e_["pinched"] <= 1
         def empty(e_): return is_empty(e_)
         def regrasp(T_cur, nreg):                         # open, back off 15 mm along the approach, re-insert to the same depth, close; returns (pose, held)
@@ -717,22 +847,35 @@ if a.robot:
             tp = ystay + R_arc*(math.cos(ph)*(-u) + math.sin(ph)*zh)
             go(hand_pose_for_tip(tp, Rh), speed=0.01, settle=0.1, phase="arc"); snap("arc_%02d" % ka, flap_deg=round(math.degrees(ph), 1))
             if is_empty(EV["arc_%02d" % ka]): lost = ka; P("ARC: hold lost at step %d (flap %.0f deg)" % (ka, math.degrees(ph))); break
+        if lost is None and a.arc2_deg > a.arc_deg:          # second arc about the wall-top lip
+            Th = hand_T(); tipw = Th[:3, 3] + Th[:3, 2]*TIP; Lp = tipw - (tipw - H) @ u*u - (tipw - H)[2]*zh + wall*u*0 ; Lp = Lp.copy()
+            Lp = Lp + (wall - Lp @ u)*u; Lp[2] = BOX_TOP + 0.003                      # lip point at the hand's along-hinge coordinate
+            rel = tipw - Lp; R2 = float(math.hypot(rel @ u, rel[2])); ph2 = math.degrees(math.atan2(rel[2], -(rel @ u)))
+            P("ARC2: lip %s, R %.1f mm, angle %.1f -> %.1f deg" % (Lp.round(4).tolist(), R2*1000, ph2, a.arc2_deg)); EV["arc2_plan"] = dict(lip=Lp.round(4).tolist(), R_mm=round(R2*1000, 1), phi0=round(ph2, 1), phi1=a.arc2_deg)
+            n2 = max(1, int(math.ceil(abs(a.arc2_deg - ph2)/math.degrees(0.005/max(R2, 0.02)))))
+            for kb in range(1, n2 + 1):
+                ph = math.radians(ph2 + (a.arc2_deg - ph2)*kb/n2); tp = Lp + R2*(math.cos(ph)*(-u) + math.sin(ph)*zh)
+                tp[2] = max(tp[2], BOX_TOP + 0.010)                                      # fingertip stays above the wall top
+                go(hand_pose_for_tip(tp, Rh), speed=0.01, settle=0.1, phase="arc2"); snap("arc2_%02d" % kb, flap_deg=round(math.degrees(ph), 1)); ka_last = "arc2_%02d" % kb
+                if is_empty(EV[ka_last]): lost = "arc2_%d" % kb; P("ARC2: hold lost at step %d" % kb); break
+            EV["arc_last"] = ka_last
         EV["arc_summary"] = dict(steps=n_arc, done=ka, lost_at=lost)
         # --- release, with springback sampled every 0.05 s from the moment the grip opens (through the retreat), times re-based to the actual loss of grip
-        Pn = sheet_pts(); P_rel = Pn.copy(); held_at_release = not is_empty(EV["arc_%02d" % ka])
+        Pn = sheet_pts(); P_rel = Pn.copy(); held_at_release = not is_empty(EV[EV.get("arc_last", "arc_%02d" % ka)])
         _nr = 10*max(1, a.refine); fl = {"j0": np.arange(0, _nr*G_), "j35": np.arange((G_ - _nr)*G_, G_*G_), "i0": np.array([r*G_ + c for r in range(G_) for c in range(_nr)]), "i35": np.array([r*G_ + c for r in range(G_) for c in range(G_ - _nr, G_)])}[a.g_flap]
         d_rel = float(np.median(np.linalg.norm(P_rel[fl] - _Pp[fl], axis=1))); SB = []; t_open = NSTEP[0]*DT; Tr = hand_T(); q0 = TGT[IF].copy()
         n_s = int(0.05/DT); total = int(max(a.post, 3.5)/0.05)
         for kk in range(total):
-            tt = kk*0.05
-            if tt <= 0.5: TGT[IF] = q0 + (0.040 - q0)*min(1.0, tt/0.5)                 # open over 0.5 s
-            elif tt <= 1.5: Tr = Tr.copy(); Tr[:3, 3] -= Th[:3, 2]*0.08/20             # retreat 80 mm back along the approach over 1 s
+            tsec = kk*0.05
+            if tsec <= 0.5: TGT[IF] = q0 + (0.040 - q0)*min(1.0, tsec/0.5)             # open over 0.5 s
+            elif tsec <= 1.5: Tr = Tr.copy(); Tr[:3, 3] -= Th[:3, 2]*0.08/20             # retreat 80 mm back along the approach over 1 s
             step(n_s, Tr); Pn = sheet_pts()
             Lh = (np.linalg.inv(hand_T()) @ np.c_[Pn, np.ones(len(Pn))].T).T[:, :3]; face = qpos()[IF[0]] - QOFF
             pin = int(((np.abs(Lh[:, 0]) <= 0.0105) & (np.abs(Lh[:, 1]) <= max(face, 0.0) + 0.002) & (Lh[:, 2] >= TIP - 0.08) & (Lh[:, 2] <= TIP)).sum())
             d_now = float(np.median(np.linalg.norm(Pn[fl] - _Pp[fl], axis=1)))
-            SB.append(dict(t=round(NSTEP[0]*DT - t_open, 3), pinched=pin, open_mm=round(d_now*1000, 1), back_ratio=round((d_rel - d_now)/max(d_rel, 1e-6), 3), exposure=round(mug_vis(Pn), 1)))
-        t_loss = next((r_["t"] for r_ in SB if r_["pinched"] == 0), SB[0]["t"])
+            qq = qpos(); gap_ = float((qq[IF[0]] + qq[IF[1]] - 2*QOFF)*1000)
+            SB.append(dict(t=round(NSTEP[0]*DT - t_open, 3), pinched=pin, gap_mm=round(gap_, 2), open_mm=round(d_now*1000, 1), back_ratio=round((d_rel - d_now)/max(d_rel, 1e-6), 3), exposure=round(mug_vis(Pn), 1)))
+        t_loss = next((r_["t"] for r_ in SB if r_["gap_mm"] > 4.0), SB[0]["t"])        # grip lost = pads opened past the 4 mm layer thickness
         for r_ in SB: r_["t_from_loss"] = round(r_["t"] - t_loss, 3)
         def at(ts): c_ = [r_ for r_ in SB if r_["t_from_loss"] >= ts - 1e-6]; return c_[0] if c_ else SB[-1]
         D3 = dict(valid=bool(held_at_release and lost is None), held_at_release=held_at_release, open_at_release_mm=round(d_rel*1000, 1), t_loss_after_open_s=t_loss,
