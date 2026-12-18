@@ -17,6 +17,7 @@ ap.add_argument("--ridge3", type=int, default=0, help="two-arm v3: right waits s
 ap.add_argument("--ridge2", type=int, default=0, help="two-arm: LEFT arm presses+drags the flap toward its fold to raise a ridge and holds; RIGHT arm pinches the ridge face-on from above, left lets go, right peels the flap over the wall"); ap.add_argument("--r2_yL", type=float, default=-0.05); ap.add_argument("--r2_yR", type=float, default=0.05); ap.add_argument("--r2_open", type=float, default=18.0); ap.add_argument("--r2_depth", type=float, default=0.010); ap.add_argument("--r2_xmin", type=float, default=0.047, help="pinch point at least this far from the -x wall (finger body is ~28 mm thick beyond the pad face)")
 ap.add_argument("--drag", type=float, default=0.0, help=">0: ridge-making probe: closed fingertips pressed on the flap near its free edge are dragged this far toward the flap fold, then lifted; the sheet profile is logged (no grasp)"); ap.add_argument("--drag_press", type=float, default=0.006); ap.add_argument("--drag_x0", type=float, default=0.02, help="start this far from the free edge toward the fold (m)")
 ap.add_argument("--q7_seeds", default="", help="comma list of joint-7 seeds (rad) to retry the IK screen from when the first attempt fails, e.g. 0,-1.5,1.5"); ap.add_argument("--screen_arm", default="R", choices=["R", "L"]); ap.add_argument("--ik_screen", default="", help="json file with a list of sweep poses: test IK reachability of pre-pose and grasp pose for each (both closing signs) and exit"); ap.add_argument("--finger_kp", type=float, default=-1.0, help=">0: right-hand finger drive stiffness (N/m); scene 3000 N/m, max force stays 20 N"); ap.add_argument("--arc_deg", type=float, default=0.0, help=">0: after the peel, carry the pinch on an arc about the measured hinge line of the flap (no mid-air re-grasp) up to this flap angle (90 = vertical), then release with continuous springback sampling"); ap.add_argument("--roll_deg", type=float, default=0.0, help="after closing: roll the closed hand about the flap-edge direction (through the pinch) by this angle in 10 deg steps to wind the edge round the fingers (capstan friction); sign picks the direction"); ap.add_argument("--release_from", default="", help="diagnostic: path.npz:tag - start the sheet from that snapshot (no robot), zero velocity, then let it go and record how far the flap returns"); ap.add_argument("--gravity", type=float, default=1.0, help="gravity multiplier for --release_from")
+ap.add_argument("--servo_mm", type=float, default=0.0, help=">0: after the close, lift this far in 5 mm steps along --servo_dir while the hand also follows the observed slip of the pinched vertices in the pad frame (slip servo), then release and sample springback"); ap.add_argument("--servo_gain", type=float, default=1.0); ap.add_argument("--servo_dir", default="up", choices=["up", "peel"])
 ap.add_argument("--hold_s", type=float, default=0.0, help=">0: after the close, hold still this long (snap every 0.5 s), then stop: tests creep without motion"); ap.add_argument("--arc_rot", type=int, default=0, help="1 = rotate the hand with the flap during the arcs (pad plane follows the flap, like turning a page)"); ap.add_argument("--arc2_deg", type=float, default=0.0, help=">0: after the hinge arc, continue on a second arc about the wall-top lip (x = wall, z = wall top) out to this angle (measured the same way), so the flap comes to rest draped over the lip before release"); ap.add_argument("--arc_r", type=float, default=0.92, help="arc radius as a fraction of the along-sheet pinch-to-hinge distance (slack)")
 ap.add_argument("--dual", type=int, default=0, help="1 = two-arm flap opening: right arm at --gpR, left arm at --gpL (sweep poses on the same flap edge), force-style close, alternating 5 mm peel steps toward the hinge, then a hinge arc, simultaneous release"); ap.add_argument("--gpR", default=""); ap.add_argument("--gpL", default=""); ap.add_argument("--dual_flap", default="j0")
 ap.add_argument("--peel_total", type=float, default=0.0, help=">0: state-driven peel: 5 mm peel steps toward the fold with a hold check; when the hold weakens (gap < 0.8 mm or force < 0.8 N) re-grasp (open, back off 15 mm, re-insert 20 mm, close); stop at this total peel; then carry over the wall in small checked steps"); ap.add_argument("--max_regrasp", type=int, default=8)
@@ -779,6 +780,29 @@ if a.robot:
     if is_empty(EV["closed"]):       # clearly empty (operational early stop; D2 judging is separate)
         P("ABORT: nothing between the pad faces at close (pinched 0, gap %.2f mm)" % EV["closed"]["pad_gap_mm"]); json.dump(dict(aborted="closed", events=EV), open(OUTP, "w"), indent=1, default=float)
         np.savez_compressed(os.path.splitext(OUTP)[0] + "_snaps.npz", tri=TRI, **SNAPS); LOG.close(); app.close(); sys.exit(0)
+    if a.servo_mm > 0:
+        Th = hand_T(); Rh = Th[:3, :3].copy(); Pn = sheet_pts(); q = qpos(); face = q[IF[0]] - QOFF
+        Lh = (np.linalg.inv(Th) @ np.c_[Pn, np.ones(len(Pn))].T).T[:, :3]
+        ids = np.where((np.abs(Lh[:, 0]) <= 0.0105) & (np.abs(Lh[:, 1]) <= max(face, 0.0) + 0.002) & (Lh[:, 2] >= TIP - 0.08) & (Lh[:, 2] <= TIP))[0]
+        if len(ids) == 0: P("SERVO: nothing pinched"); 
+        L0 = Lh[ids].copy(); dvec = np.array([0, 0, 1.0]) if a.servo_dir == "up" else (np.array([0, 0, 1.0]) + 0.7*outdir)/np.linalg.norm(np.array([0, 0, 1.0]) + 0.7*outdir)
+        T_cur = Th.copy(); SV = []; lost = None
+        for ks in range(1, int(a.servo_mm/5) + 1):
+            Thn = hand_T(); Pn = sheet_pts(); Ln = (np.linalg.inv(Thn) @ np.c_[Pn, np.ones(len(Pn))].T).T[:, :3]
+            e_loc = (Ln[ids] - L0).mean(0); e_loc[1] = 0.0                       # in-plane slip of the originally pinched vertices (pad frame)
+            T_cur = T_cur.copy(); T_cur[:3, 3] += dvec*0.005 + a.servo_gain*(Rh @ e_loc)
+            go(T_cur, speed=0.01, settle=0.1, phase="servo"); snap("sv_%02d" % ks, slip_mm=(e_loc*1000).round(1).tolist())
+            SV.append(dict(k=ks, slip_mm=(e_loc*1000).round(1).tolist(), pinched=EV["sv_%02d" % ks]["pinched"], hand=EV["sv_%02d" % ks]["hand"]))
+            if is_empty(EV["sv_%02d" % ks]): lost = ks; P("SERVO: hold lost at step %d" % ks); break
+        Pn = sheet_pts(); G_s = int(round(math.sqrt(len(Pn)))); fl_s = np.arange(0, 10*G_s) if a.g_flap == "j0" else np.arange((G_s - 10)*G_s, G_s*G_s)
+        d_rel = float(np.median(np.linalg.norm(Pn[fl_s] - _Pp[fl_s], axis=1)))
+        cols = []
+        for c_ in range(4, 33, 4):
+            r_ = [r*G_s + c_ for r in range(0, 3)] if a.g_flap == "j0" else [r*G_s + c_ for r in range(G_s - 3, G_s)]
+            cols.append(round(float((Pn[r_, 2].mean() - _Pp[r_, 2].mean())*1000), 1))
+        P("SERVO_RESULT %s" % json.dumps(dict(steps=len(SV), lost_at=lost, open_mm=round(d_rel*1000, 1), edge_rise_mm_by_col=cols, exposure=EV[list(EV)[-1]]["exposure"])))
+        json.dump(dict(events=EV, servo=SV), open(OUTP, "w"), indent=1, default=float); np.savez_compressed(os.path.splitext(OUTP)[0] + "_snaps.npz", tri=TRI, **SNAPS)
+        LOG.close(); app.close(); sys.exit(0)
     if a.hold_s > 0:
         for kh in range(1, int(a.hold_s/0.5) + 1):
             step(int(0.5/DT), T_g); snap("hold_%02d" % kh)
