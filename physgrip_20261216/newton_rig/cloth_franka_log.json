@@ -1,0 +1,402 @@
+[
+ {
+  "frame": 0,
+  "t": 0.03,
+  "z_max": 37.22,
+  "z_mean": 24.68,
+  "frac_above_25cm": 0.477,
+  "nan": false
+ },
+ {
+  "frame": 30,
+  "t": 0.53,
+  "z_max": 24.47,
+  "z_mean": 21.33,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 60,
+  "t": 1.03,
+  "z_max": 24.27,
+  "z_mean": 21.3,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 90,
+  "t": 1.53,
+  "z_max": 24.27,
+  "z_mean": 21.29,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 120,
+  "t": 2.03,
+  "z_max": 24.27,
+  "z_mean": 21.29,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 150,
+  "t": 2.53,
+  "z_max": 24.28,
+  "z_mean": 21.29,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 180,
+  "t": 3.03,
+  "z_max": 24.26,
+  "z_mean": 21.28,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 210,
+  "t": 3.53,
+  "z_max": 24.28,
+  "z_mean": 21.28,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 240,
+  "t": 4.03,
+  "z_max": 24.26,
+  "z_mean": 21.28,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 270,
+  "t": 4.53,
+  "z_max": 24.28,
+  "z_mean": 21.28,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 300,
+  "t": 5.03,
+  "z_max": 24.27,
+  "z_mean": 21.28,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 330,
+  "t": 5.53,
+  "z_max": 24.32,
+  "z_mean": 21.28,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 360,
+  "t": 6.03,
+  "z_max": 24.27,
+  "z_mean": 21.28,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 390,
+  "t": 6.53,
+  "z_max": 24.27,
+  "z_mean": 21.28,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 420,
+  "t": 7.03,
+  "z_max": 24.33,
+  "z_mean": 21.28,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 450,
+  "t": 7.53,
+  "z_max": 24.28,
+  "z_mean": 21.27,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 480,
+  "t": 8.03,
+  "z_max": 24.28,
+  "z_mean": 21.27,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 510,
+  "t": 8.53,
+  "z_max": 24.28,
+  "z_mean": 21.32,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 540,
+  "t": 9.03,
+  "z_max": 25.39,
+  "z_mean": 21.35,
+  "frac_above_25cm": 0.001,
+  "nan": false
+ },
+ {
+  "frame": 570,
+  "t": 9.53,
+  "z_max": 26.18,
+  "z_mean": 21.37,
+  "frac_above_25cm": 0.003,
+  "nan": false
+ },
+ {
+  "frame": 600,
+  "t": 10.03,
+  "z_max": 26.83,
+  "z_mean": 21.39,
+  "frac_above_25cm": 0.007,
+  "nan": false
+ },
+ {
+  "frame": 630,
+  "t": 10.53,
+  "z_max": 29.02,
+  "z_mean": 21.5,
+  "frac_above_25cm": 0.026,
+  "nan": false
+ },
+ {
+  "frame": 660,
+  "t": 11.03,
+  "z_max": 30.35,
+  "z_mean": 21.59,
+  "frac_above_25cm": 0.037,
+  "nan": false
+ },
+ {
+  "frame": 690,
+  "t": 11.53,
+  "z_max": 31.15,
+  "z_mean": 21.65,
+  "frac_above_25cm": 0.044,
+  "nan": false
+ },
+ {
+  "frame": 720,
+  "t": 12.03,
+  "z_max": 31.61,
+  "z_mean": 21.7,
+  "frac_above_25cm": 0.051,
+  "nan": false
+ },
+ {
+  "frame": 750,
+  "t": 12.53,
+  "z_max": 31.93,
+  "z_mean": 21.85,
+  "frac_above_25cm": 0.067,
+  "nan": false
+ },
+ {
+  "frame": 780,
+  "t": 13.03,
+  "z_max": 32.11,
+  "z_mean": 21.92,
+  "frac_above_25cm": 0.07,
+  "nan": false
+ },
+ {
+  "frame": 810,
+  "t": 13.53,
+  "z_max": 32.21,
+  "z_mean": 21.91,
+  "frac_above_25cm": 0.065,
+  "nan": false
+ },
+ {
+  "frame": 840,
+  "t": 14.03,
+  "z_max": 32.27,
+  "z_mean": 21.91,
+  "frac_above_25cm": 0.062,
+  "nan": false
+ },
+ {
+  "frame": 870,
+  "t": 14.53,
+  "z_max": 32.3,
+  "z_mean": 21.88,
+  "frac_above_25cm": 0.057,
+  "nan": false
+ },
+ {
+  "frame": 900,
+  "t": 15.03,
+  "z_max": 32.27,
+  "z_mean": 21.85,
+  "frac_above_25cm": 0.053,
+  "nan": false
+ },
+ {
+  "frame": 930,
+  "t": 15.53,
+  "z_max": 25.7,
+  "z_mean": 21.53,
+  "frac_above_25cm": 0.001,
+  "nan": false
+ },
+ {
+  "frame": 960,
+  "t": 16.03,
+  "z_max": 24.74,
+  "z_mean": 21.48,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 990,
+  "t": 16.53,
+  "z_max": 24.64,
+  "z_mean": 21.46,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1020,
+  "t": 17.03,
+  "z_max": 24.64,
+  "z_mean": 21.46,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1050,
+  "t": 17.53,
+  "z_max": 24.64,
+  "z_mean": 21.46,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1080,
+  "t": 18.03,
+  "z_max": 24.64,
+  "z_mean": 21.45,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1110,
+  "t": 18.53,
+  "z_max": 24.64,
+  "z_mean": 21.45,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1140,
+  "t": 19.03,
+  "z_max": 24.63,
+  "z_mean": 21.45,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1170,
+  "t": 19.53,
+  "z_max": 24.61,
+  "z_mean": 21.45,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1200,
+  "t": 20.03,
+  "z_max": 24.6,
+  "z_mean": 21.44,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1230,
+  "t": 20.53,
+  "z_max": 24.6,
+  "z_mean": 21.44,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1260,
+  "t": 21.03,
+  "z_max": 24.59,
+  "z_mean": 21.44,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1290,
+  "t": 21.53,
+  "z_max": 24.61,
+  "z_mean": 21.44,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1320,
+  "t": 22.03,
+  "z_max": 24.59,
+  "z_mean": 21.44,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1350,
+  "t": 22.53,
+  "z_max": 24.59,
+  "z_mean": 21.44,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1380,
+  "t": 23.03,
+  "z_max": 24.59,
+  "z_mean": 21.44,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1410,
+  "t": 23.53,
+  "z_max": 24.59,
+  "z_mean": 21.44,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1440,
+  "t": 24.03,
+  "z_max": 24.6,
+  "z_mean": 21.44,
+  "frac_above_25cm": 0.0,
+  "nan": false
+ },
+ {
+  "frame": 1470,
+  "t": 24.53,
+  "z_max": 25.41,
+  "z_mean": 21.49,
+  "frac_above_25cm": 0.001,
+  "nan": false
+ }
+]

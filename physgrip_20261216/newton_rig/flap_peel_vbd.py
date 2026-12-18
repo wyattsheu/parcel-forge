@@ -34,6 +34,7 @@ ap.add_argument("--arc_deg", type=float, default=100.0)
 ap.add_argument("--arc_s", type=float, default=4.0)
 ap.add_argument("--lift", type=float, default=0.0, help=">0: instead of the arc, translate the closed pads straight up by this much (m)")
 ap.add_argument("--solver", default="vbd", choices=["vbd", "xpbd"])
+ap.add_argument("--feps", type=float, default=1e-4, help="VBD friction epsilon (m/s here; the shipped example works in cm)")
 ap.add_argument("--iters", type=int, default=10)
 ap.add_argument("--substeps", type=int, default=10)
 a = ap.parse_args()
@@ -55,7 +56,7 @@ b.add_cloth_grid(pos=wp.vec3(0.0, 0.0, a.radius), rot=wp.quat_identity(), vel=wp
 hx = 0.5*a.bite; hy = 0.5*a.pad_w; hz = 0.0025
 pads = []
 for s in (1, -1):
-    bd = b.add_body(xform=wp.transform((L - hx + 0.005, y_p, s*0.02), wp.quat_identity()), mass=1.0, is_kinematic=True)
+    bd = b.add_body(xform=wp.transform((L - hx + 0.005, y_p, s*0.02), wp.quat_identity()), mass=1.0, is_kinematic=False)
     b.add_shape_box(bd, hx=hx, hy=hy, hz=hz); pads.append(bd)
 b.color()
 model = b.finalize()
@@ -65,7 +66,7 @@ for nm, v in (("shape_material_ke", a.ke), ("shape_material_kd", a.kd), ("shape_
 s0 = model.state(); s1 = model.state(); ctrl = model.control()
 pipe = newton.CollisionPipeline(model, soft_contact_margin=0.004)
 contacts = pipe.contacts()
-solver = newton.solvers.SolverVBD(model, iterations=a.iters, integrate_with_external_rigid_solver=False, particle_enable_self_contact=False) if a.solver == "vbd" else newton.solvers.SolverXPBD(model, iterations=a.iters)
+solver = newton.solvers.SolverVBD(model, iterations=a.iters, friction_epsilon=a.feps, integrate_with_external_rigid_solver=True, particle_enable_self_contact=False) if a.solver == "vbd" else newton.solvers.SolverXPBD(model, iterations=a.iters)
 
 NP = model.particle_count; G = (a.nx + 1, a.ny + 1)
 def pts(): return s0.particle_q.numpy()[:NP].copy()
@@ -84,12 +85,15 @@ def pad_pose(phi, half_gap):
         lx, lz = cx, a.radius + s*(half_gap + hz)
         out.append(wp.transform((lx*c - (lz - a.radius)*sn, y_p, a.radius + lx*sn + (lz - a.radius)*c + LIFT[0]), q))
     return out
+PREV_Q = [None]
 def set_pads(tfs, prev):
-    bq = s0.body_q.numpy(); bqd = s0.body_qd.numpy()
+    """like an external rigid solver: s0 keeps the previous pad poses, s1 gets the new ones (VBD sees the pad motion)"""
+    bq1 = s0.body_q.numpy().copy(); bqd = s0.body_qd.numpy()
     for k, bd in enumerate(pads):
-        p_new = np.array(tfs[k][0:3]); bq[bd] = np.array([*tfs[k][0:3], *tfs[k][3:7]])
+        p_new = np.array(tfs[k][0:3]); bq1[bd] = np.array([*tfs[k][0:3], *tfs[k][3:7]])
         bqd[bd][:3] = (p_new - prev[k])/dt if prev is not None else 0.0; bqd[bd][3:] = 0.0
-    s0.body_q.assign(bq); s0.body_qd.assign(bqd); s1.body_q.assign(bq); s1.body_qd.assign(bqd)
+    bq0 = PREV_Q[0] if PREV_Q[0] is not None else bq1
+    s0.body_q.assign(bq0); s1.body_q.assign(bq1); s0.body_qd.assign(bqd); s1.body_qd.assign(bqd); PREV_Q[0] = bq1.copy()
 def between(phi, half_gap):
     P = pts(); c, sn = math.cos(phi), math.sin(phi)
     # pad frame: undo the rotation about the hinge
