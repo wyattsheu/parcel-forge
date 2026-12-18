@@ -16,7 +16,8 @@ ap.add_argument("--usd", default="/isaac-sim/test_scripts/wyattsheu/bobble_warp/
 ap.add_argument("--ridge3", type=int, default=0, help="two-arm v3: right waits safe; left drags in small steps, after each step the ridge is searched with clearance checks (no fallback); right re-measures, pinches, verifies the hold while the left unloads, then opens the flap"); ap.add_argument("--r3_steps", default="10,15,20,30,40"); ap.add_argument("--r3_prom", type=float, default=0.008); ap.add_argument("--r3_dy", type=float, default=0.10)
 ap.add_argument("--ridge2", type=int, default=0, help="two-arm: LEFT arm presses+drags the flap toward its fold to raise a ridge and holds; RIGHT arm pinches the ridge face-on from above, left lets go, right peels the flap over the wall"); ap.add_argument("--r2_yL", type=float, default=-0.05); ap.add_argument("--r2_yR", type=float, default=0.05); ap.add_argument("--r2_open", type=float, default=18.0); ap.add_argument("--r2_depth", type=float, default=0.010); ap.add_argument("--r2_xmin", type=float, default=0.047, help="pinch point at least this far from the -x wall (finger body is ~28 mm thick beyond the pad face)")
 ap.add_argument("--drag", type=float, default=0.0, help=">0: ridge-making probe: closed fingertips pressed on the flap near its free edge are dragged this far toward the flap fold, then lifted; the sheet profile is logged (no grasp)"); ap.add_argument("--drag_press", type=float, default=0.006); ap.add_argument("--drag_x0", type=float, default=0.02, help="start this far from the free edge toward the fold (m)")
-ap.add_argument("--screen_arm", default="R", choices=["R", "L"]); ap.add_argument("--ik_screen", default="", help="json file with a list of sweep poses: test IK reachability of pre-pose and grasp pose for each (both closing signs) and exit"); ap.add_argument("--finger_kp", type=float, default=-1.0, help=">0: right-hand finger drive stiffness (N/m); scene 3000 N/m, max force stays 20 N"); ap.add_argument("--regrasp", type=int, default=0, help="N cycles of: peel until just before the grip weakens (<= peel_step*k mm), open, back off, re-insert deeper, close"); ap.add_argument("--rg_peel", type=float, default=0.010); ap.add_argument("--rg_deeper", type=float, default=0.010)
+ap.add_argument("--screen_arm", default="R", choices=["R", "L"]); ap.add_argument("--ik_screen", default="", help="json file with a list of sweep poses: test IK reachability of pre-pose and grasp pose for each (both closing signs) and exit"); ap.add_argument("--finger_kp", type=float, default=-1.0, help=">0: right-hand finger drive stiffness (N/m); scene 3000 N/m, max force stays 20 N"); ap.add_argument("--peel_total", type=float, default=0.0, help=">0: state-driven peel: 5 mm peel steps toward the fold with a hold check; when the hold weakens (gap < 0.8 mm or force < 0.8 N) re-grasp (open, back off 15 mm, re-insert 20 mm, close); stop at this total peel; then carry over the wall in small checked steps"); ap.add_argument("--max_regrasp", type=int, default=8)
+ap.add_argument("--regrasp", type=int, default=0, help="N cycles of: peel until just before the grip weakens (<= peel_step*k mm), open, back off, re-insert deeper, close"); ap.add_argument("--rg_peel", type=float, default=0.010); ap.add_argument("--rg_deeper", type=float, default=0.010)
 ap.add_argument("--g_peel", type=int, default=0, help="1 = after closing, peel: move up and toward the flap fold in 5 mm steps with a hold check each step (early stop on slip)"); ap.add_argument("--g_qopen", type=float, default=40.0, help="finger opening (mm per side) used for the approach/insertion"); ap.add_argument("--g_pose", default="", help="JSON from the pitched feasibility sweep: {edge, tip, approach, closing}; overrides the top-down gather grasp"); ap.add_argument("--robot", type=int, default=0, help="1 = run the gather-pinch flap opening after the settle"); ap.add_argument("--g_flap", default="j0"); ap.add_argument("--g_frac", type=float, default=0.45, help="grasp point along the flap, from its free edge (0) to the carton wall (1)"); ap.add_argument("--g_press", type=float, default=0.004); ap.add_argument("--g_close", type=float, default=6.0); ap.add_argument("--g_lift", type=float, default=0.06); ap.add_argument("--g_out", type=float, default=0.06, help="how far beyond the carton wall to lay the flap (m)"); ap.add_argument("--post", type=float, default=4.0); ap.add_argument("--g_flip", type=int, default=0)
 ap.add_argument("--refine", type=int, default=1, help="bilinear refinement of the original 36x36 cloth grid (13.9 mm -> 13.9/k mm); same surface, finer contact sampling"); ap.add_argument("--hz", type=int, default=240); ap.add_argument("--maxdepen", type=float, default=0.5, help="wrap maxDepenetrationVelocity (m/s); scene original 0.5")
 # sheet (bubble wrap, homogenised thin shell)
@@ -628,9 +629,35 @@ if a.robot:
     T_g = hand_pose_for_tip(tip_c, Rg); err = go(T_g, speed=0.02, settle=0.5, phase="press"); snap("pressed", ik=err)
     fingers(a.g_close, 1.5); step(int(0.5/DT), T_g); snap("closed")
     _ffc = EV["closed"].get("f_finger_N") or [0, 0]
+    _try = 0
+    while EV["closed"]["pad_gap_mm"] < 1.8 + 1.0 and max(abs(x) for x in _ffc) < 0.3 and _try < 3 and (a.peel_total > 0 or a.regrasp > 0):
+        _try += 1; fingers(a.g_qopen, 0.4); T_b = T_g.copy(); T_b[:3, 3] -= Rg[:, 2]*0.015; go(T_b, speed=0.02, settle=0.2, phase="retry")
+        T_g = T_b.copy(); T_g[:3, 3] += Rg[:, 2]*0.020; go(T_g, speed=0.01, settle=0.3, phase="retry"); snap("retry%d_in" % _try)
+        fingers(a.g_close, 1.0); step(int(0.4/DT), T_g); snap("retry%d_closed" % _try); EV["closed"] = EV["retry%d_closed" % _try]; _ffc = EV["closed"].get("f_finger_N") or [0, 0]
     if EV["closed"]["pad_gap_mm"] < 1.8 + 1.0 and max(abs(x) for x in _ffc) < 0.3:       # clearly empty (operational early stop; D2 judging is separate)
         P("ABORT: pad gap %.2f mm at close vs empty 1.8 mm: nothing held" % EV["closed"]["pad_gap_mm"]); json.dump(dict(aborted="closed", events=EV), open(OUTP, "w"), indent=1, default=float)
         np.savez_compressed(os.path.splitext(OUTP)[0] + "_snaps.npz", tri=TRI, **SNAPS); LOG.close(); app.close(); sys.exit(0)
+    if a.peel_total > 0:
+        pdir = np.array([0, 0, 1.0]) + 0.7*outdir; pdir /= np.linalg.norm(pdir); T_cur = T_g.copy(); d_ap = Rg[:, 2]; peeled = 0.0; nreg = 0; kk = 0; RGLOG = []
+        def weak(e_):
+            ff_ = e_.get("f_finger_N") or [0, 0]; return e_["pad_gap_mm"] < 0.8 or min(abs(x) for x in ff_) < 0.8
+        def empty(e_):
+            ff_ = e_.get("f_finger_N") or [0, 0]; return e_["pad_gap_mm"] < 1.8 + 1.0 and max(abs(x) for x in ff_) < 0.3
+        while peeled < a.peel_total - 1e-6:
+            kk += 1; T_cur = T_cur.copy(); T_cur[:3, 3] += pdir*0.005; go(T_cur, speed=0.01, settle=0.15, phase="peel"); peeled += 0.005
+            snap("p%03d" % kk, peeled_mm=round(peeled*1000)); e_ = EV["p%03d" % kk]
+            if weak(e_) and nreg < a.max_regrasp:
+                nreg += 1; fingers(a.g_qopen, 0.4)
+                T_b = T_cur.copy(); T_b[:3, 3] -= d_ap*0.015; go(T_b, speed=0.02, settle=0.2, phase="backoff")
+                T_cur = T_b.copy(); T_cur[:3, 3] += d_ap*0.020; go(T_cur, speed=0.01, settle=0.3, phase="reinsert"); snap("r%02d_in" % nreg); e2 = EV["r%02d_in" % nreg]
+                ff2 = e2.get("f_finger_N") or [0, 0]
+                if max(abs(x) for x in ff2) > 5.0:                              # obstacle before closing: back out 10 mm along the approach and use that
+                    T_cur = T_cur.copy(); T_cur[:3, 3] -= d_ap*0.010; go(T_cur, speed=0.01, settle=0.2, phase="reinsert"); snap("r%02d_in_back" % nreg); RGLOG.append(("obstacle_at_reinsert", nreg, ff2))
+                fingers(a.g_close, 1.0); step(int(0.4/DT), T_cur); snap("r%02d_closed" % nreg); e3 = EV["r%02d_closed" % nreg]
+                if empty(e3): RGLOG.append(("regrasp_empty", nreg)); break
+            elif empty(e_): RGLOG.append(("lost_at_mm", round(peeled*1000))); break
+        T_g = T_cur; EV["peel_summary"] = dict(peeled_mm=round(peeled*1000), regrasps=nreg, log=RGLOG)
+        P("PEEL_SUMMARY", json.dumps(EV["peel_summary"], default=float))
     if a.regrasp > 0:
         pdir = np.array([0, 0, 1.0]) + 0.7*outdir; pdir /= np.linalg.norm(pdir); T_cur = T_g.copy(); d_ap = Rg[:, 2]
         for cyc in range(1, a.regrasp + 1):
@@ -658,7 +685,20 @@ if a.robot:
     else:
         T_l = T_g.copy(); T_l[2, 3] += a.g_lift; go(T_l, speed=0.03, settle=0.3, phase="lift")
     snap("lifted")
-    T_o = T_l.copy(); T_o[:3, 3] += outdir*(abs(wall - tip_c[k_ax]) + a.g_out); T_o[2, 3] = max(T_l[2, 3], BOX_TOP + 0.03 + TIP); go(T_o, speed=0.03, settle=0.3, phase="open"); snap("over_wall")
+    T_o = T_l.copy(); T_o[:3, 3] += outdir*(abs(wall - tip_c[k_ax]) + a.g_out); T_o[2, 3] = max(T_l[2, 3], BOX_TOP + 0.03 + TIP)
+    if a.peel_total > 0:                                                   # carry in 5 mm steps: first up, then out over the wall; stop early if the hold is lost
+        T_c = T_l.copy(); tgt_pts = []
+        while T_c[2, 3] < T_o[2, 3] - 1e-4: T_c = T_c.copy(); T_c[2, 3] = min(T_o[2, 3], T_c[2, 3] + 0.005); tgt_pts.append(T_c)
+        while np.linalg.norm(T_c[:2, 3] - T_o[:2, 3]) > 1e-4:
+            T_c = T_c.copy(); dxy = T_o[:2, 3] - T_c[:2, 3]; st_ = min(0.005, float(np.linalg.norm(dxy))); T_c[:2, 3] += dxy/np.linalg.norm(dxy)*st_; tgt_pts.append(T_c)
+        for kc, T_c in enumerate(tgt_pts):
+            go(T_c, speed=0.01, settle=0.1, phase="carry"); snap("carry_%02d" % kc); e_ = EV["carry_%02d" % kc]
+            ff_ = e_.get("f_finger_N") or [0, 0]
+            if e_["pad_gap_mm"] < 1.8 + 1.0 and max(abs(x) for x in ff_) < 0.3: P("carry: hold lost at step %d" % kc); break
+        T_o = hand_T()
+    else:
+        go(T_o, speed=0.03, settle=0.3, phase="open")
+    snap("over_wall")
     T_d = T_o.copy(); T_d[2, 3] = BOX_TOP + 0.01 + TIP; go(T_d, speed=0.02, settle=0.5, phase="lay"); P_rel = snap("laid")
     fingers(40.0, 1.0); T_u = T_d.copy(); T_u[2, 3] += 0.10; go(T_u, speed=0.03, settle=0.2, phase="retreat"); snap("released")
     # springback: flap vertices' distance back toward their wrapped position, over time after release
