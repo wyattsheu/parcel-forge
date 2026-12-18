@@ -1,3 +1,6 @@
+> **重要（2026-12-18）**：`videos/scenarioC_package_lift_demo.mp4` 是場景 C（pouch／吊帶整包提起）的中間成果，**不是最終任務**。
+> 使用者已判定 pouch 形式偏離原始包覆場景、材料過硬過彈；最終任務改為場景 D「從原始包覆狀態逐步拆開泡泡紙」（見 ACCEPTANCE.md），進行中。
+
 # physgrip：雙 FR3 純物理抓取泡泡紙
 
 FR3 只靠夾爪的接觸、夾持力和摩擦，把一張泡泡紙從紙箱上夾起、提離、移動並放下。沒有 attachment、joint 或其他非物理輔助。
