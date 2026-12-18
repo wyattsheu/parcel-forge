@@ -371,7 +371,7 @@ if a.release_from:
     sheet.set_simulation_nodal_positions(tt(_xt), torch.tensor([0], dtype=torch.int32, device=DEV))
     _v = tn(sheet.get_simulation_nodal_velocities()).reshape(1, -1, 3)*0; sheet.set_simulation_nodal_velocities(tt(_v), torch.tensor([0], dtype=torch.int32, device=DEV))
     if a.gravity != 1.0: world.get_physics_context().set_gravity(-9.81*a.gravity)
-    G_r = int(round(math.sqrt(len(_Pi)))); fl_r = np.arange(0, 10*G_r)
+    G_r = int(round(math.sqrt(len(_Pi)))); fl_r = np.arange(0, 10*max(1, a.refine)*G_r)   # same physical flap rows at any refinement
     d0 = float(np.median(np.linalg.norm(_Pi[fl_r] - _Pset[fl_r], axis=1))); RS = []
     for k_ in range(int(a.settle/0.1)):
         step(int(0.1/DT)); Pn_ = sheet_pts(); d_ = float(np.median(np.linalg.norm(Pn_[fl_r] - _Pset[fl_r], axis=1)))
