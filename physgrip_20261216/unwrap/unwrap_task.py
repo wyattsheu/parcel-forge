@@ -119,17 +119,21 @@ if _old.GetTypeName() == "Mesh":                    # already converted (scene_d
 else:
     _Pall = np.array(UsdGeom.TetMesh(_old).GetPointsAttr().Get(), float); PTS0 = _Pall[:G*G].copy()   # 36x36 cloth layer (build_log: 布面 1296)
     st.RemovePrim(SH)
+REST0 = PTS0.copy()                                      # authored wrap = membrane rest shape (unless --rest_flat); kept separate from the start positions
 if a.init_npz:
-    _ip = np.load(a.init_npz)["P_end"]; assert len(_ip) == len(PTS0), "init_npz grid mismatch"
-    P("initial sheet points from %s (max shift %.1f mm vs the authored wrap)" % (a.init_npz, float(np.linalg.norm(_ip - PTS0, axis=1).max()*1000))); PTS0 = _ip.astype(float).copy()
+    _ip = np.load(a.init_npz)["P_end"]; assert len(_ip) == len(PTS0), "init_npz grid mismatch (give a %dx%d P_end)" % (G, G)
+    P("initial sheet points from %s (max shift %.1f mm vs the authored wrap); rest shape stays the authored wrap" % (a.init_npz, float(np.linalg.norm(_ip - PTS0, axis=1).max()*1000))); PTS0 = _ip.astype(float).copy()
 G_ORIG = G; SP_ORIG = None
 if a.refine > 1:
-    _Pg0 = PTS0.reshape(G, G, 3); SP_ORIG = float(np.median(np.linalg.norm(np.diff(_Pg0, axis=1), axis=2))); k_ = a.refine; Gn = (G - 1)*k_ + 1; _Pn = np.zeros((Gn, Gn, 3))
-    for jj in range(Gn):
-        for ii in range(Gn):
-            j0, i0 = min(jj//k_, G - 2), min(ii//k_, G - 2); v_, u_ = jj/k_ - j0, ii/k_ - i0
-            _Pn[jj, ii] = (1 - u_)*(1 - v_)*_Pg0[j0, i0] + u_*(1 - v_)*_Pg0[j0, i0 + 1] + (1 - u_)*v_*_Pg0[j0 + 1, i0] + u_*v_*_Pg0[j0 + 1, i0 + 1]
-    PTS0 = _Pn.reshape(-1, 3); G = Gn
+    def _refine(PP):
+        _Pg0 = PP.reshape(G, G, 3); k_ = a.refine; Gn = (G - 1)*k_ + 1; _Pn = np.zeros((Gn, Gn, 3))
+        for jj in range(Gn):
+            for ii in range(Gn):
+                j0, i0 = min(jj//k_, G - 2), min(ii//k_, G - 2); v_, u_ = jj/k_ - j0, ii/k_ - i0
+                _Pn[jj, ii] = (1 - u_)*(1 - v_)*_Pg0[j0, i0] + u_*(1 - v_)*_Pg0[j0, i0 + 1] + (1 - u_)*v_*_Pg0[j0 + 1, i0] + u_*v_*_Pg0[j0 + 1, i0 + 1]
+        return _Pn.reshape(-1, 3)
+    SP_ORIG = float(np.median(np.linalg.norm(np.diff(REST0.reshape(G, G, 3), axis=1), axis=2)))
+    PTS0 = _refine(PTS0); REST0 = _refine(REST0); k_ = a.refine; G = (G - 1)*k_ + 1
     print("[T] refined the original cloth grid x%d: %d x %d vertices (same surface)" % (k_, G, G), flush=True)
 TRI = []
 for j in range(G - 1):
@@ -138,7 +142,7 @@ for j in range(G - 1):
         TRI += [(v0, v1, v3), (v0, v3, v2)]
 TRI = np.array(TRI, int); a.n = G
 EDGES = np.unique(np.sort(np.r_[TRI[:, [0, 1]], TRI[:, [1, 2]], TRI[:, [0, 2]]], axis=1), axis=0)
-REST_LEN = np.linalg.norm(PTS0[EDGES[:, 0]] - PTS0[EDGES[:, 1]], axis=1)
+REST_LEN = np.linalg.norm(REST0[EDGES[:, 0]] - REST0[EDGES[:, 1]], axis=1)
 h_ = float(np.median(REST_LEN[REST_LEN < np.percentile(REST_LEN, 60)]))       # grid spacing (axis-aligned edges)
 FLAT = np.array([[i*h_, j*h_, 0.0] for j in range(G) for i in range(G)])
 mm = UsdGeom.Mesh.Define(st, SH); sp = mm.GetPrim()
@@ -146,7 +150,7 @@ v3 = lambda X: Vt.Vec3fArray([Gf.Vec3f(*map(float, q)) for q in X])
 mm.GetPointsAttr().Set(v3(PTS0)); mm.GetFaceVertexCountsAttr().Set(Vt.IntArray([3]*len(TRI))); mm.GetFaceVertexIndicesAttr().Set(Vt.IntArray([int(i) for i in TRI.ravel()]))
 for api in ("OmniPhysicsDeformableBodyAPI", "OmniPhysicsSurfaceDeformableSimAPI", "PhysicsCollisionAPI", "MaterialBindingAPI", "PhysxSurfaceDeformableBodyAPI", "PhysxCollisionAPI"): sp.ApplyAPI(api)
 sp.ApplyAPI("OmniPhysicsDeformablePoseAPI", "filter")
-sp.CreateAttribute("omniphysics:restShapePoints", Sdf.ValueTypeNames.Point3fArray).Set(v3(FLAT if a.rest_flat else PTS0)); P("membrane rest shape: %s" % ("flat grid %.1f mm" % (h_*1000) if a.rest_flat else "wrapped mesh (authored metric)"))
+sp.CreateAttribute("omniphysics:restShapePoints", Sdf.ValueTypeNames.Point3fArray).Set(v3(FLAT if a.rest_flat else REST0)); P("membrane rest shape: %s" % ("flat grid %.1f mm" % (h_*1000) if a.rest_flat else "authored wrap (authored metric)"))
 sp.CreateAttribute("omniphysics:restTriVtxIndices", Sdf.ValueTypeNames.Int3Array).Set(Vt.Vec3iArray([Gf.Vec3i(*map(int, t)) for t in TRI]))
 sp.CreateAttribute("omniphysics:restBendAnglesDefault", Sdf.ValueTypeNames.Token).Set("restShapeDefault" if a.fold_memory else "flatDefault")   # keep the packed (folded) shape so the empty wrap supports itself
 sp.CreateAttribute("deformablePose:filter:omniphysics:points", Sdf.ValueTypeNames.Point3fArray).Set(v3(FLAT))   # self-collision filter pose = flat sheet
@@ -754,9 +758,10 @@ if a.robot:
         Lh = (np.linalg.inv(Th) @ np.c_[Pn, np.ones(len(Pn))].T).T[:, :3]; face = q[IF[0]] - QOFF
         between = int(((np.abs(Lh[:, 0]) <= 0.0105) & (np.abs(Lh[:, 1]) <= face + 0.0065) & (Lh[:, 2] >= TIP - 0.08) & (Lh[:, 2] <= TIP + 0.003)).sum())
         pinched = int(((np.abs(Lh[:, 0]) <= 0.0105) & (np.abs(Lh[:, 1]) <= max(face, 0.0) + 0.002) & (Lh[:, 2] >= TIP - 0.08) & (Lh[:, 2] <= TIP)).sum())   # vertices strictly between the pad faces
+        strip = int(((np.abs(Lh[:, 0]) <= 0.005) & (np.abs(Lh[:, 1]) <= max(face, 0.0) + 0.002) & (((Lh[:, 2] >= 0.122) & (Lh[:, 2] <= 0.142)) | ((Lh[:, 2] >= 0.152) & (Lh[:, 2] <= TIP)))).sum())   # under the real flush finger strip (10 mm wide)
         try: ff = tn(arm.get_dof_projected_joint_forces()).reshape(-1)[IF].round(3).tolist()
         except Exception: ff = None
-        EV[tag] = dict(t=round(NSTEP[0]*DT, 2), exposure=round(mug_vis(Pn), 1), between_pads=between, pinched=pinched, q_mm=(q[IF]*1000).round(2).tolist(), pad_gap_mm=round(float((q[IF[0]] + q[IF[1]] - 2*QOFF)*1000), 2), f_finger_N=ff,
+        EV[tag] = dict(t=round(NSTEP[0]*DT, 2), exposure=round(mug_vis(Pn), 1), between_pads=between, pinched=pinched, strip=strip, q_mm=(q[IF]*1000).round(2).tolist(), pad_gap_mm=round(float((q[IF[0]] + q[IF[1]] - 2*QOFF)*1000), 2), f_finger_N=ff,
                        hand=Th[:3, 3].round(4).tolist(), contact_max_N=CFu["max"].round(3).tolist(), mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1), **kw)
         SNAPS[tag] = Pn.copy()
         P("[%6.2f s] %-10s %s" % (NSTEP[0]*DT, tag, EV[tag]))
