@@ -39,3 +39,17 @@ $PY fr3_sheet_task.py --export_usd scene.usd --out runs/x.json # 只匯出最終
 | `convert_volwrap_to_surface.py` | 產生 `FR3_SCENE_DIR` 格式的場景資料夾，只把 `/World/plate` 換成 surface 包材，並驗證靜置穩定 |
 | `overlay/physgrip_override.usda` + `overlay/fr3_bubblewrap_task.usda` | 只含本次修改的 USD 疊加層；頂層檔用相對路徑疊在原本場景上 |
 | `run_sensitivity.sh` | E、彎曲各 ×0.5 / ×2 的敏感度測試 |
+
+## 場景 C（最終驗收）：含杯包裹的純物理抓取—抬起—移動—放下
+
+```bash
+cd physgrip                       # 或解壓後的資料夾
+./run_final.sh my_run --seed 0                                   # 最終設定（約 10–25 分鐘，單一 GPU）
+./run_final.sh my_demo --seed 1 --out_dir pouch --video videos/my_demo.mp4   # 錄影（雙鏡頭＋即時數據）
+FR3_SCENE=/path/to/dualarm_fr3_carton_wrap.usd ISAACSIM_PY=/path/to/python6.sh ./run_final.sh ...   # 自訂場景／Isaac Sim 6.0.1 啟動器
+```
+- 結果：`runs/<name>.json`（`result.criteria`、`move_release`），文字記錄 `runs/<name>.txt`；驗收標準 `ACCEPTANCE.md` 場景 C。
+- 主要程式：`fr3_package_task.py`（pouch 起始狀態、PhysX 手指↔杯接觸力感測、winding 穿模檢查、移動與放下）。
+- 對照：`./run_final.sh ctrl --finger_mu 0.02 --fric 0.02`（摩擦）、`--ctrl_nowrap 1`（裸杯，接觸感測陽性對照）、`--drape 1 --settle 12`（材料披覆測試）。
+- 紀錄：`runs/scenarioC/scenarioC_log.md`（每次實驗與失敗原因）、`runs/scenarioC/scenarioC_params.md`（原始 vs 目前參數）、`runs/scenarioC/fixed_set7_summary.md`（最終 seed 0–4）。
+- 現況：除包覆（cC3）外 5/5 通過；cC3 未過，見 REPORT.md 第 7 章。
