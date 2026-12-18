@@ -13,7 +13,8 @@ Usage:  python6.sh fr3_sheet_task.py --out runs/r1.json [--video r1.mp4] [--seed
 import argparse, json, math, os, sys, time, numpy as np
 ap = argparse.ArgumentParser()
 ap.add_argument("--usd", default="/isaac-sim/test_scripts/wyattsheu/bobble_warp/dualarm_fr3_v3_volwrap_20261215/dualarm_fr3_v3_volwrap_20261215/dualarm_fr3_carton_wrap.usd")
-ap.add_argument("--robot", type=int, default=0, help="1 = run the gather-pinch flap opening after the settle"); ap.add_argument("--g_flap", default="j0"); ap.add_argument("--g_frac", type=float, default=0.45, help="grasp point along the flap, from its free edge (0) to the carton wall (1)"); ap.add_argument("--g_press", type=float, default=0.004); ap.add_argument("--g_close", type=float, default=6.0); ap.add_argument("--g_lift", type=float, default=0.06); ap.add_argument("--g_out", type=float, default=0.06, help="how far beyond the carton wall to lay the flap (m)"); ap.add_argument("--post", type=float, default=4.0); ap.add_argument("--g_flip", type=int, default=0)
+ap.add_argument("--drag", type=float, default=0.0, help=">0: ridge-making probe: closed fingertips pressed on the flap near its free edge are dragged this far toward the flap fold, then lifted; the sheet profile is logged (no grasp)"); ap.add_argument("--drag_press", type=float, default=0.006); ap.add_argument("--drag_x0", type=float, default=0.02, help="start this far from the free edge toward the fold (m)")
+ap.add_argument("--ik_screen", default="", help="json file with a list of sweep poses: test IK reachability of pre-pose and grasp pose for each (both closing signs) and exit"); ap.add_argument("--g_pose", default="", help="JSON from the pitched feasibility sweep: {edge, tip, approach, closing}; overrides the top-down gather grasp"); ap.add_argument("--robot", type=int, default=0, help="1 = run the gather-pinch flap opening after the settle"); ap.add_argument("--g_flap", default="j0"); ap.add_argument("--g_frac", type=float, default=0.45, help="grasp point along the flap, from its free edge (0) to the carton wall (1)"); ap.add_argument("--g_press", type=float, default=0.004); ap.add_argument("--g_close", type=float, default=6.0); ap.add_argument("--g_lift", type=float, default=0.06); ap.add_argument("--g_out", type=float, default=0.06, help="how far beyond the carton wall to lay the flap (m)"); ap.add_argument("--post", type=float, default=4.0); ap.add_argument("--g_flip", type=int, default=0)
 ap.add_argument("--hz", type=int, default=240); ap.add_argument("--maxdepen", type=float, default=0.5, help="wrap maxDepenetrationVelocity (m/s); scene original 0.5")
 # sheet (bubble wrap, homogenised thin shell)
 ap.add_argument("--n", type=int, default=36, help="grid nodes per side"); ap.add_argument("--grid_mm", type=float, default=7.0)
@@ -310,6 +311,46 @@ while _t < a.settle - 1e-9:
     _Pp = _Pn
     if int(_t*4) % 4 == 0: print("[T] t %.2f s exposure %.1f%% vmax %.1f mm/s mug moved %.1f mm zmax %.4f" % (_t, TR[-1]["exposure"], TR[-1]["vmax_mm_s"], TR[-1]["mug_move_mm"], TR[-1]["zmax"]), flush=True)
 ROB = None
+if a.ik_screen:
+    cands = json.load(open(a.ik_screen)); OUTS = []
+    T_home = hand_T()
+    for ci, cd in enumerate(cands):
+        for sgn in (1, -1):
+            d_ap = np.array(cd["approach"], float); d_ap /= np.linalg.norm(d_ap); c_cl = sgn*np.array(cd["closing"], float); c_cl -= d_ap*(c_cl @ d_ap); c_cl /= np.linalg.norm(c_cl)
+            Rg = np.c_[np.cross(c_cl, d_ap), c_cl, d_ap]; tipc = np.array(cd["tip"], float)
+            T_pre = hand_pose_for_tip(tipc - d_ap*0.12, Rg); e1 = go(T_pre, speed=0.3, settle=0.4, phase="screen")
+            T_g = hand_pose_for_tip(tipc, Rg); e2 = go(T_g, speed=0.1, settle=0.3, phase="screen") if e1[0] < 10 and e1[1] < 5 else (None, None)
+            q7 = float(np.degrees(qpos()[IA[6]]))
+            OUTS.append(dict(i=ci, sign=sgn, edge=cd["edge"], tip=cd["tip"], approach=cd["approach"], closing=(sgn*np.array(cd["closing"])).round(3).tolist(), pre_err=[round(e1[0], 1), round(e1[1], 1)],
+                             grasp_err=None if e2[0] is None else [round(e2[0], 1), round(e2[1], 1)], q7_deg=round(q7, 1)))
+            P("screen %d sign %+d: pre err %.1f mm %.1f deg; grasp err %s; q7 %.0f" % (ci, sgn, e1[0], e1[1], OUTS[-1]["grasp_err"], q7))
+            go(hand_pose_for_tip(hand_T()[:3, 3] + hand_T()[:3, 2]*TIP - d_ap*0.15, hand_T()[:3, :3]), speed=0.2, settle=0.2, phase="screen")   # back out along the approach
+            go(T_home, speed=0.3, settle=0.3, phase="screen")
+    json.dump(OUTS, open(os.path.splitext(OUTP)[0] + "_screen.json", "w"), indent=1)
+    ok = [o for o in OUTS if o["grasp_err"] and o["grasp_err"][0] < 5 and o["grasp_err"][1] < 3]
+    P("IK_SCREEN reachable %d / %d" % (len(ok), len(OUTS))); LOG.close(); app.close(); sys.exit(0)
+if a.drag > 0:
+    Pg = _Pp.reshape(G, G, 3); ecen = Pg[-1][G//2 - 4:G//2 + 4].mean(0) if a.g_flap == "j35" else Pg[0][G//2 - 4:G//2 + 4].mean(0)
+    outd = np.array([-1.0, 0, 0]) if a.g_flap == "j35" else np.array([1.0, 0, 0])
+    p0 = ecen + outd*a.drag_x0; _kd = __import__("scipy.spatial", fromlist=["cKDTree"]).cKDTree(_Pp[:, :2]); nb = _kd.query_ball_point(p0[:2], 0.012); zs = float(_Pp[nb, 2].max())
+    z_h = np.array([0, 0, -1.0]); y_h = np.array([0, 1.0, 0]); x_h = np.cross(y_h, z_h); Rg = np.c_[x_h, y_h, z_h]      # closing along y, so the two closed fingers form a 46 mm wide bar along y
+    TGT[IF] = 0.0062; fingers(6.2, 0.6)
+    tip0 = np.array([p0[0], p0[1], zs - a.drag_press])
+    e1 = go(hand_pose_for_tip(tip0 + np.array([0, 0, 0.10]), Rg), speed=0.2, settle=0.4, phase="approach")
+    e2 = go(hand_pose_for_tip(tip0, Rg), speed=0.02, settle=0.4, phase="press")
+    Ps = sheet_pts()
+    e3 = go(hand_pose_for_tip(tip0 + outd*a.drag, Rg), speed=0.02, settle=0.5, phase="drag")
+    Pd = sheet_pts()
+    def profile(Pn):
+        sel = np.abs(Pn[:, 1] - p0[1]) < 0.03; X = Pn[sel]; bins = np.arange(min(p0[0], p0[0] + outd[0]*0.2) - 0.02, max(p0[0], p0[0] + outd[0]*0.2) + 0.02, 0.01)
+        return [(round(float(b)*1000), round(float(X[(X[:, 0] >= b) & (X[:, 0] < b + 0.01), 2].max())*1000) if ((X[:, 0] >= b) & (X[:, 0] < b + 0.01)).any() else None) for b in bins]
+    e4 = go(hand_pose_for_tip(tip0 + outd*a.drag + np.array([0, 0, 0.10]), Rg), speed=0.03, settle=1.0, phase="lift")
+    Pa = sheet_pts()
+    DR = dict(ik=[e1, e2, e3, e4], start=tip0.round(4).tolist(), profile_before=profile(Ps), profile_dragged=profile(Pd), profile_after_lift=profile(Pa), exposure=[round(mug_vis(Ps), 1), round(mug_vis(Pd), 1), round(mug_vis(Pa), 1)],
+              mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1))
+    P("DRAG_RESULT", json.dumps(DR, default=float)); json.dump(DR, open(os.path.splitext(OUTP)[0] + "_drag.json", "w"), default=float)
+    np.savez_compressed(os.path.splitext(OUTP)[0] + "_drag.npz", Ps=Ps, Pd=Pd, Pa=Pa, tri=TRI)
+    LOG.close(); app.close(); sys.exit(0)
 if a.robot:
     # ---------------- gather-pinch opening of one flap (pure contact/friction; no attachments) ----------------
     G_ = G; Pg = _Pp.reshape(G_, G_, 3)
@@ -327,6 +368,12 @@ if a.robot:
     closing = outdir.copy(); z_h = np.array([0, 0, -1.0]); x_h = np.cross(closing, z_h); Rg = np.c_[x_h, closing, z_h]
     if a.g_flip: Rg = np.c_[-x_h, -closing, z_h]
     tip_c = np.array([gpt[0], gpt[1], zsurf - a.g_press])
+    if a.g_pose:
+        _gp = json.loads(a.g_pose); d_ap = np.array(_gp["approach"], float); c_cl = np.array(_gp["closing"], float)
+        d_ap /= np.linalg.norm(d_ap); c_cl -= d_ap*(c_cl @ d_ap); c_cl /= np.linalg.norm(c_cl)
+        Rg = np.c_[np.cross(c_cl, d_ap), c_cl, d_ap]; tip_c = np.array(_gp["tip"], float)
+        P("g_pose from the feasibility sweep: edge %s, tip %s, approach %s (%.0f deg below horizontal), closing %s"
+          % (_gp.get("edge"), tip_c.round(4).tolist(), d_ap.round(3).tolist(), math.degrees(math.asin(-d_ap[2])), c_cl.round(3).tolist()))
     P("ROBOT: flap %s, free-edge centre %s, opens toward %s (wall at %.3f); grasp at %s (surface z %.4f), closing along %s"
       % (a.g_flap, ecen.round(3).tolist(), outdir.tolist(), wall, tip_c.round(4).tolist(), zsurf, closing.tolist()))
     CVu = sv.create_rigid_contact_view([LF, RF, HAND], [["/World/mug"], ["/World/mug"], ["/World/mug"]], 0)
@@ -346,7 +393,7 @@ if a.robot:
                        contact_max_N=CFu["max"].round(3).tolist(), mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1), **kw)
         P("[%6.2f s] %-10s %s" % (NSTEP[0]*DT, tag, EV[tag])); return Pn
     TGT[IF] = 0.040
-    T_pre = hand_pose_for_tip(tip_c + np.array([0, 0, 0.12]), Rg); err = go(T_pre, speed=0.2, settle=0.5, phase="approach"); snap("pre", ik=err)
+    T_pre = hand_pose_for_tip(tip_c - Rg[:, 2]*0.12, Rg); err = go(T_pre, speed=0.2, settle=0.5, phase="approach"); snap("pre", ik=err)
     T_g = hand_pose_for_tip(tip_c, Rg); err = go(T_g, speed=0.02, settle=0.5, phase="press"); snap("pressed", ik=err)
     fingers(a.g_close, 1.5); step(int(0.5/DT), T_g); snap("closed")
     T_l = T_g.copy(); T_l[2, 3] += a.g_lift; go(T_l, speed=0.03, settle=0.3, phase="lift"); snap("lifted")
