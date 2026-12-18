@@ -1,0 +1,238 @@
+{
+ "steps": [
+  {
+   "window": {
+    "x": [
+     0.188,
+     0.2516
+    ],
+    "y": [
+     0.05,
+     0.13
+    ]
+   },
+   "n_band": 129,
+   "cands": [
+    {
+     "x": 0.216,
+     "z": 0.9298,
+     "prominence_mm": 17.9,
+     "outer_finger_x": 0.1756,
+     "inner_finger_x": 0.2564,
+     "reject": "outer finger body hits the wall (0.1756 < 0.1880)"
+    },
+    {
+     "x": 0.228,
+     "z": 0.9408,
+     "prominence_mm": 29.0,
+     "outer_finger_x": 0.1876,
+     "inner_finger_x": 0.2684,
+     "reject": "outer finger body hits the wall (0.1876 < 0.1880)"
+    },
+    {
+     "x": 0.232,
+     "z": 0.9408,
+     "prominence_mm": 23.6,
+     "outer_finger_x": 0.1916,
+     "inner_finger_x": 0.2724,
+     "reject": "inner finger body reaches the left hand (0.2724 > 0.2396)"
+    }
+   ],
+   "reason": "no candidate passed (3 local crests)",
+   "drag_mm": 10.0,
+   "left_tip_x": 0.2636,
+   "ik_L": [
+    0.0021559212074411353,
+    0.000250957764632608
+   ],
+   "exposure": 3.7
+  },
+  {
+   "window": {
+    "x": [
+     0.188,
+     0.2466
+    ],
+    "y": [
+     0.05,
+     0.13
+    ]
+   },
+   "n_band": 129,
+   "cands": [
+    {
+     "x": 0.216,
+     "z": 0.9295,
+     "prominence_mm": 19.5,
+     "outer_finger_x": 0.1756,
+     "inner_finger_x": 0.2564,
+     "reject": "outer finger body hits the wall (0.1756 < 0.1880)"
+    },
+    {
+     "x": 0.22,
+     "z": 0.9295,
+     "prominence_mm": 19.5,
+     "outer_finger_x": 0.1796,
+     "inner_finger_x": 0.2604,
+     "reject": "outer finger body hits the wall (0.1796 < 0.1880)"
+    },
+    {
+     "x": 0.232,
+     "z": 0.9405,
+     "prominence_mm": 28.6,
+     "outer_finger_x": 0.1916,
+     "inner_finger_x": 0.2724,
+     "reject": "inner finger body reaches the left hand (0.2724 > 0.2346)"
+    }
+   ],
+   "reason": "no candidate passed (3 local crests)",
+   "drag_mm": 15.0,
+   "left_tip_x": 0.2586,
+   "ik_L": [
+    0.0029930626605141316,
+    0.00024844815231321187
+   ],
+   "exposure": 5.1
+  },
+  {
+   "window": {
+    "x": [
+     0.188,
+     0.2416
+    ],
+    "y": [
+     0.05,
+     0.13
+    ]
+   },
+   "n_band": 129,
+   "cands": [
+    {
+     "x": 0.216,
+     "z": 0.9294,
+     "prominence_mm": 19.7,
+     "outer_finger_x": 0.1756,
+     "inner_finger_x": 0.2564,
+     "reject": "outer finger body hits the wall (0.1756 < 0.1880)"
+    },
+    {
+     "x": 0.22,
+     "z": 0.9294,
+     "prominence_mm": 19.7,
+     "outer_finger_x": 0.1796,
+     "inner_finger_x": 0.2604,
+     "reject": "outer finger body hits the wall (0.1796 < 0.1880)"
+    },
+    {
+     "x": 0.232,
+     "z": 0.9403,
+     "prominence_mm": 28.8,
+     "outer_finger_x": 0.1916,
+     "inner_finger_x": 0.2724,
+     "reject": "inner finger body reaches the left hand (0.2724 > 0.2296)"
+    }
+   ],
+   "reason": "no candidate passed (3 local crests)",
+   "drag_mm": 20.0,
+   "left_tip_x": 0.2536,
+   "ik_L": [
+    0.0022428386228316075,
+    0.00016351267601116246
+   ],
+   "exposure": 4.5
+  },
+  {
+   "window": {
+    "x": [
+     0.188,
+     0.2316
+    ],
+    "y": [
+     0.05,
+     0.13
+    ]
+   },
+   "n_band": 127,
+   "cands": [
+    {
+     "x": 0.204,
+     "z": 0.918,
+     "prominence_mm": 7.3,
+     "outer_finger_x": 0.1636,
+     "inner_finger_x": 0.2444,
+     "reject": "prominence 7.3 < 8.0 mm"
+    },
+    {
+     "x": 0.216,
+     "z": 0.9311,
+     "prominence_mm": 20.4,
+     "outer_finger_x": 0.1756,
+     "inner_finger_x": 0.2564,
+     "reject": "outer finger body hits the wall (0.1756 < 0.1880)"
+    }
+   ],
+   "reason": "no candidate passed (2 local crests)",
+   "drag_mm": 30.0,
+   "left_tip_x": 0.2436,
+   "ik_L": [
+    0.001411714163854191,
+    0.0001419263109479363
+   ],
+   "exposure": 5.1
+  },
+  {
+   "window": {
+    "x": [
+     0.188,
+     0.2216
+    ],
+    "y": [
+     0.05,
+     0.13
+    ]
+   },
+   "n_band": 129,
+   "cands": [],
+   "reason": "no candidate passed (0 local crests)",
+   "drag_mm": 40.0,
+   "left_tip_x": 0.2336,
+   "ik_L": [
+    0.0010782597508901333,
+    0.00011687989831784694
+   ],
+   "exposure": 4.7
+  }
+ ],
+ "events": {
+  "L_pressed": {
+   "t": 15.47,
+   "exposure": 3.7,
+   "between": 0,
+   "pad_gap_mm": 16.8,
+   "f_R": [
+    -0.0,
+    0.0
+   ],
+   "handR": [
+    0.3,
+    0.1,
+    1.3179
+   ],
+   "handL": [
+    0.2736,
+    -0.05,
+    1.1115
+   ],
+   "mug_move_mm": 3.1,
+   "ik_L": [
+    0.0020062882422357442,
+    0.00023349923057694168
+   ]
+  }
+ },
+ "stopped": {
+  "at": "search",
+  "reason": "no feasible ridge after drags 10,15,20,30,40 mm (see steps)",
+  "t": 21.47
+ }
+}

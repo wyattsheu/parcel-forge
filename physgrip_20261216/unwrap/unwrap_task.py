@@ -13,10 +13,11 @@ Usage:  python6.sh fr3_sheet_task.py --out runs/r1.json [--video r1.mp4] [--seed
 import argparse, json, math, os, sys, time, numpy as np
 ap = argparse.ArgumentParser()
 ap.add_argument("--usd", default="/isaac-sim/test_scripts/wyattsheu/bobble_warp/dualarm_fr3_v3_volwrap_20261215/dualarm_fr3_v3_volwrap_20261215/dualarm_fr3_carton_wrap.usd")
+ap.add_argument("--ridge3", type=int, default=0, help="two-arm v3: right waits safe; left drags in small steps, after each step the ridge is searched with clearance checks (no fallback); right re-measures, pinches, verifies the hold while the left unloads, then opens the flap"); ap.add_argument("--r3_steps", default="10,15,20,30,40"); ap.add_argument("--r3_prom", type=float, default=0.008); ap.add_argument("--r3_dy", type=float, default=0.10)
 ap.add_argument("--ridge2", type=int, default=0, help="two-arm: LEFT arm presses+drags the flap toward its fold to raise a ridge and holds; RIGHT arm pinches the ridge face-on from above, left lets go, right peels the flap over the wall"); ap.add_argument("--r2_yL", type=float, default=-0.05); ap.add_argument("--r2_yR", type=float, default=0.05); ap.add_argument("--r2_open", type=float, default=18.0); ap.add_argument("--r2_depth", type=float, default=0.010); ap.add_argument("--r2_xmin", type=float, default=0.047, help="pinch point at least this far from the -x wall (finger body is ~28 mm thick beyond the pad face)")
 ap.add_argument("--drag", type=float, default=0.0, help=">0: ridge-making probe: closed fingertips pressed on the flap near its free edge are dragged this far toward the flap fold, then lifted; the sheet profile is logged (no grasp)"); ap.add_argument("--drag_press", type=float, default=0.006); ap.add_argument("--drag_x0", type=float, default=0.02, help="start this far from the free edge toward the fold (m)")
 ap.add_argument("--ik_screen", default="", help="json file with a list of sweep poses: test IK reachability of pre-pose and grasp pose for each (both closing signs) and exit"); ap.add_argument("--g_pose", default="", help="JSON from the pitched feasibility sweep: {edge, tip, approach, closing}; overrides the top-down gather grasp"); ap.add_argument("--robot", type=int, default=0, help="1 = run the gather-pinch flap opening after the settle"); ap.add_argument("--g_flap", default="j0"); ap.add_argument("--g_frac", type=float, default=0.45, help="grasp point along the flap, from its free edge (0) to the carton wall (1)"); ap.add_argument("--g_press", type=float, default=0.004); ap.add_argument("--g_close", type=float, default=6.0); ap.add_argument("--g_lift", type=float, default=0.06); ap.add_argument("--g_out", type=float, default=0.06, help="how far beyond the carton wall to lay the flap (m)"); ap.add_argument("--post", type=float, default=4.0); ap.add_argument("--g_flip", type=int, default=0)
-ap.add_argument("--hz", type=int, default=240); ap.add_argument("--maxdepen", type=float, default=0.5, help="wrap maxDepenetrationVelocity (m/s); scene original 0.5")
+ap.add_argument("--refine", type=int, default=1, help="bilinear refinement of the original 36x36 cloth grid (13.9 mm -> 13.9/k mm); same surface, finer contact sampling"); ap.add_argument("--hz", type=int, default=240); ap.add_argument("--maxdepen", type=float, default=0.5, help="wrap maxDepenetrationVelocity (m/s); scene original 0.5")
 # sheet (bubble wrap, homogenised thin shell)
 ap.add_argument("--n", type=int, default=36, help="grid nodes per side"); ap.add_argument("--grid_mm", type=float, default=7.0)
 ap.add_argument("--overhang", type=float, default=0.060, help="how far the sheet edge sticks out past the carton (m)")
@@ -112,6 +113,15 @@ if _old.GetTypeName() == "Mesh":                    # already converted (scene_d
 else:
     _Pall = np.array(UsdGeom.TetMesh(_old).GetPointsAttr().Get(), float); PTS0 = _Pall[:G*G].copy()   # 36x36 cloth layer (build_log: 布面 1296)
     st.RemovePrim(SH)
+G_ORIG = G; SP_ORIG = None
+if a.refine > 1:
+    _Pg0 = PTS0.reshape(G, G, 3); SP_ORIG = float(np.median(np.linalg.norm(np.diff(_Pg0, axis=1), axis=2))); k_ = a.refine; Gn = (G - 1)*k_ + 1; _Pn = np.zeros((Gn, Gn, 3))
+    for jj in range(Gn):
+        for ii in range(Gn):
+            j0, i0 = min(jj//k_, G - 2), min(ii//k_, G - 2); v_, u_ = jj/k_ - j0, ii/k_ - i0
+            _Pn[jj, ii] = (1 - u_)*(1 - v_)*_Pg0[j0, i0] + u_*(1 - v_)*_Pg0[j0, i0 + 1] + (1 - u_)*v_*_Pg0[j0 + 1, i0] + u_*v_*_Pg0[j0 + 1, i0 + 1]
+    PTS0 = _Pn.reshape(-1, 3); G = Gn
+    print("[T] refined the original cloth grid x%d: %d x %d vertices (same surface)" % (k_, G, G), flush=True)
 TRI = []
 for j in range(G - 1):
     for i in range(G - 1):
@@ -315,7 +325,7 @@ _xcU = UsdGeom.XformCache()
 _gU = st.GetPrimAtPath("/World/mug/geo"); _MgU = np.array(_xcU.GetLocalToWorldTransform(_gU), float).T
 _TmU = np.array(_xcU.GetLocalToWorldTransform(st.GetPrimAtPath("/World/mug")), float).T
 _QU = np.array(UsdGeom.Mesh(_gU).GetPointsAttr().Get(), float); MUG_LOC = (np.linalg.inv(_TmU) @ (_MgU @ np.c_[_QU, np.ones(len(_QU))].T)).T[:, :3]
-SP_GRID = float(np.median(REST_LEN[REST_LEN < np.percentile(REST_LEN, 60)]))
+SP_GRID = SP_ORIG if SP_ORIG else float(np.median(REST_LEN[REST_LEN < np.percentile(REST_LEN, 60)]))   # exposure radius pinned to the ORIGINAL grid spacing
 def mug_T():
     tr = tn(mugv.get_transforms()).reshape(-1, 7)[0]; T = np.eye(4); T[:3, :3] = quat_to_R(tr[3:]); T[:3, 3] = tr[:3]; return T
 def mug_vis(V=None):
@@ -368,6 +378,113 @@ def go_L(T1, speed=0.05, settle=0.3, Tr=None):
 def fingers_L(q_mm, dur, Tr=None):
     q0 = TGT_L[IF_L].copy(); n = max(1, int(dur/DT))
     for k in range(1, n + 1): TGT_L[IF_L] = q0 + (q_mm/1000.0 - q0)*k/n; step(1, Tr)
+if a.ridge3:
+    RES3 = dict(steps=[], events={}); EMPTY_GAP = 1.8; FBODY = 0.028; MARG = 0.004; HAND_W = 0.012
+    nr = 10*max(1, a.refine); FL = np.arange((G - nr)*G, G*G)                    # flap j35 = the last nr rows (same physical range for any refinement)
+    wall_in = float(BOX_MIN[0]) + 0.003; outd = np.array([-1.0, 0, 0])
+    Rdown = np.c_[np.cross([1.0, 0, 0], [0, 0, -1.0]), [1.0, 0, 0], [0, 0, -1.0]]
+    face_open = a.r2_open/1000.0 - QOFF
+    def early(tag, why):
+        RES3["stopped"] = dict(at=tag, reason=why, t=round(NSTEP[0]*DT, 2)); P("RIDGE3_STOP", json.dumps(RES3["stopped"]))
+        json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
+    def ev3(tag, **kw):
+        Pn = sheet_pts(); Th = hand_T(); q = qpos(); Lh = (np.linalg.inv(Th) @ np.c_[Pn, np.ones(len(Pn))].T).T[:, :3]; face = q[IF[0]] - QOFF
+        btw = (np.abs(Lh[:, 0]) <= 0.0105) & (np.abs(Lh[:, 1]) <= face + 0.0065) & (Lh[:, 2] >= TIP - 0.08) & (Lh[:, 2] <= TIP + 0.003)
+        try: ff = tn(arm.get_dof_projected_joint_forces()).reshape(-1)[IF].round(3).tolist()
+        except Exception: ff = None
+        RES3["events"][tag] = dict(t=round(NSTEP[0]*DT, 2), exposure=round(mug_vis(Pn), 1), between=int(btw.sum()), pad_gap_mm=round(float((q[IF[0]] + q[IF[1]] - 2*QOFF)*1000), 2), f_R=ff,
+                                   handR=Th[:3, 3].round(4).tolist(), handL=hand_T_L()[:3, 3].round(4).tolist(), mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1), **kw)
+        P("[%6.2f s] %-14s %s" % (NSTEP[0]*DT, tag, RES3["events"][tag])); return Pn, Lh, btw
+    def find_crest(Pn, pLx, yL):
+        """local crest of flap j35 in the band y in yL + [r3_dy, r3_dy + 0.08]; prominence and two-sided finger clearance checked; returns (best, log)"""
+        F = Pn[FL]; yR0 = yL + a.r3_dy; band = (F[:, 1] > yR0) & (F[:, 1] < yR0 + 0.08); log = dict(window=dict(x=[round(wall_in, 4), round(pLx, 4)], y=[round(yR0, 3), round(yR0 + 0.08, 3)]), n_band=int(band.sum()), cands=[])
+        if band.sum() < 5: log["reason"] = "no flap vertices in the band"; return None, log
+        B = F[band]; xs = np.arange(wall_in, pLx, 0.004); prof = []
+        for x0 in xs:
+            m = np.abs(B[:, 0] - x0) < 0.004
+            prof.append(float(B[m, 2].max()) if m.any() else np.nan)
+        prof = np.array(prof)
+        for k in range(2, len(xs) - 2):
+            if np.isnan(prof[k]) or prof[k] < np.nanmax(prof[max(0, k - 2):k + 3]): continue
+            lo_l = np.nanmin(prof[max(0, k - 6):k]) if k > 0 else np.nan; lo_r = np.nanmin(prof[k + 1:k + 7]) if k + 1 < len(prof) else np.nan
+            prom = float(min(prof[k] - lo_l, prof[k] - lo_r)) if not (np.isnan(lo_l) or np.isnan(lo_r)) else 0.0
+            cx = float(xs[k]); need_lo = cx - face_open - FBODY - MARG; need_hi = cx + face_open + FBODY + MARG
+            c = dict(x=round(cx, 4), z=round(prof[k], 4), prominence_mm=round(prom*1000, 1), outer_finger_x=round(need_lo, 4), inner_finger_x=round(need_hi, 4))
+            if prom < a.r3_prom: c["reject"] = "prominence %.1f < %.1f mm" % (prom*1000, a.r3_prom*1000)
+            elif need_lo < wall_in: c["reject"] = "outer finger body hits the wall (%.4f < %.4f)" % (need_lo, wall_in)
+            elif abs((yR0 + 0.04) - yL) < 0.06 and need_hi > pLx - HAND_W: c["reject"] = "inner finger body reaches the left hand (%.4f > %.4f, |dy| < 60 mm)" % (need_hi, pLx - HAND_W)
+            else: c["ok"] = True
+            log["cands"].append(c)
+        ok = [c for c in log["cands"] if c.get("ok")]
+        if not ok: log["reason"] = "no candidate passed (%d local crests)" % len(log["cands"]); return None, log
+        best = max(ok, key=lambda c: c["prominence_mm"]); best["y"] = round(yR0 + 0.04, 4); return best, log
+    # right hand waits safely above the carton (+y side)
+    TGT[IF] = a.r2_open/1000.0; fingers(a.r2_open, 0.5)
+    T_wait = hand_pose_for_tip(np.array([0.30, 0.10, BOX_TOP + 0.20]), Rdown); eW = go(T_wait, speed=0.2, settle=0.3, phase="wait")
+    # left presses near the free edge and drags in small steps
+    Pg = _Pp.reshape(G, G, 3); ecen = Pg[-1][G//2 - 4*a.refine:G//2 + 4*a.refine].mean(0)
+    from scipy.spatial import cKDTree as _K4
+    def surf_z(pt, P_):
+        kd = _K4(P_[:, :2]); nb = kd.query_ball_point(pt[:2], 0.010); return float(P_[nb, 2].max()) if nb else float(pt[2])
+    pL = np.array([ecen[0] + outd[0]*0.02, a.r2_yL, 0.0]); pL[2] = surf_z(pL, _Pp) - a.drag_press
+    TGT_L[IF_L] = 0.0062; fingers_L(6.2, 0.6, Tr=T_wait)
+    go_L(hand_pose_for_tip(pL + np.array([0, 0, 0.10]), Rdown), speed=0.2, settle=0.3, Tr=T_wait); eLp = go_L(hand_pose_for_tip(pL, Rdown), speed=0.02, settle=0.3, Tr=T_wait)
+    ev3("L_pressed", ik_L=eLp)
+    best = None; cum_prev = 0.0
+    for st_mm in [float(x) for x in a.r3_steps.split(",")]:
+        pLs = pL + outd*st_mm/1000.0; eL = go_L(hand_pose_for_tip(pLs, Rdown), speed=0.01, settle=0.4, Tr=T_wait)
+        Pn = sheet_pts(); pLx = float(hand_T_L()[0, 3] + 0.0)   # hand origin x == fingertip x for a vertical hand
+        cand, log = find_crest(Pn, pLx - 0.012, a.r2_yL); log.update(drag_mm=st_mm, left_tip_x=round(pLx, 4), ik_L=eL, exposure=round(mug_vis(Pn), 1)); RES3["steps"].append(log)
+        P("drag %.0f mm: left tip x %.4f, band %s, %d crests, best %s, reason %s" % (st_mm, pLx, log["window"], len(log["cands"]), cand, log.get("reason")))
+        if cand: best = cand; break
+    if best is None: early("search", "no feasible ridge after drags %s mm (see steps)" % a.r3_steps)
+    # re-measure just before the descent
+    Pn = sheet_pts(); c2, log2 = find_crest(Pn, float(hand_T_L()[0, 3]) - 0.012, a.r2_yL); RES3["remeasure"] = log2
+    if c2 is None: early("remeasure", "ridge disappeared before the descent: %s" % log2.get("reason"))
+    tipR = np.array([c2["x"], c2["y"], c2["z"] - a.r2_depth])
+    eR1 = go(hand_pose_for_tip(tipR + np.array([0, 0, 0.10]), Rdown), speed=0.2, settle=0.3, phase="approach"); eR2 = go(hand_pose_for_tip(tipR, Rdown), speed=0.02, settle=0.4, phase="press")
+    T_g = hand_pose_for_tip(tipR, Rdown); _, _, _ = ev3("R_at_ridge", crest=c2, ik=[eR1, eR2])
+    fR = RES3["events"]["R_at_ridge"]["f_R"]
+    if eR2[0] > 5 or eR2[1] > 3: early("R_at_ridge", "IK error %s" % (eR2,))
+    if fR and max(abs(f) for f in fR) > 1.0: early("R_at_ridge", "finger force %.2f N before closing (wall / obstacle contact)" % max(abs(f) for f in fR))
+    fingers(a.g_close, 1.2); step(int(0.4/DT), T_g); Pc, Lc, btw_c = ev3("R_closed")
+    gap = RES3["events"]["R_closed"]["pad_gap_mm"]
+    if gap < EMPTY_GAP + 4.0: early("R_closed", "pad gap %.2f mm vs empty %.1f mm: nothing held" % (gap, EMPTY_GAP))
+    idx = np.where(btw_c)[0]; L0 = Lc[idx]
+    # left unloads gradually while right lifts a little; verify the hold every sub-step
+    for k in range(1, 4):
+        TL = hand_T_L().copy(); TL[2, 3] += 0.002; go_L(TL, speed=0.01, settle=0.1, Tr=T_g)
+        T_g2 = T_g.copy(); T_g2[2, 3] += 0.0027*k; go(T_g2, speed=0.01, settle=0.2, phase="trylift")
+        Pn, Lh, btw = ev3("unload_%d" % k)
+        slip = float(np.linalg.norm(Lh[idx] - L0, axis=1).mean()*1000) if len(idx) else float("nan"); RES3["events"]["unload_%d" % k]["slip_mm"] = round(slip, 2)
+        if RES3["events"]["unload_%d" % k]["pad_gap_mm"] < EMPTY_GAP + 4.0 or slip > 8.0: early("unload_%d" % k, "hold lost: gap %.2f mm, slip %.1f mm" % (RES3["events"]["unload_%d" % k]["pad_gap_mm"], slip))
+    T_g = T_g2
+    go_L(hand_pose_for_tip(hand_T_L()[:3, 3] + hand_T_L()[:3, 2]*TIP + np.array([0, -0.06, 0.12]), Rdown), speed=0.05, settle=0.3, Tr=T_g); ev3("L_away")
+    # open the flap along its fold: lift, over the -x wall, lay, release
+    T_l = T_g.copy(); T_l[2, 3] += 0.05; go(T_l, speed=0.02, settle=0.3, phase="lift"); ev3("R_lifted")
+    if RES3["events"]["R_lifted"]["pad_gap_mm"] < EMPTY_GAP + 4.0: early("R_lifted", "hold lost during the lift")
+    T_o = T_l.copy(); T_o[0, 3] = float(BOX_MIN[0]) - 0.05; T_o[2, 3] = max(T_l[2, 3], BOX_TOP + 0.04 + TIP); go(T_o, speed=0.02, settle=0.3, phase="open"); ev3("R_over_wall")
+    T_d = T_o.copy(); T_d[2, 3] = BOX_TOP + 0.015 + TIP; go(T_d, speed=0.02, settle=0.5, phase="lay"); P_rel, _, _ = ev3("R_laid")
+    # springback from the moment the grip opens, sampled continuously (incl. the retreat)
+    d_rel = np.linalg.norm(P_rel[FL] - _Pp[FL], axis=1); SB = []; t0 = NSTEP[0]*DT
+    def sb_sample():
+        Pn = sheet_pts(); d_now = np.linalg.norm(Pn[FL] - _Pp[FL], axis=1); SB.append((round(NSTEP[0]*DT - t0, 3), round(float(np.median(d_rel - d_now)*1000), 2)))
+    qf0 = TGT[IF].copy(); n_o = int(0.5/DT)
+    for k in range(1, n_o + 1):
+        TGT[IF] = qf0 + (0.040 - qf0)*k/n_o; step(1, T_d)
+        if k % 12 == 0: sb_sample()
+    T_u = T_d.copy(); T_u[2, 3] += 0.10; n_u = int(0.10/0.03/DT)
+    for k in range(1, n_u + 1):
+        Td = T_d.copy(); Td[2, 3] += 0.10*k/n_u; step(1, Td)
+        if k % 12 == 0: sb_sample()
+    while NSTEP[0]*DT - t0 < 3.2:
+        step(12, T_u); sb_sample()
+    at = lambda tt: min(SB, key=lambda r: abs(r[0] - tt))[1]
+    RES3["springback"] = dict(open_at_release_mm=round(float(np.median(d_rel)*1000), 1), back_mm_at=dict(t0_1=at(0.1), t0_5=at(0.5), t1=at(1.0), t3=at(3.0)), peak_back_mm=max(r[1] for r in SB), trace=SB)
+    Pn, _, _ = ev3("post")
+    np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
+    P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
+    json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
 if a.ridge2:
     Pg = _Pp.reshape(G, G, 3); ecen = Pg[-1][G//2 - 4:G//2 + 4].mean(0); outd = np.array([-1.0, 0, 0]); wallx = float(BOX_MIN[0])   # flap j35 folds from the -x wall
     from scipy.spatial import cKDTree as _K3
@@ -392,7 +509,8 @@ if a.ridge2:
     pL2 = pL + outd*a.drag; eL3 = go_L(hand_pose_for_tip(pL2, Rdown), speed=0.02, settle=0.6); P_r = snap2("L_dragged", ik=eL3)
     # 2) RIGHT finds the ridge crest between the drag point and the wall at y = r2_yR and pinches it face-on from above
     sel = (np.abs(P_r[:, 1] - a.r2_yR) < 0.02) & (P_r[:, 0] > wallx + a.r2_xmin) & (P_r[:, 0] < pL2[0] - 0.01)
-    crest = P_r[sel][np.argmax(P_r[sel, 2])] if sel.any() else np.array([wallx + 0.03, a.r2_yR, 0.95])
+    assert sel.any(), 'ridge2: empty crest search window (x > wall + r2_xmin and x < left tip - 10 mm); no blind fallback'
+    crest = P_r[sel][np.argmax(P_r[sel, 2])]
     TGT[IF] = a.r2_open/1000.0; fingers(a.r2_open, 0.5)
     tipR = np.array([crest[0], a.r2_yR, crest[2] - a.r2_depth])
     eR1 = go(hand_pose_for_tip(tipR + np.array([0, 0, 0.12]), Rdown), speed=0.2, settle=0.4, phase="approach")
@@ -497,7 +615,7 @@ if a.robot:
     T_d = T_o.copy(); T_d[2, 3] = BOX_TOP + 0.01 + TIP; go(T_d, speed=0.02, settle=0.5, phase="lay"); P_rel = snap("laid")
     fingers(40.0, 1.0); T_u = T_d.copy(); T_u[2, 3] += 0.10; go(T_u, speed=0.03, settle=0.2, phase="retreat"); snap("released")
     # springback: flap vertices' distance back toward their wrapped position, over time after release
-    fl = {"j0": np.arange(0, 10*G_), "j35": np.arange((G_ - 10)*G_, G_*G_), "i0": np.array([r*G_ + c for r in range(G_) for c in range(10)]), "i35": np.array([r*G_ + c for r in range(G_) for c in range(G_ - 10, G_)])}[a.g_flap]
+    _nr = 10*max(1, a.refine); fl = {"j0": np.arange(0, _nr*G_), "j35": np.arange((G_ - _nr)*G_, G_*G_), "i0": np.array([r*G_ + c for r in range(G_) for c in range(_nr)]), "i35": np.array([r*G_ + c for r in range(G_) for c in range(G_ - _nr, G_)])}[a.g_flap]
     d_rel = np.linalg.norm(P_rel[fl] - _Pp[fl], axis=1); SB = []
     for kk in range(int(a.post/0.25)):
         step(int(0.25/DT), T_u); Pn = sheet_pts(); d_now = np.linalg.norm(Pn[fl] - _Pp[fl], axis=1)

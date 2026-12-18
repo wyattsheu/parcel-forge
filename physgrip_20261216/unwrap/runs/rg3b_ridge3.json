@@ -1,0 +1,184 @@
+{
+ "steps": [
+  {
+   "window": {
+    "x": [
+     0.188,
+     0.2516
+    ],
+    "y": [
+     0.05,
+     0.13
+    ]
+   },
+   "n_band": 129,
+   "cands": [
+    {
+     "x": 0.216,
+     "z": 0.9298,
+     "prominence_mm": 17.9,
+     "outer_finger_x": 0.1776,
+     "inner_finger_x": 0.2544,
+     "reject": "outer finger body hits the wall (0.1776 < 0.1880)"
+    },
+    {
+     "x": 0.228,
+     "z": 0.9409,
+     "prominence_mm": 29.0,
+     "outer_finger_x": 0.1896,
+     "inner_finger_x": 0.2664,
+     "ok": true,
+     "y": 0.09
+    },
+    {
+     "x": 0.232,
+     "z": 0.9409,
+     "prominence_mm": 23.7,
+     "outer_finger_x": 0.1936,
+     "inner_finger_x": 0.2704,
+     "ok": true
+    }
+   ],
+   "drag_mm": 10.0,
+   "left_tip_x": 0.2636,
+   "ik_L": [
+    0.002141540608188256,
+    0.0002717231986914287
+   ],
+   "exposure": 4.1
+  }
+ ],
+ "events": {
+  "L_pressed": {
+   "t": 15.47,
+   "exposure": 3.9,
+   "between": 0,
+   "pad_gap_mm": 12.8,
+   "f_R": [
+    -0.0,
+    0.0
+   ],
+   "handR": [
+    0.3,
+    0.1,
+    1.3179
+   ],
+   "handL": [
+    0.2736,
+    -0.05,
+    1.1114
+   ],
+   "mug_move_mm": 3.1,
+   "ik_L": [
+    0.0023931811645524427,
+    0.0002331697114944265
+   ]
+  },
+  "R_at_ridge": {
+   "t": 23.32,
+   "exposure": 3.8,
+   "between": 1,
+   "pad_gap_mm": 12.82,
+   "f_R": [
+    -0.025,
+    -0.0
+   ],
+   "handR": [
+    0.228,
+    0.09,
+    1.0883
+   ],
+   "handL": [
+    0.2636,
+    -0.05,
+    1.1114
+   ],
+   "mug_move_mm": 3.4,
+   "crest": {
+    "x": 0.228,
+    "z": 0.9409,
+    "prominence_mm": 29.0,
+    "outer_finger_x": 0.1896,
+    "inner_finger_x": 0.2664,
+    "ok": true,
+    "y": 0.09
+   },
+   "ik": [
+    [
+     0.09491475557599505,
+     0.0
+    ],
+    [
+     0.0004949564241076968,
+     7.597371337969263e-05
+    ]
+   ]
+  },
+  "R_closed": {
+   "t": 24.93,
+   "exposure": 4.0,
+   "between": 1,
+   "pad_gap_mm": 1.8,
+   "f_R": [
+    0.005,
+    -0.001
+   ],
+   "handR": [
+    0.228,
+    0.09,
+    1.0883
+   ],
+   "handL": [
+    0.2636,
+    -0.05,
+    1.1114
+   ],
+   "mug_move_mm": 3.7
+  }
+ },
+ "remeasure": {
+  "window": {
+   "x": [
+    0.188,
+    0.2516
+   ],
+   "y": [
+    0.05,
+    0.13
+   ]
+  },
+  "n_band": 129,
+  "cands": [
+   {
+    "x": 0.216,
+    "z": 0.9298,
+    "prominence_mm": 17.9,
+    "outer_finger_x": 0.1776,
+    "inner_finger_x": 0.2544,
+    "reject": "outer finger body hits the wall (0.1776 < 0.1880)"
+   },
+   {
+    "x": 0.228,
+    "z": 0.9409,
+    "prominence_mm": 29.0,
+    "outer_finger_x": 0.1896,
+    "inner_finger_x": 0.2664,
+    "ok": true,
+    "y": 0.09
+   },
+   {
+    "x": 0.232,
+    "z": 0.9409,
+    "prominence_mm": 23.7,
+    "outer_finger_x": 0.1936,
+    "inner_finger_x": 0.2704,
+    "ok": true
+   }
+  ]
+ },
+ "stopped": {
+  "at": "R_closed",
+  "reason": "pad gap 1.80 mm vs empty 1.8 mm: nothing held",
+  "t": 24.93
+ }
+}

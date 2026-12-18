@@ -1,0 +1,146 @@
+{
+ "steps": [
+  {
+   "window": {
+    "x": [
+     0.188,
+     0.2405
+    ],
+    "y": [
+     0.05,
+     0.13
+    ]
+   },
+   "n_band": 494,
+   "cands": [],
+   "reason": "no candidate passed (0 local crests)",
+   "drag_mm": 10.0,
+   "left_tip_x": 0.2525,
+   "ik_L": [
+    0.001707285715189841,
+    0.00019067982810698776
+   ],
+   "exposure": 5.1
+  },
+  {
+   "window": {
+    "x": [
+     0.188,
+     0.2355
+    ],
+    "y": [
+     0.05,
+     0.13
+    ]
+   },
+   "n_band": 493,
+   "cands": [],
+   "reason": "no candidate passed (0 local crests)",
+   "drag_mm": 15.0,
+   "left_tip_x": 0.2475,
+   "ik_L": [
+    0.003143424652180555,
+    0.00023640549885031508
+   ],
+   "exposure": 4.7
+  },
+  {
+   "window": {
+    "x": [
+     0.188,
+     0.2305
+    ],
+    "y": [
+     0.05,
+     0.13
+    ]
+   },
+   "n_band": 493,
+   "cands": [],
+   "reason": "no candidate passed (0 local crests)",
+   "drag_mm": 20.0,
+   "left_tip_x": 0.2425,
+   "ik_L": [
+    0.002810520700674344,
+    0.00018773551981620342
+   ],
+   "exposure": 4.7
+  },
+  {
+   "window": {
+    "x": [
+     0.188,
+     0.2205
+    ],
+    "y": [
+     0.05,
+     0.13
+    ]
+   },
+   "n_band": 492,
+   "cands": [],
+   "reason": "no candidate passed (0 local crests)",
+   "drag_mm": 30.0,
+   "left_tip_x": 0.2325,
+   "ik_L": [
+    0.0014918075284456752,
+    0.00012690771593981367
+   ],
+   "exposure": 4.5
+  },
+  {
+   "window": {
+    "x": [
+     0.188,
+     0.2105
+    ],
+    "y": [
+     0.05,
+     0.13
+    ]
+   },
+   "n_band": 492,
+   "cands": [],
+   "reason": "no candidate passed (0 local crests)",
+   "drag_mm": 40.0,
+   "left_tip_x": 0.2225,
+   "ik_L": [
+    0.0016506824177224871,
+    0.00014553420083089307
+   ],
+   "exposure": 4.5
+  }
+ ],
+ "events": {
+  "L_pressed": {
+   "t": 15.44,
+   "exposure": 3.9,
+   "between": 0,
+   "pad_gap_mm": 16.8,
+   "f_R": [
+    -0.0,
+    0.0
+   ],
+   "handR": [
+    0.3,
+    0.1,
+    1.3179
+   ],
+   "handL": [
+    0.2625,
+    -0.05,
+    1.1227
+   ],
+   "mug_move_mm": 3.3,
+   "ik_L": [
+    0.0028036566819045565,
+    0.0003473713608513509
+   ]
+  }
+ },
+ "stopped": {
+  "at": "search",
+  "reason": "no feasible ridge after drags 10,15,20,30,40 mm (see steps)",
+  "t": 21.45
+ }
+}
