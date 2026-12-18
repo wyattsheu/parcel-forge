@@ -1,0 +1,49 @@
+{
+ "cfg": {
+  "plate": "surface",
+  "thick_mm": 4.0,
+  "layers": 6,
+  "grid_mm": 13.9,
+  "young": 2000.0,
+  "bend": 3000.0,
+  "density": 25.0,
+  "fric": 0.8,
+  "artic": 0,
+  "maxforce": 20.0,
+  "ro": 0.002,
+  "co": 0.006,
+  "maxdepen": 20.0,
+  "maxvel": -1.0,
+  "iters": 64,
+  "hz": 240,
+  "close_s": 0.5,
+  "stiff": 3000.0,
+  "damp": 60.0,
+  "target_gap": -1.0,
+  "kin": 0.5,
+  "cim": 1,
+  "cpuf": 1,
+  "gmul": 10.0,
+  "out": "runs_surf/kin_g0.5_x10.json"
+ },
+ "P1_xspan_top_mm": [
+  0.3,
+  0.5
+ ],
+ "P1_zmin_mm": 102.0,
+ "pad_x_open_mm": [
+  -22.5,
+  22.5
+ ],
+ "pad_x_closed_mm": [
+  -2.75,
+  2.75
+ ],
+ "pad_gap_closed_mm": 0.5,
+ "plate_thick_mm": 4.0,
+ "plate_mean_rise_mm": 76.4,
+ "plate_top_rise_mm": 78.1,
+ "pad_gap_end_mm": 0.5,
+ "nan": false,
+ "vmax_close": null
+}
