@@ -120,8 +120,11 @@ else:
     _Pall = np.array(UsdGeom.TetMesh(_old).GetPointsAttr().Get(), float); PTS0 = _Pall[:G*G].copy()   # 36x36 cloth layer (build_log: 布面 1296)
     st.RemovePrim(SH)
 REST0 = PTS0.copy()                                      # authored wrap = membrane rest shape (unless --rest_flat); kept separate from the start positions
-if a.init_npz:
-    _ip = np.load(a.init_npz)["P_end"]; assert len(_ip) == len(PTS0), "init_npz grid mismatch (give a %dx%d P_end)" % (G, G)
+_IP_LATE = None
+if a.init_npz and len(np.load(a.init_npz)["P_end"]) != len(PTS0):
+    _IP_LATE = np.load(a.init_npz)["P_end"].astype(float)      # a P_end from a refined run: applied after refinement
+elif a.init_npz:
+    _ip = np.load(a.init_npz)["P_end"]
     P("initial sheet points from %s (max shift %.1f mm vs the authored wrap); rest shape stays the authored wrap" % (a.init_npz, float(np.linalg.norm(_ip - PTS0, axis=1).max()*1000))); PTS0 = _ip.astype(float).copy()
 G_ORIG = G; SP_ORIG = None
 if a.refine > 1:
@@ -134,6 +137,8 @@ if a.refine > 1:
         return _Pn.reshape(-1, 3)
     SP_ORIG = float(np.median(np.linalg.norm(np.diff(REST0.reshape(G, G, 3), axis=1), axis=2)))
     PTS0 = _refine(PTS0); REST0 = _refine(REST0); k_ = a.refine; G = (G - 1)*k_ + 1
+    if _IP_LATE is not None:
+        assert len(_IP_LATE) == G*G, "init_npz grid mismatch"; PTS0 = _IP_LATE.copy(); P("initial sheet points from %s (refined grid, %d pts)" % (a.init_npz, len(PTS0)))
     print("[T] refined the original cloth grid x%d: %d x %d vertices (same surface)" % (k_, G, G), flush=True)
 TRI = []
 for j in range(G - 1):
