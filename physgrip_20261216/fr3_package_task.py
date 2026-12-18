@@ -514,8 +514,8 @@ if a.pouch and not a.drape:
     WTR = []; _Pp = sheet_pts(); _tt = 0.0; _n_ = max(1, int((a.settle - 0.5)/0.25)); _Tq = mug_T(); _k = 0
     while True:
         step(int(0.25/DT)); _tt += 0.25; _k += 1; _Pn = sheet_pts(); _g = _Pn.reshape(GY, GX, 3); _Tq2 = mug_T()
-        _mid = slice(GX//2 - 3, GX//2 + 4); _vw = float(np.linalg.norm(_Pn - _Pp, axis=1).max()/0.25*1000); _vm = float(np.linalg.norm(_Tq2[:3, 3] - _Tq[:3, 3])/0.25*1000)
-        WTR.append((round(_tt, 2), round(_vw, 2), round(float(_g[0][_mid, 2].mean()), 4), round(float(_g[-1][_mid, 2].mean()), 4), round(_vm, 2))); _Pp = _Pn; _Tq = _Tq2
+        _mid = slice(GX//2 - 3, GX//2 + 4); _sp = np.linalg.norm(_Pn - _Pp, axis=1)/0.25*1000; _vw = float(np.percentile(_sp, 95)); _vwmax = float(_sp.max()); _vm = float(np.linalg.norm(_Tq2[:3, 3] - _Tq[:3, 3])/0.25*1000)
+        WTR.append((round(_tt, 2), round(_vw, 2), round(float(_g[0][_mid, 2].mean()), 4), round(float(_g[-1][_mid, 2].mean()), 4), round(_vm, 2), round(_vwmax, 2))); _Pp = _Pn; _Tq = _Tq2
         if not a.settle_rest and _k >= _n_: break
         if a.settle_rest and _tt >= a.settle - 0.5 and _vw < 2.0 and _vm < 2.0: break
         if _tt >= 9.5: break
@@ -706,8 +706,9 @@ if a.pkg_move > 0 and not REC["result"].get("aborted"):
     mv_drift = float(np.linalg.norm((np.linalg.inv(_Th_m1) @ _Tm_m1)[:3, 3] - (np.linalg.inv(_Th_m0) @ _Tm_m0)[:3, 3]))*1000
     mv_mug = float(np.linalg.norm(_Tm_m1[:3, 3] - _Tm_m0[:3, 3]))*1000; mv_low = float((_Tm_m1 @ np.c_[MUG_LOCAL[::50], np.ones(len(MUG_LOCAL[::50]))].T).T[:, 2].min()) - SUPPORT
     event("moved", err_mm_deg=err_mv, mug_travel_mm=round(mv_mug, 1), mug_rel_hand_drift_move_mm=round(mv_drift, 2), mug_bottom_above_support_mm=round(mv_low*1000, 1), wrap_min_above_support_mm=round((float(P_mv[:, 2].min()) - SUPPORT)*1000, 1))
-    T_dn = T_mv.copy(); T_dn[2, 3] = T_g[2, 3] + 0.004
-    go(T_dn, speed=0.04, settle=0.8, phase="release"); fingers(40.0, 1.0); step(int(0.5/DT), T_dn)
+    _lo_now = float((mug_T() @ np.c_[MUG_LOCAL[::50], np.ones(len(MUG_LOCAL[::50]))].T).T[:, 2].min()) - SUPPORT
+    T_dn = T_mv.copy(); T_dn[2, 3] -= max(0.0, _lo_now - 0.003)                 # lower until the mug base is ~3 mm above the support (from the measured mug height, not the grasp height)
+    go(T_dn, speed=0.03, settle=1.0, phase="release"); fingers(40.0, 1.0); step(int(0.5/DT), T_dn)
     T_up2 = T_dn.copy(); T_up2[2, 3] += 0.08; go(T_up2, speed=0.03, settle=0.3, phase="release")        # lift the open fingers straight up first (do not drag the wrap)
     T_out = T_up2.copy(); T_out[:3, 3] -= T_dn[:3, 2]*0.15; go(T_out, speed=0.08, settle=0.5, phase="release"); step(int(1.5/DT), T_out)
     _Tm_r = mug_T(); P_r = sheet_pts(); _Th_r = hand_T()
