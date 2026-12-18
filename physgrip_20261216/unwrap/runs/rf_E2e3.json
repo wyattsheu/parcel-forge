@@ -1,0 +1,285 @@
+{
+ "start_open_mm": 20.021603141272305,
+ "series": [
+  {
+   "t": 0.1,
+   "open_mm": 16.0,
+   "back_ratio": 0.201,
+   "exposure": 7.6,
+   "nan": false
+  },
+  {
+   "t": 0.2,
+   "open_mm": 27.7,
+   "back_ratio": -0.382,
+   "exposure": 25.1,
+   "nan": false
+  },
+  {
+   "t": 0.3,
+   "open_mm": 34.7,
+   "back_ratio": -0.734,
+   "exposure": 23.5,
+   "nan": false
+  },
+  {
+   "t": 0.4,
+   "open_mm": 34.5,
+   "back_ratio": -0.724,
+   "exposure": 22.4,
+   "nan": false
+  },
+  {
+   "t": 0.5,
+   "open_mm": 34.3,
+   "back_ratio": -0.715,
+   "exposure": 22.2,
+   "nan": false
+  },
+  {
+   "t": 0.6,
+   "open_mm": 34.1,
+   "back_ratio": -0.703,
+   "exposure": 22.3,
+   "nan": false
+  },
+  {
+   "t": 0.7,
+   "open_mm": 33.7,
+   "back_ratio": -0.683,
+   "exposure": 22.6,
+   "nan": false
+  },
+  {
+   "t": 0.8,
+   "open_mm": 33.5,
+   "back_ratio": -0.672,
+   "exposure": 22.2,
+   "nan": false
+  },
+  {
+   "t": 0.9,
+   "open_mm": 33.3,
+   "back_ratio": -0.663,
+   "exposure": 21.7,
+   "nan": false
+  },
+  {
+   "t": 1.0,
+   "open_mm": 33.1,
+   "back_ratio": -0.651,
+   "exposure": 22.0,
+   "nan": false
+  },
+  {
+   "t": 1.1,
+   "open_mm": 32.7,
+   "back_ratio": -0.633,
+   "exposure": 21.9,
+   "nan": false
+  },
+  {
+   "t": 1.2,
+   "open_mm": 32.3,
+   "back_ratio": -0.615,
+   "exposure": 21.5,
+   "nan": false
+  },
+  {
+   "t": 1.3,
+   "open_mm": 32.0,
+   "back_ratio": -0.6,
+   "exposure": 21.5,
+   "nan": false
+  },
+  {
+   "t": 1.4,
+   "open_mm": 31.9,
+   "back_ratio": -0.592,
+   "exposure": 21.5,
+   "nan": false
+  },
+  {
+   "t": 1.5,
+   "open_mm": 31.7,
+   "back_ratio": -0.585,
+   "exposure": 21.5,
+   "nan": false
+  },
+  {
+   "t": 1.6,
+   "open_mm": 31.6,
+   "back_ratio": -0.577,
+   "exposure": 21.7,
+   "nan": false
+  },
+  {
+   "t": 1.7,
+   "open_mm": 31.4,
+   "back_ratio": -0.569,
+   "exposure": 21.7,
+   "nan": false
+  },
+  {
+   "t": 1.8,
+   "open_mm": 31.3,
+   "back_ratio": -0.561,
+   "exposure": 21.5,
+   "nan": false
+  },
+  {
+   "t": 1.9,
+   "open_mm": 31.1,
+   "back_ratio": -0.552,
+   "exposure": 21.5,
+   "nan": false
+  },
+  {
+   "t": 2.0,
+   "open_mm": 30.9,
+   "back_ratio": -0.542,
+   "exposure": 21.1,
+   "nan": false
+  },
+  {
+   "t": 2.1,
+   "open_mm": 30.6,
+   "back_ratio": -0.53,
+   "exposure": 21.1,
+   "nan": false
+  },
+  {
+   "t": 2.2,
+   "open_mm": 30.4,
+   "back_ratio": -0.52,
+   "exposure": 21.3,
+   "nan": false
+  },
+  {
+   "t": 2.3,
+   "open_mm": 30.4,
+   "back_ratio": -0.517,
+   "exposure": 21.1,
+   "nan": false
+  },
+  {
+   "t": 2.4,
+   "open_mm": 30.3,
+   "back_ratio": -0.512,
+   "exposure": 21.3,
+   "nan": false
+  },
+  {
+   "t": 2.5,
+   "open_mm": 30.1,
+   "back_ratio": -0.504,
+   "exposure": 21.3,
+   "nan": false
+  },
+  {
+   "t": 2.6,
+   "open_mm": 30.0,
+   "back_ratio": -0.497,
+   "exposure": 21.3,
+   "nan": false
+  },
+  {
+   "t": 2.7,
+   "open_mm": 29.9,
+   "back_ratio": -0.494,
+   "exposure": 21.1,
+   "nan": false
+  },
+  {
+   "t": 2.8,
+   "open_mm": 29.8,
+   "back_ratio": -0.49,
+   "exposure": 21.1,
+   "nan": false
+  },
+  {
+   "t": 2.9,
+   "open_mm": 29.7,
+   "back_ratio": -0.483,
+   "exposure": 21.1,
+   "nan": false
+  },
+  {
+   "t": 3.0,
+   "open_mm": 29.5,
+   "back_ratio": -0.473,
+   "exposure": 20.9,
+   "nan": false
+  },
+  {
+   "t": 3.1,
+   "open_mm": 29.3,
+   "back_ratio": -0.466,
+   "exposure": 20.9,
+   "nan": false
+  },
+  {
+   "t": 3.2,
+   "open_mm": 29.2,
+   "back_ratio": -0.458,
+   "exposure": 20.7,
+   "nan": false
+  },
+  {
+   "t": 3.3,
+   "open_mm": 29.1,
+   "back_ratio": -0.451,
+   "exposure": 20.7,
+   "nan": false
+  },
+  {
+   "t": 3.4,
+   "open_mm": 29.0,
+   "back_ratio": -0.447,
+   "exposure": 20.7,
+   "nan": false
+  },
+  {
+   "t": 3.5,
+   "open_mm": 28.9,
+   "back_ratio": -0.441,
+   "exposure": 20.7,
+   "nan": false
+  },
+  {
+   "t": 3.6,
+   "open_mm": 28.8,
+   "back_ratio": -0.436,
+   "exposure": 20.7,
+   "nan": false
+  },
+  {
+   "t": 3.7,
+   "open_mm": 28.6,
+   "back_ratio": -0.431,
+   "exposure": 20.7,
+   "nan": false
+  },
+  {
+   "t": 3.8,
+   "open_mm": 28.5,
+   "back_ratio": -0.425,
+   "exposure": 20.7,
+   "nan": false
+  },
+  {
+   "t": 3.9,
+   "open_mm": 28.5,
+   "back_ratio": -0.423,
+   "exposure": 20.7,
+   "nan": false
+  },
+  {
+   "t": 4.0,
+   "open_mm": 28.5,
+   "back_ratio": -0.422,
+   "exposure": 20.5,
+   "nan": false
+  }
+ ]
+}
