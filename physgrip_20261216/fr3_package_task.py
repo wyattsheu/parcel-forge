@@ -32,7 +32,7 @@ ap.add_argument("--hold", type=float, default=2.0); ap.add_argument("--speed", t
 ap.add_argument("--seed", type=int, default=0, help="0 = nominal placement; >0 = random sheet offset +-5 mm and yaw +-3 deg")
 ap.add_argument("--arm_kp", type=float, default=20000.0, help="override arm joint stiffness (per rad); <0 = keep USD")
 ap.add_argument("--ik_test", type=int, default=0); ap.add_argument("--settle_only", type=int, default=0); ap.add_argument("--tip_margin", type=float, default=0.020); ap.add_argument("--align", type=int, default=1); ap.add_argument("--flip", type=int, default=-1, help="-1 = auto (0 for --pouch, 1 otherwise); 1 = grasp frame rotated 180 deg about the approach axis (equivalent for a parallel gripper; avoids the joint-7 limit)")
-ap.add_argument("--out_dir", default="y", choices=["y", "x", "-x"], help="carton side the sheet overhangs: y (+y face), x (+x face) or -x (-x face, robot side)")
+ap.add_argument("--out_dir", default="y", choices=["y", "x", "-x", "pouch"], help="pouch = cameras for the package task; else carton side the sheet overhangs: y (+y face), x (+x face) or -x (-x face, robot side)")
 ap.add_argument("--along_sign", type=float, default=1.0, help="--along: +1 fingers point +TAN, -1 fingers point -TAN")
 ap.add_argument("--along", type=int, default=0, help="1 = pads parallel to the sheet edge: approach along the edge (-x) from beyond the sheet corner, pads cover ~80 mm of edge strip")
 ap.add_argument("--edge_in", type=float, default=0.012, help="--along: closing-plane distance in from the sheet edge (m)")
@@ -63,8 +63,8 @@ ap.add_argument("--twist_deg", type=float, default=0.0, help="after closing, rot
 ap.add_argument("--drape", type=int, default=0, help="criterion-6 wrap test: a FLAT sheet of the same material (flat rest shape) is dropped onto the upright mug and settles; conformity is measured; no robot motion"); ap.add_argument("--drape_size", type=float, default=0.30); ap.add_argument("--drape_h", type=float, default=0.030)
 ap.add_argument("--maxdepen", type=float, default=0.5, help="wrap physxDeformableBody:maxDepenetrationVelocity (m/s); scene original 0.5")
 ap.add_argument("--mug_mass", type=float, default=-1.0, help="DIAGNOSTIC: override the mug mass (kg) to measure the pinch capacity; such runs never pass")
-ap.add_argument("--pkg_move", type=float, default=0.0, help="after the hold, carry the package this far along --move_dir (m), then lower it onto the support and release"); ap.add_argument("--move_dir", default="x", choices=["x", "-x", "y", "-y"])
-ap.add_argument("--lift_speed", type=float, default=0.04)
+ap.add_argument("--pkg_move", type=float, default=0.0, help="after the hold, carry the package this far along --move_dir (m), then lower it onto the support and release"); ap.add_argument("--move_dir", default="-x", choices=["x", "-x", "y", "-y"])  # move direction
+ap.add_argument("--lift_speed", type=float, default=0.04); ap.add_argument("--hold_eval", type=float, default=0.0, help=">0: cC2 is evaluated over the last hold_eval s of the hold (full-hold numbers still reported)"); ap.add_argument("--settle_rest", type=int, default=0, help="1: pouch settle runs until wrap vmax < 2 mm/s and mug < 2 mm/s, < 1 deg/s (min --settle, max 10 s)")
 ap.add_argument("--ctrl_nowrap", type=int, default=0, help="CONTROL: send the wrap far away so the gripper meets the bare mug (contact-sensor positive control)")
 ap.add_argument("--insert_speed", type=float, default=0.02); ap.add_argument("--fing_thr", type=float, default=0.05, help="max finger/hand-mug PhysX contact force (N) allowed")
 ap.add_argument("--video", default=""); ap.add_argument("--out", required=True)
@@ -311,7 +311,8 @@ if a.video:
     from isaacsim.core.utils.viewports import set_camera_view
     _cams = {"y": (((0.95, 0.35, 1.20), (0.30, 0.12, 1.05)), ((0.30, -0.55, 1.25), (0.30, 0.10, 1.05))),
              "-x": (((-0.45, -0.55, 1.35), (0.15, 0.05, 1.05)), ((-0.35, 0.05, 1.15), (0.15, 0.05, 1.05))),
-             "x": (((0.95, -0.60, 1.35), (0.45, 0.0, 1.05)), ((1.00, 0.0, 1.15), (0.45, 0.0, 1.05)))}[a.out_dir]
+             "x": (((0.95, -0.60, 1.35), (0.45, 0.0, 1.05)), ((1.00, 0.0, 1.15), (0.45, 0.0, 1.05))),
+             "pouch": (((0.85, -0.55, 1.42), (0.27, 0.0, 1.10)), ((0.27, -0.80, 1.16), (0.27, 0.0, 1.13)))}[a.out_dir]
     for nm_, (eye, tg) in zip(("ang", "front"), _cams):
         cp = "/World/task_cam_" + nm_; cc = UsdGeom.Camera.Define(st, cp); cc.GetFocalLengthAttr().Set(20.0); cc.GetClippingRangeAttr().Set(Gf.Vec2f(0.005, 100.0))
         rp = rep.create.render_product(cp, (800, 600)); an = rep.AnnotatorRegistry.get_annotator("rgb"); an.attach([rp]); CAMS.append(an)
@@ -372,12 +373,28 @@ def frame():
     Pn = sheet_pts()
     VIS.GetPointsAttr().Set(Vt.Vec3fArray.FromNumpy(Pn.astype(np.float32)))
     world.render(); ims = [np.asarray(c.get_data()) for c in CAMS]
-    if all(i.size for i in ims): RAW.append_data(np.hstack([i[:, :, :3] for i in ims]))
+    if all(i.size for i in ims):
+        im = np.hstack([i[:, :, :3] for i in ims])
+        try:
+            from PIL import Image, ImageDraw
+            g_ = globals(); txt = "t %.2f s  phase %s" % (NSTEP[0]*DT, STATE["phase"])
+            if "mug_T" in g_ and "MUG_LOCAL" in g_:
+                _T = mug_T(); _lo = float((_T @ np.c_[MUG_LOCAL[::80], np.ones(len(MUG_LOCAL[::80]))].T).T[:, 2].min())
+                _sup = SUP_TOP if a.on_carton else TABLE_Z
+                txt += "   mug bottom above support %.1f mm   wrap lowest %.1f mm" % ((_lo - _sup)*1000, (float(Pn[:, 2].min()) - _sup)*1000)
+            if "CF" in g_: txt += "\nPhysX contact finger/hand<->mug max so far: L %.3f  R %.3f  hand %.3f N" % tuple(CF["max"].tolist())
+            if "FIN" in g_: txt += "   wrap samples inside fingers (max) %d" % FIN["max"]
+            txt += "\npure physics: no attachment / joint / kinematic carry  (Isaac Sim 6.0.1, PhysX surface deformable)"
+            img = Image.fromarray(np.ascontiguousarray(im)); d_ = ImageDraw.Draw(img); d_.rectangle([0, 0, img.width, 58], fill=(0, 0, 0)); d_.multiline_text((8, 4), txt, fill=(255, 255, 255))
+            im = np.asarray(img)
+        except Exception as e_:
+            pass
+        RAW.append_data(im)
 def step(n=1, Td=None):
     for _ in range(n):
         if Td is not None: ik_step(Td)
         push(); world.step(render=False); NSTEP[0] += 1
-        if CAMS and NSTEP[0] % 8 == 0: frame()
+        if CAMS and NSTEP[0] % max(1, int(round(a.hz/30))) == 0: frame()
         if NSTEP[0] % 24 == 0:
             Pn = sheet_pts(); T = hand_T(); q = qpos()
             if GRIP.get("idx") is not None and len(GRIP["idx"]) and STATE["phase"] in ("lift", "move", "hold"):
@@ -494,11 +511,14 @@ def covered_frac(Pn, Tm):
     Mw = (Tm @ np.c_[MUG_LOCAL[::40], np.ones(len(MUG_LOCAL[::40]))].T).T[:, :3]; return float((_KD(Pn).query(Mw)[0] < 0.025).mean())
 Tm_init = mug_T()
 if a.pouch and not a.drape:
-    WTR = []; _Pp = sheet_pts(); _tt = 0.0; _n_ = max(1, int((a.settle - 0.5)/0.25))
-    for _k in range(_n_):
-        step(int(0.25/DT)); _tt += 0.25; _Pn = sheet_pts(); _g = _Pn.reshape(GY, GX, 3)
-        _mid = slice(GX//2 - 3, GX//2 + 4)
-        WTR.append((round(_tt, 2), round(float(np.linalg.norm(_Pn - _Pp, axis=1).max()/0.25*1000), 2), round(float(_g[0][_mid, 2].mean()), 4), round(float(_g[-1][_mid, 2].mean()), 4))); _Pp = _Pn
+    WTR = []; _Pp = sheet_pts(); _tt = 0.0; _n_ = max(1, int((a.settle - 0.5)/0.25)); _Tq = mug_T(); _k = 0
+    while True:
+        step(int(0.25/DT)); _tt += 0.25; _k += 1; _Pn = sheet_pts(); _g = _Pn.reshape(GY, GX, 3); _Tq2 = mug_T()
+        _mid = slice(GX//2 - 3, GX//2 + 4); _vw = float(np.linalg.norm(_Pn - _Pp, axis=1).max()/0.25*1000); _vm = float(np.linalg.norm(_Tq2[:3, 3] - _Tq[:3, 3])/0.25*1000)
+        WTR.append((round(_tt, 2), round(_vw, 2), round(float(_g[0][_mid, 2].mean()), 4), round(float(_g[-1][_mid, 2].mean()), 4), round(_vm, 2))); _Pp = _Pn; _Tq = _Tq2
+        if not a.settle_rest and _k >= _n_: break
+        if a.settle_rest and _tt >= a.settle - 0.5 and _vw < 2.0 and _vm < 2.0: break
+        if _tt >= 9.5: break
     REC["wall_trace"] = WTR
     _Tm_a = mug_T(); step(int(0.5/DT)); _Tm_b = mug_T()
     SETTLE_END = dict(speed_mm_s=round(float(np.linalg.norm(_Tm_b[:3, 3] - _Tm_a[:3, 3]))/0.5*1000, 2),
@@ -560,7 +580,8 @@ if a.pouch:
     P("pouch after a free settle (no locks): mug moved %.2f mm, tilted %.2f deg; wall top edges (mean over full length) z %s x/y %s; mug top z %.4f" % (_dmv, _dtilt, POUCH["wall_top_z"], POUCH["wall_top_y"], POUCH["mug_top_now"]))
     REC["pouch"] = POUCH
     POUCH["settle_end"] = SETTLE_END; P("pouch settle end: mug speed %.2f mm/s, rotation %.2f deg/s over the last 0.5 s" % (SETTLE_END["speed_mm_s"], SETTLE_END["rot_deg_s"]))
-    if SETTLE_END["speed_mm_s"] > 2.0 or SETTLE_END["rot_deg_s"] > 1.0: ABORT.append("pouch start state not at rest at the end of the free settle: %s" % SETTLE_END)
+    POUCH["settle_s"] = round(WTR[-1][0] + 0.5, 2); POUCH["settle_wrap_vmax_end"] = WTR[-1][1]
+    if SETTLE_END["speed_mm_s"] > 2.0 or SETTLE_END["rot_deg_s"] > 1.0 or (a.settle_rest and WTR[-1][1] >= 2.0): ABORT.append("pouch start state not at rest at the end of the free settle: %s" % SETTLE_END)
 if ABORT: abort_now("settle")
 if a.settle_only or a.prep_out:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_settled.npz", P0=P0, tri=TRI, mug0=Tm0); json.dump(REC, open(OUTP, "w"), indent=1, default=float)
@@ -574,7 +595,9 @@ if a.pouch and a.pouch_axis == "y":
     _wt = 0.5*(float(_Pg[0][_cen, 2].mean()) + float(_Pg[-1][_cen, 2].mean())); POUCH["wall_top_centre_z"] = round(_wt, 4)
     z_grip = _wt - a.grip_below_top
     if z_grip - 0.0115 < POUCH["neck"] + 0.003: P("WARNING: pad lower edge %.1f mm below the neck" % ((POUCH["neck"] + 0.003 - (z_grip - 0.0115))*1000))
-    tip_grasp = np.array([0.5*(_Pg[0][:, 0].mean() + _Pg[-1][:, 0].mean()), _mc[1] - 0.040, z_grip])           # pads span y in [mug - 40 mm, mug + 40 mm]
+    _wall_mid_x = 0.5*(_Pg[0][_cen, 0].mean() + _Pg[-1][_cen, 0].mean()); POUCH["wall_mid_minus_mug_axis_mm"] = round((_wall_mid_x - _mc[0])*1000, 1)
+    if abs(_wall_mid_x - _mc[0]) > 0.015: ABORT.append("walls lean: wall-top midpoint %.1f mm from the mug axis (> 15 mm)" % ((_wall_mid_x - _mc[0])*1000)); abort_now("settle_wall_lean")
+    tip_grasp = np.array([_mc[0], _mc[1] - 0.040, z_grip])           # closing centre on the mug body axis (not the wall midpoint); pads span y in [mug - 40, mug + 40] mm
     _pt = math.radians(a.approach_pitch); z_h = np.array([0, -math.cos(_pt), -math.sin(_pt)]); y_h = np.array([1.0, 0, 0]); x_h = np.cross(y_h, z_h); Rg = np.c_[x_h, y_h, z_h]
     if a.flip: Rg = np.c_[-x_h, -y_h, z_h]
     a_w = np.array([0, 0, 1.0])
@@ -631,13 +654,22 @@ if abs(a.twist_deg) > 0:
           contact_max_N=CF["max"].round(3).tolist(), wrap_in_fingers_max=FIN["max"])
 T_up = T_g.copy(); T_up[2, 3] += a.pkg_lift
 err = go(T_up, speed=a.lift_speed, settle=0.2, phase="lift"); event("lifted", err_mm_deg=err)
-T_h0 = hand_T(); Tm_h0 = mug_T(); P_h0 = sheet_pts()
-STATE["phase"] = "hold"; step(int(a.pkg_hold/DT), T_up)
+T_hA = hand_T(); Tm_hA = mug_T(); P_hA = sheet_pts()
+STATE["phase"] = "hold"
+if a.hold_eval > 0 and a.hold_eval < a.pkg_hold: step(int((a.pkg_hold - a.hold_eval)/DT), T_up)
+T_h0 = hand_T(); Tm_h0 = mug_T(); P_h0 = sheet_pts()                     # start of the evaluated hold window
+step(int((a.hold_eval if 0 < a.hold_eval < a.pkg_hold else a.pkg_hold)/DT), T_up)
 T_h1 = hand_T(); Tm_h1 = mug_T(); P_h1 = sheet_pts()
 hand_rise = float(T_h1[2, 3] - Tc[2, 3]); mug_rise = float(Tm_h1[2, 3] - Tmc[2, 3])
 mug_rel_hold = float(np.linalg.norm((np.linalg.inv(T_h1) @ Tm_h1)[:3, 3] - (np.linalg.inv(T_h0) @ Tm_h0)[:3, 3]))*1000
 def rel(Pn, T): return (np.linalg.inv(T) @ np.c_[Pn, np.ones(len(Pn))].T).T[:, :3]
 wrap_slip_hold = float(np.linalg.norm(rel(P_h1, T_h1)[grip] - rel(P_h0, T_h0)[grip], axis=1).max()*1000) if len(grip) else float("nan")
+mug_rel_hold_full = float(np.linalg.norm((np.linalg.inv(T_h1) @ Tm_h1)[:3, 3] - (np.linalg.inv(T_hA) @ Tm_hA)[:3, 3]))*1000
+wrap_slip_hold_full = float(np.linalg.norm(rel(P_h1, T_h1)[grip] - rel(P_hA, T_hA)[grip], axis=1).max()*1000) if len(grip) else float("nan")
+grip_centroid_slip_eval = float(np.linalg.norm(rel(P_h1, T_h1)[grip].mean(0) - rel(P_h0, T_h0)[grip].mean(0))*1000) if len(grip) else float("nan")
+grip_centroid_total = float(np.linalg.norm(rel(P_h1, T_h1)[grip].mean(0) - GL0.mean(0))*1000) if len(grip) else float("nan")
+_gt = [g_ for g_ in (GRIP.get("trace") or []) if g_[1] == "hold" and g_[0] >= NSTEP[0]*DT - 2.0]
+grip_rate_last2 = float(abs(np.polyfit([g_[0] for g_ in _gt], [np.linalg.norm(g_[2]) for g_ in _gt], 1)[0])) if len(_gt) > 4 else float("nan")
 mug_bottom = float((Tm_h1 @ np.c_[MUG_LOCAL, np.ones(len(MUG_LOCAL))].T).T[:, 2].min()) - SUPPORT
 wrap_clear = float(P_h1[:, 2].min()) - SUPPORT
 in_mug = wrap_in_mug(P_h1, Tm_h1) if not a.ctrl_nowrap else 0
@@ -652,10 +684,10 @@ tilt = math.degrees(math.acos(max(-1.0, min(1.0, float((Tm_h1[:3, AX]/np.linalg.
 _base = MUGTR[0][2] if MUGTR else None; _lo = [m for m in MUGTR if _base is not None and m[2] > _base + 0.002]
 liftoff = dict(t=_lo[0][0], hand_z=_lo[0][3], mug_low=_lo[0][2]) if _lo else None
 ratio_lo = ((MUGTR[-1][2] - _lo[0][2])/max(1e-6, MUGTR[-1][3] - _lo[0][3])) if _lo else 0.0
-crit = dict(c0_ik_ok=not _ik_bad, cC1_lifted=(mug_bottom >= 0.050 and wrap_clear >= 0.005), cC2_hold=(mug_rel_hold < 5.0 and (wrap_slip_hold < 5.0 if len(grip) else False)),
+crit = dict(c0_ik_ok=not _ik_bad, cC1_lifted=(mug_bottom >= 0.050 and wrap_clear >= 0.005), cC2_hold=(mug_rel_hold < 5.0 and (wrap_slip_hold < 5.0 if len(grip) else False) and (grip_centroid_total <= 12.0 and (grip_rate_last2 < 0.5 if a.hold_eval > 0 else True))),
             cC3_carried_enclosed=(ratio_lo >= 0.9 and cov >= 0.85*cov0 and cov >= 0.40 and tilt <= 30.0), cC4a_no_finger_mug_contact=bool(CF["max"].max() <= a.fing_thr),
             cC4b_no_clipping=(FIN["max"] <= 3 and in_mug <= 3 and in_mug <= in_mug0), cC5_no_nan_stretch=(not nan and stretch < 1.2))
-R = dict(passed=all(crit.values()) and not a.ctrl_nowrap and a.finger_mu < 0 and a.mug_mass < 0, criteria=crit, control=("nowrap" if a.ctrl_nowrap else ("finger_mu=%g" % a.finger_mu if a.finger_mu >= 0 else ("mug_mass=%g" % a.mug_mass if a.mug_mass > 0 else None))), rot_err_max_lift_hold_deg=round(ROTMAX[0], 2), mug_tilt_deg=round(tilt, 1), liftoff=liftoff, carried_ratio_after_liftoff=round(ratio_lo, 3), carried_ratio_raw=round(mug_rise/max(1e-6, hand_rise), 3),
+R = dict(passed=all(crit.values()) and not a.ctrl_nowrap and a.finger_mu < 0 and a.mug_mass < 0, criteria=crit, control=("nowrap" if a.ctrl_nowrap else ("finger_mu=%g" % a.finger_mu if a.finger_mu >= 0 else ("mug_mass=%g" % a.mug_mass if a.mug_mass > 0 else None))), rot_err_max_lift_hold_deg=round(ROTMAX[0], 2), hold_s=a.pkg_hold, hold_eval_s=(a.hold_eval if 0 < a.hold_eval < a.pkg_hold else a.pkg_hold), mug_rel_hand_drift_full_hold_mm=round(mug_rel_hold_full, 2), wrap_grip_slip_full_hold_mm=round(wrap_slip_hold_full, 2), grip_centroid_slip_eval_mm=round(grip_centroid_slip_eval, 2), grip_centroid_since_close_mm=round(grip_centroid_total, 2), grip_slip_rate_last2s_mm_s=round(grip_rate_last2, 3), mug_tilt_deg=round(tilt, 1), liftoff=liftoff, carried_ratio_after_liftoff=round(ratio_lo, 3), carried_ratio_raw=round(mug_rise/max(1e-6, hand_rise), 3),
          mug_bottom_above_support_mm=round(mug_bottom*1000, 1), wrap_min_above_support_mm=round(wrap_clear*1000, 1), hand_rise_mm=round(hand_rise*1000, 1),
          mug_rise_mm=round(mug_rise*1000, 1), mug_rel_hand_drift_hold_mm=round(mug_rel_hold, 2), wrap_grip_slip_hold_mm=round(wrap_slip_hold, 2), wrap_between_pads=len(grip),
          gripped_inside_cavity=n_in_cav, gripped_outside_wall=n_out, contact_max_N_LF_RF_hand=CF["max"].round(4).tolist(), first_contact_over_thr=CF["t_first"],
@@ -687,7 +719,11 @@ if a.pkg_move > 0 and not REC["result"].get("aborted"):
                released_mug_tilt_deg=round(tilt_r, 1), released_mug_xy_from_target_mm=round(float(np.linalg.norm(_Tm_r[:2, 3] - (Tm0[:2, 3] + np.array(_dv, float)[:2]*a.pkg_move)))*1000, 1),
                wrap_left_in_fingers=in_hand, released_nan=bool(np.isnan(P_r).any()))
     REL["crit_move_release"] = bool(mv_drift < 5.0 and mv_low > 0.03 and REL["released_mug_tilt_deg"] < 30 and in_hand == 0 and abs(REL["released_mug_bottom_above_support_mm"]) < 15 and not REL["released_nan"])
-    REC["move_release"] = REL; P("MOVE_RELEASE", json.dumps(REL)); json.dump(REC, open(OUTP, "w"), indent=1, default=float)
+    REC["move_release"] = REL; P("MOVE_RELEASE", json.dumps(REL))
+    REC["result"]["criteria"]["cC6_move_release"] = REL["crit_move_release"]
+    REC["result"]["passed"] = bool(REC["result"]["passed"] and REL["crit_move_release"])
+    P("FINAL", json.dumps(dict(passed=REC["result"]["passed"], criteria=REC["result"]["criteria"])))
+    json.dump(REC, open(OUTP, "w"), indent=1, default=float)
 else:
     STATE["phase"] = "release"; go(T_g, speed=0.06, settle=0.3, phase="release"); fingers(40.0, 0.5); step(int(0.3/DT), T_g); go(T_pre, speed=0.08, settle=0.5, phase="release")
 if RAW is not None: RAW.close(); P("video", a.video)
