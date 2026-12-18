@@ -1,0 +1,1829 @@
+{
+ "events": {
+  "pre": {
+   "t": 3.32,
+   "exposure": 12.5,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    20.0,
+    20.0
+   ],
+   "pad_gap_mm": 28.8,
+   "f_finger_N": [
+    0.117,
+    -0.117
+   ],
+   "hand": [
+    0.2618,
+    0.0316,
+    1.1667
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 5.2,
+   "ik": [
+    0.0029384844784351885,
+    0.0008093499859487624
+   ]
+  },
+  "pressed": {
+   "t": 9.82,
+   "exposure": 6.5,
+   "between_pads": 13,
+   "pinched": 12,
+   "strip": 2,
+   "q_mm": [
+    19.44,
+    19.44
+   ],
+   "pad_gap_mm": 27.68,
+   "f_finger_N": [
+    1.655,
+    -0.123
+   ],
+   "hand": [
+    0.284,
+    0.067,
+    1.0542
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.9,
+   "ik": [
+    0.009631470906463577,
+    0.0019133903333843447
+   ]
+  },
+  "closed": {
+   "t": 11.82,
+   "exposure": 6.1,
+   "between_pads": 6,
+   "pinched": 4,
+   "strip": 0,
+   "q_mm": [
+    6.51,
+    6.51
+   ],
+   "pad_gap_mm": 1.81,
+   "f_finger_N": [
+    0.103,
+    -0.122
+   ],
+   "hand": [
+    0.284,
+    0.067,
+    1.0542
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.8
+  },
+  "p001": {
+   "t": 12.48,
+   "exposure": 5.7,
+   "between_pads": 6,
+   "pinched": 4,
+   "strip": 0,
+   "q_mm": [
+    6.51,
+    6.51
+   ],
+   "pad_gap_mm": 1.82,
+   "f_finger_N": [
+    0.101,
+    -0.124
+   ],
+   "hand": [
+    0.2869,
+    0.067,
+    1.0583
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.8,
+   "peeled_mm": 5
+  },
+  "p002": {
+   "t": 13.13,
+   "exposure": 6.7,
+   "between_pads": 6,
+   "pinched": 4,
+   "strip": 0,
+   "q_mm": [
+    6.51,
+    6.51
+   ],
+   "pad_gap_mm": 1.82,
+   "f_finger_N": [
+    0.102,
+    -0.124
+   ],
+   "hand": [
+    0.2897,
+    0.067,
+    1.0624
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.7,
+   "peeled_mm": 10
+  },
+  "p003": {
+   "t": 13.78,
+   "exposure": 8.5,
+   "between_pads": 5,
+   "pinched": 3,
+   "strip": 0,
+   "q_mm": [
+    6.51,
+    6.51
+   ],
+   "pad_gap_mm": 1.81,
+   "f_finger_N": [
+    0.104,
+    -0.123
+   ],
+   "hand": [
+    0.2926,
+    0.067,
+    1.0665
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.7,
+   "peeled_mm": 15
+  },
+  "p004": {
+   "t": 14.43,
+   "exposure": 10.7,
+   "between_pads": 4,
+   "pinched": 3,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.81,
+   "f_finger_N": [
+    0.108,
+    -0.118
+   ],
+   "hand": [
+    0.2955,
+    0.067,
+    1.0706
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.7,
+   "peeled_mm": 20
+  },
+  "p005": {
+   "t": 15.08,
+   "exposure": 12.1,
+   "between_pads": 4,
+   "pinched": 3,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.81,
+   "f_finger_N": [
+    0.109,
+    -0.119
+   ],
+   "hand": [
+    0.2983,
+    0.067,
+    1.0747
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.6,
+   "peeled_mm": 25
+  },
+  "p006": {
+   "t": 15.73,
+   "exposure": 13.2,
+   "between_pads": 3,
+   "pinched": 2,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.111,
+    -0.117
+   ],
+   "hand": [
+    0.3012,
+    0.067,
+    1.0788
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.6,
+   "peeled_mm": 30
+  },
+  "p007": {
+   "t": 16.38,
+   "exposure": 14.6,
+   "between_pads": 4,
+   "pinched": 2,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.112,
+    -0.117
+   ],
+   "hand": [
+    0.3041,
+    0.067,
+    1.0829
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.6,
+   "peeled_mm": 35
+  },
+  "p008": {
+   "t": 17.03,
+   "exposure": 17.0,
+   "between_pads": 5,
+   "pinched": 3,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.114,
+    -0.117
+   ],
+   "hand": [
+    0.3069,
+    0.067,
+    1.087
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.5,
+   "peeled_mm": 40
+  },
+  "p009": {
+   "t": 17.68,
+   "exposure": 17.3,
+   "between_pads": 5,
+   "pinched": 3,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.115,
+    -0.117
+   ],
+   "hand": [
+    0.3098,
+    0.067,
+    1.0911
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.5,
+   "peeled_mm": 45
+  },
+  "p010": {
+   "t": 18.33,
+   "exposure": 19.1,
+   "between_pads": 5,
+   "pinched": 2,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.117,
+    -0.117
+   ],
+   "hand": [
+    0.3127,
+    0.067,
+    1.0952
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.4,
+   "peeled_mm": 50
+  },
+  "p011": {
+   "t": 18.98,
+   "exposure": 19.5,
+   "between_pads": 6,
+   "pinched": 3,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.117,
+    -0.119
+   ],
+   "hand": [
+    0.3155,
+    0.067,
+    1.0992
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.4,
+   "peeled_mm": 55
+  },
+  "p012": {
+   "t": 19.63,
+   "exposure": 19.8,
+   "between_pads": 4,
+   "pinched": 2,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.117,
+    -0.119
+   ],
+   "hand": [
+    0.3184,
+    0.067,
+    1.1033
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.4,
+   "peeled_mm": 60
+  },
+  "p013": {
+   "t": 20.28,
+   "exposure": 20.6,
+   "between_pads": 5,
+   "pinched": 3,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.117,
+    -0.12
+   ],
+   "hand": [
+    0.3213,
+    0.067,
+    1.1074
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.4,
+   "peeled_mm": 65
+  },
+  "p014": {
+   "t": 20.93,
+   "exposure": 21.8,
+   "between_pads": 5,
+   "pinched": 3,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.117,
+    -0.12
+   ],
+   "hand": [
+    0.3241,
+    0.067,
+    1.1115
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.3,
+   "peeled_mm": 70
+  },
+  "p015": {
+   "t": 21.58,
+   "exposure": 21.5,
+   "between_pads": 6,
+   "pinched": 3,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.117,
+    -0.12
+   ],
+   "hand": [
+    0.327,
+    0.067,
+    1.1156
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.3,
+   "peeled_mm": 75
+  },
+  "p016": {
+   "t": 22.23,
+   "exposure": 21.2,
+   "between_pads": 6,
+   "pinched": 2,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.118,
+    -0.121
+   ],
+   "hand": [
+    0.3299,
+    0.067,
+    1.1197
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.3,
+   "peeled_mm": 80
+  },
+  "peel_summary": {
+   "peeled_mm": 80,
+   "regrasps": 0,
+   "log": []
+  },
+  "lifted": {
+   "t": 22.53,
+   "exposure": 21.0,
+   "between_pads": 4,
+   "pinched": 1,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.117,
+    -0.12
+   ],
+   "hand": [
+    0.3299,
+    0.067,
+    1.1197
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.3
+  },
+  "arc_plan": {
+   "hinge": [
+    0.4056,
+    0.1021,
+    0.9331
+   ],
+   "R0_mm": 60.8,
+   "L_sheet_mm": 53.6,
+   "R_mm": 49.3,
+   "phi0_deg": 39.9,
+   "phi1_deg": 105.0
+  },
+  "arc_01": {
+   "t": 23.9,
+   "exposure": 20.3,
+   "between_pads": 7,
+   "pinched": 4,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.119,
+    -0.122
+   ],
+   "hand": [
+    0.3418,
+    0.067,
+    1.1158
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.2,
+   "flap_deg": 45.3
+  },
+  "arc_02": {
+   "t": 24.46,
+   "exposure": 20.1,
+   "between_pads": 6,
+   "pinched": 4,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.119,
+    -0.123
+   ],
+   "hand": [
+    0.3453,
+    0.067,
+    1.1189
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.2,
+   "flap_deg": 50.8
+  },
+  "arc_03": {
+   "t": 25.03,
+   "exposure": 20.5,
+   "between_pads": 6,
+   "pinched": 4,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.119,
+    -0.123
+   ],
+   "hand": [
+    0.349,
+    0.067,
+    1.1216
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.1,
+   "flap_deg": 56.2
+  },
+  "arc_04": {
+   "t": 25.6,
+   "exposure": 20.1,
+   "between_pads": 6,
+   "pinched": 4,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.119,
+    -0.124
+   ],
+   "hand": [
+    0.353,
+    0.067,
+    1.124
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.1,
+   "flap_deg": 61.6
+  },
+  "arc_05": {
+   "t": 26.18,
+   "exposure": 19.3,
+   "between_pads": 8,
+   "pinched": 5,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.119,
+    -0.124
+   ],
+   "hand": [
+    0.3572,
+    0.067,
+    1.1261
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.1,
+   "flap_deg": 67.0
+  },
+  "arc_06": {
+   "t": 26.75,
+   "exposure": 19.1,
+   "between_pads": 8,
+   "pinched": 5,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.119,
+    -0.125
+   ],
+   "hand": [
+    0.3616,
+    0.067,
+    1.1277
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.0,
+   "flap_deg": 72.5
+  },
+  "arc_07": {
+   "t": 27.32,
+   "exposure": 19.2,
+   "between_pads": 6,
+   "pinched": 4,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.119,
+    -0.124
+   ],
+   "hand": [
+    0.3661,
+    0.067,
+    1.1289
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.0,
+   "flap_deg": 77.9
+  },
+  "arc_08": {
+   "t": 27.89,
+   "exposure": 18.8,
+   "between_pads": 6,
+   "pinched": 4,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.119,
+    -0.12
+   ],
+   "hand": [
+    0.3707,
+    0.067,
+    1.1296
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.0,
+   "flap_deg": 83.3
+  },
+  "arc_09": {
+   "t": 28.46,
+   "exposure": 18.3,
+   "between_pads": 6,
+   "pinched": 4,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.119,
+    -0.115
+   ],
+   "hand": [
+    0.3754,
+    0.067,
+    1.13
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.0,
+   "flap_deg": 88.7
+  },
+  "arc_10": {
+   "t": 29.03,
+   "exposure": 18.3,
+   "between_pads": 5,
+   "pinched": 2,
+   "strip": 0,
+   "q_mm": [
+    6.49,
+    6.49
+   ],
+   "pad_gap_mm": 1.79,
+   "f_finger_N": [
+    0.119,
+    -0.103
+   ],
+   "hand": [
+    0.38,
+    0.067,
+    1.1299
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.0,
+   "flap_deg": 94.2
+  },
+  "arc_11": {
+   "t": 29.6,
+   "exposure": 17.5,
+   "between_pads": 4,
+   "pinched": 1,
+   "strip": 0,
+   "q_mm": [
+    6.49,
+    6.49
+   ],
+   "pad_gap_mm": 1.78,
+   "f_finger_N": [
+    0.118,
+    -0.086
+   ],
+   "hand": [
+    0.3847,
+    0.067,
+    1.1293
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 3.9,
+   "flap_deg": 99.6
+  },
+  "arc_12": {
+   "t": 30.17,
+   "exposure": 16.9,
+   "between_pads": 4,
+   "pinched": 1,
+   "strip": 0,
+   "q_mm": [
+    6.48,
+    6.48
+   ],
+   "pad_gap_mm": 1.76,
+   "f_finger_N": [
+    0.118,
+    -0.059
+   ],
+   "hand": [
+    0.3892,
+    0.067,
+    1.1283
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 3.9,
+   "flap_deg": 105.0
+  },
+  "arc_summary": {
+   "steps": 12,
+   "done": 12,
+   "lost_at": null
+  },
+  "L_start": {
+   "t": 30.47,
+   "pinL": 0,
+   "pinR": 1,
+   "exposure": 16.3,
+   "mug_move_mm": 3.9
+  },
+  "L_pre": {
+   "t": 32.06,
+   "pinL": 0,
+   "pinR": 1,
+   "exposure": 16.1,
+   "mug_move_mm": 3.9
+  },
+  "L_pressed": {
+   "t": 36.36,
+   "pinL": 7,
+   "pinR": 0,
+   "exposure": 15.3,
+   "mug_move_mm": 4.0,
+   "ikL": [
+    0.1,
+    0.0
+   ]
+  },
+  "L_closed": {
+   "t": 37.76,
+   "pinL": 2,
+   "pinR": 0,
+   "exposure": 15.3,
+   "mug_move_mm": 4.0
+  },
+  "L_p01": {
+   "t": 38.36,
+   "pinL": 2,
+   "pinR": 0,
+   "exposure": 15.7,
+   "mug_move_mm": 4.0
+  },
+  "L_p02": {
+   "t": 38.97,
+   "pinL": 2,
+   "pinR": 0,
+   "exposure": 16.1,
+   "mug_move_mm": 3.9
+  },
+  "L_p03": {
+   "t": 39.57,
+   "pinL": 1,
+   "pinR": 0,
+   "exposure": 16.4,
+   "mug_move_mm": 3.9
+  },
+  "L_p04": {
+   "t": 40.17,
+   "pinL": 1,
+   "pinR": 0,
+   "exposure": 16.2,
+   "mug_move_mm": 3.9
+  },
+  "L_p05": {
+   "t": 40.78,
+   "pinL": 1,
+   "pinR": 0,
+   "exposure": 15.8,
+   "mug_move_mm": 4.0
+  },
+  "L_p06": {
+   "t": 41.38,
+   "pinL": 0,
+   "pinR": 0,
+   "exposure": 16.6,
+   "mug_move_mm": 4.0
+  },
+  "L_arc_01": {
+   "t": 42.06,
+   "pinL": 0,
+   "pinR": 0,
+   "exposure": 16.4,
+   "mug_move_mm": 4.0,
+   "flap_deg": 81.0
+  },
+  "release_now": {
+   "t": 42.06,
+   "exposure": 16.4,
+   "between_pads": 3,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    6.48,
+    6.48
+   ],
+   "pad_gap_mm": 1.76,
+   "f_finger_N": [
+    0.117,
+    -0.056
+   ],
+   "hand": [
+    0.3892,
+    0.067,
+    1.1283
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.0
+  },
+  "post": {
+   "t": 46.06,
+   "exposure": 16.4,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    40.0,
+    40.0
+   ],
+   "pad_gap_mm": 68.8,
+   "f_finger_N": [
+    0.117,
+    -0.117
+   ],
+   "hand": [
+    0.3744,
+    0.0434,
+    1.2033
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.2
+  }
+ },
+ "springback_series": [
+  {
+   "t": 0.05,
+   "pinched": 0,
+   "gap_mm": 1.76,
+   "open_mm": 34.4,
+   "back_ratio": 0.001,
+   "exposure": 16.4,
+   "t_from_loss": -0.05
+  },
+  {
+   "t": 0.1,
+   "pinched": 0,
+   "gap_mm": 7.94,
+   "open_mm": 34.1,
+   "back_ratio": 0.01,
+   "exposure": 16.4,
+   "t_from_loss": 0.0
+  },
+  {
+   "t": 0.15,
+   "pinched": 0,
+   "gap_mm": 14.6,
+   "open_mm": 33.2,
+   "back_ratio": 0.035,
+   "exposure": 16.3,
+   "t_from_loss": 0.05
+  },
+  {
+   "t": 0.2,
+   "pinched": 1,
+   "gap_mm": 21.29,
+   "open_mm": 32.4,
+   "back_ratio": 0.06,
+   "exposure": 16.4,
+   "t_from_loss": 0.1
+  },
+  {
+   "t": 0.25,
+   "pinched": 1,
+   "gap_mm": 27.99,
+   "open_mm": 32.1,
+   "back_ratio": 0.067,
+   "exposure": 16.4,
+   "t_from_loss": 0.15
+  },
+  {
+   "t": 0.3,
+   "pinched": 2,
+   "gap_mm": 34.71,
+   "open_mm": 31.0,
+   "back_ratio": 0.1,
+   "exposure": 16.4,
+   "t_from_loss": 0.2
+  },
+  {
+   "t": 0.35,
+   "pinched": 2,
+   "gap_mm": 41.43,
+   "open_mm": 30.5,
+   "back_ratio": 0.115,
+   "exposure": 16.5,
+   "t_from_loss": 0.25
+  },
+  {
+   "t": 0.4,
+   "pinched": 4,
+   "gap_mm": 48.14,
+   "open_mm": 29.9,
+   "back_ratio": 0.132,
+   "exposure": 16.5,
+   "t_from_loss": 0.3
+  },
+  {
+   "t": 0.45,
+   "pinched": 5,
+   "gap_mm": 54.84,
+   "open_mm": 29.0,
+   "back_ratio": 0.156,
+   "exposure": 16.5,
+   "t_from_loss": 0.35
+  },
+  {
+   "t": 0.5,
+   "pinched": 6,
+   "gap_mm": 61.54,
+   "open_mm": 26.9,
+   "back_ratio": 0.218,
+   "exposure": 16.1,
+   "t_from_loss": 0.4
+  },
+  {
+   "t": 0.55,
+   "pinched": 7,
+   "gap_mm": 68.25,
+   "open_mm": 25.9,
+   "back_ratio": 0.247,
+   "exposure": 16.3,
+   "t_from_loss": 0.45
+  },
+  {
+   "t": 0.6,
+   "pinched": 7,
+   "gap_mm": 68.75,
+   "open_mm": 25.9,
+   "back_ratio": 0.249,
+   "exposure": 16.1,
+   "t_from_loss": 0.5
+  },
+  {
+   "t": 0.65,
+   "pinched": 4,
+   "gap_mm": 68.78,
+   "open_mm": 25.6,
+   "back_ratio": 0.256,
+   "exposure": 16.1,
+   "t_from_loss": 0.55
+  },
+  {
+   "t": 0.7,
+   "pinched": 3,
+   "gap_mm": 68.78,
+   "open_mm": 25.4,
+   "back_ratio": 0.261,
+   "exposure": 16.3,
+   "t_from_loss": 0.6
+  },
+  {
+   "t": 0.75,
+   "pinched": 3,
+   "gap_mm": 68.78,
+   "open_mm": 25.3,
+   "back_ratio": 0.266,
+   "exposure": 16.3,
+   "t_from_loss": 0.65
+  },
+  {
+   "t": 0.8,
+   "pinched": 3,
+   "gap_mm": 68.79,
+   "open_mm": 25.0,
+   "back_ratio": 0.273,
+   "exposure": 16.3,
+   "t_from_loss": 0.7
+  },
+  {
+   "t": 0.85,
+   "pinched": 3,
+   "gap_mm": 68.78,
+   "open_mm": 24.7,
+   "back_ratio": 0.282,
+   "exposure": 16.3,
+   "t_from_loss": 0.75
+  },
+  {
+   "t": 0.9,
+   "pinched": 3,
+   "gap_mm": 68.79,
+   "open_mm": 24.7,
+   "back_ratio": 0.283,
+   "exposure": 16.3,
+   "t_from_loss": 0.8
+  },
+  {
+   "t": 0.95,
+   "pinched": 2,
+   "gap_mm": 68.79,
+   "open_mm": 24.3,
+   "back_ratio": 0.294,
+   "exposure": 16.3,
+   "t_from_loss": 0.85
+  },
+  {
+   "t": 1.0,
+   "pinched": 4,
+   "gap_mm": 68.8,
+   "open_mm": 24.5,
+   "back_ratio": 0.288,
+   "exposure": 16.3,
+   "t_from_loss": 0.9
+  },
+  {
+   "t": 1.05,
+   "pinched": 4,
+   "gap_mm": 68.8,
+   "open_mm": 23.0,
+   "back_ratio": 0.332,
+   "exposure": 16.1,
+   "t_from_loss": 0.95
+  },
+  {
+   "t": 1.1,
+   "pinched": 3,
+   "gap_mm": 68.8,
+   "open_mm": 24.1,
+   "back_ratio": 0.301,
+   "exposure": 16.9,
+   "t_from_loss": 1.0
+  },
+  {
+   "t": 1.15,
+   "pinched": 2,
+   "gap_mm": 68.8,
+   "open_mm": 24.0,
+   "back_ratio": 0.303,
+   "exposure": 16.3,
+   "t_from_loss": 1.05
+  },
+  {
+   "t": 1.2,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 23.3,
+   "back_ratio": 0.323,
+   "exposure": 16.4,
+   "t_from_loss": 1.1
+  },
+  {
+   "t": 1.25,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 23.3,
+   "back_ratio": 0.324,
+   "exposure": 16.5,
+   "t_from_loss": 1.15
+  },
+  {
+   "t": 1.3,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 22.0,
+   "back_ratio": 0.359,
+   "exposure": 16.4,
+   "t_from_loss": 1.2
+  },
+  {
+   "t": 1.35,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 20.7,
+   "back_ratio": 0.398,
+   "exposure": 16.4,
+   "t_from_loss": 1.25
+  },
+  {
+   "t": 1.4,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 20.6,
+   "back_ratio": 0.403,
+   "exposure": 16.2,
+   "t_from_loss": 1.3
+  },
+  {
+   "t": 1.45,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 20.5,
+   "back_ratio": 0.405,
+   "exposure": 16.0,
+   "t_from_loss": 1.35
+  },
+  {
+   "t": 1.5,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 20.4,
+   "back_ratio": 0.406,
+   "exposure": 16.2,
+   "t_from_loss": 1.4
+  },
+  {
+   "t": 1.55,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 20.4,
+   "back_ratio": 0.409,
+   "exposure": 16.2,
+   "t_from_loss": 1.45
+  },
+  {
+   "t": 1.6,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 20.3,
+   "back_ratio": 0.411,
+   "exposure": 16.2,
+   "t_from_loss": 1.5
+  },
+  {
+   "t": 1.65,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 20.3,
+   "back_ratio": 0.41,
+   "exposure": 16.2,
+   "t_from_loss": 1.55
+  },
+  {
+   "t": 1.7,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 20.2,
+   "back_ratio": 0.412,
+   "exposure": 16.2,
+   "t_from_loss": 1.6
+  },
+  {
+   "t": 1.75,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 20.2,
+   "back_ratio": 0.413,
+   "exposure": 16.0,
+   "t_from_loss": 1.65
+  },
+  {
+   "t": 1.8,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 20.1,
+   "back_ratio": 0.415,
+   "exposure": 16.2,
+   "t_from_loss": 1.7
+  },
+  {
+   "t": 1.85,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 20.0,
+   "back_ratio": 0.418,
+   "exposure": 16.2,
+   "t_from_loss": 1.75
+  },
+  {
+   "t": 1.9,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.9,
+   "back_ratio": 0.421,
+   "exposure": 16.2,
+   "t_from_loss": 1.8
+  },
+  {
+   "t": 1.95,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.9,
+   "back_ratio": 0.423,
+   "exposure": 16.2,
+   "t_from_loss": 1.85
+  },
+  {
+   "t": 2.0,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.8,
+   "back_ratio": 0.424,
+   "exposure": 16.2,
+   "t_from_loss": 1.9
+  },
+  {
+   "t": 2.05,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.8,
+   "back_ratio": 0.425,
+   "exposure": 16.2,
+   "t_from_loss": 1.95
+  },
+  {
+   "t": 2.1,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.8,
+   "back_ratio": 0.426,
+   "exposure": 16.2,
+   "t_from_loss": 2.0
+  },
+  {
+   "t": 2.15,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.8,
+   "back_ratio": 0.425,
+   "exposure": 16.2,
+   "t_from_loss": 2.05
+  },
+  {
+   "t": 2.2,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.8,
+   "back_ratio": 0.426,
+   "exposure": 15.8,
+   "t_from_loss": 2.1
+  },
+  {
+   "t": 2.25,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.7,
+   "back_ratio": 0.427,
+   "exposure": 16.2,
+   "t_from_loss": 2.15
+  },
+  {
+   "t": 2.3,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.7,
+   "back_ratio": 0.428,
+   "exposure": 16.2,
+   "t_from_loss": 2.2
+  },
+  {
+   "t": 2.35,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.7,
+   "back_ratio": 0.429,
+   "exposure": 16.2,
+   "t_from_loss": 2.25
+  },
+  {
+   "t": 2.4,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.6,
+   "back_ratio": 0.43,
+   "exposure": 16.0,
+   "t_from_loss": 2.3
+  },
+  {
+   "t": 2.45,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.6,
+   "back_ratio": 0.431,
+   "exposure": 16.0,
+   "t_from_loss": 2.35
+  },
+  {
+   "t": 2.5,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.5,
+   "back_ratio": 0.432,
+   "exposure": 16.0,
+   "t_from_loss": 2.4
+  },
+  {
+   "t": 2.55,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.5,
+   "back_ratio": 0.433,
+   "exposure": 16.0,
+   "t_from_loss": 2.45
+  },
+  {
+   "t": 2.6,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.5,
+   "back_ratio": 0.434,
+   "exposure": 16.0,
+   "t_from_loss": 2.5
+  },
+  {
+   "t": 2.65,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.4,
+   "back_ratio": 0.435,
+   "exposure": 16.0,
+   "t_from_loss": 2.55
+  },
+  {
+   "t": 2.7,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.4,
+   "back_ratio": 0.436,
+   "exposure": 16.2,
+   "t_from_loss": 2.6
+  },
+  {
+   "t": 2.75,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.4,
+   "back_ratio": 0.437,
+   "exposure": 16.2,
+   "t_from_loss": 2.65
+  },
+  {
+   "t": 2.8,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.3,
+   "back_ratio": 0.438,
+   "exposure": 16.0,
+   "t_from_loss": 2.7
+  },
+  {
+   "t": 2.85,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.3,
+   "back_ratio": 0.439,
+   "exposure": 16.0,
+   "t_from_loss": 2.75
+  },
+  {
+   "t": 2.9,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.3,
+   "back_ratio": 0.439,
+   "exposure": 16.2,
+   "t_from_loss": 2.8
+  },
+  {
+   "t": 2.95,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.3,
+   "back_ratio": 0.439,
+   "exposure": 16.0,
+   "t_from_loss": 2.85
+  },
+  {
+   "t": 3.0,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.3,
+   "back_ratio": 0.439,
+   "exposure": 16.2,
+   "t_from_loss": 2.9
+  },
+  {
+   "t": 3.05,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.3,
+   "back_ratio": 0.44,
+   "exposure": 16.2,
+   "t_from_loss": 2.95
+  },
+  {
+   "t": 3.1,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.2,
+   "back_ratio": 0.441,
+   "exposure": 16.4,
+   "t_from_loss": 3.0
+  },
+  {
+   "t": 3.15,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.2,
+   "back_ratio": 0.442,
+   "exposure": 16.2,
+   "t_from_loss": 3.05
+  },
+  {
+   "t": 3.2,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.2,
+   "back_ratio": 0.442,
+   "exposure": 16.4,
+   "t_from_loss": 3.1
+  },
+  {
+   "t": 3.25,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.2,
+   "back_ratio": 0.442,
+   "exposure": 16.2,
+   "t_from_loss": 3.15
+  },
+  {
+   "t": 3.3,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.2,
+   "back_ratio": 0.443,
+   "exposure": 16.4,
+   "t_from_loss": 3.2
+  },
+  {
+   "t": 3.35,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.1,
+   "back_ratio": 0.444,
+   "exposure": 16.4,
+   "t_from_loss": 3.25
+  },
+  {
+   "t": 3.4,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.1,
+   "back_ratio": 0.445,
+   "exposure": 16.6,
+   "t_from_loss": 3.3
+  },
+  {
+   "t": 3.45,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.1,
+   "back_ratio": 0.446,
+   "exposure": 16.4,
+   "t_from_loss": 3.35
+  },
+  {
+   "t": 3.5,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.0,
+   "back_ratio": 0.448,
+   "exposure": 16.6,
+   "t_from_loss": 3.4
+  },
+  {
+   "t": 3.55,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.0,
+   "back_ratio": 0.447,
+   "exposure": 16.4,
+   "t_from_loss": 3.45
+  },
+  {
+   "t": 3.6,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.0,
+   "back_ratio": 0.448,
+   "exposure": 16.4,
+   "t_from_loss": 3.5
+  },
+  {
+   "t": 3.65,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.0,
+   "back_ratio": 0.448,
+   "exposure": 16.4,
+   "t_from_loss": 3.55
+  },
+  {
+   "t": 3.7,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.0,
+   "back_ratio": 0.449,
+   "exposure": 16.2,
+   "t_from_loss": 3.6
+  },
+  {
+   "t": 3.75,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.0,
+   "back_ratio": 0.448,
+   "exposure": 16.4,
+   "t_from_loss": 3.65
+  },
+  {
+   "t": 3.8,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.0,
+   "back_ratio": 0.449,
+   "exposure": 16.4,
+   "t_from_loss": 3.7
+  },
+  {
+   "t": 3.85,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.0,
+   "back_ratio": 0.449,
+   "exposure": 16.2,
+   "t_from_loss": 3.75
+  },
+  {
+   "t": 3.9,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.0,
+   "back_ratio": 0.448,
+   "exposure": 16.4,
+   "t_from_loss": 3.8
+  },
+  {
+   "t": 3.95,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.0,
+   "back_ratio": 0.449,
+   "exposure": 16.6,
+   "t_from_loss": 3.85
+  },
+  {
+   "t": 4.0,
+   "pinched": 0,
+   "gap_mm": 68.8,
+   "open_mm": 19.0,
+   "back_ratio": 0.449,
+   "exposure": 16.4,
+   "t_from_loss": 3.9
+  }
+ ],
+ "D3": {
+  "valid": false,
+  "held_at_release": false,
+  "open_at_release_mm": 34.4,
+  "t_loss_after_open_s": 0.1,
+  "at": {
+   "0.1": {
+    "t": 0.2,
+    "pinched": 1,
+    "gap_mm": 21.29,
+    "open_mm": 32.4,
+    "back_ratio": 0.06,
+    "exposure": 16.4,
+    "t_from_loss": 0.1
+   },
+   "0.5": {
+    "t": 0.6,
+    "pinched": 7,
+    "gap_mm": 68.75,
+    "open_mm": 25.9,
+    "back_ratio": 0.249,
+    "exposure": 16.1,
+    "t_from_loss": 0.5
+   },
+   "1.0": {
+    "t": 1.1,
+    "pinched": 3,
+    "gap_mm": 68.8,
+    "open_mm": 24.1,
+    "back_ratio": 0.301,
+    "exposure": 16.9,
+    "t_from_loss": 1.0
+   },
+   "3.0": {
+    "t": 3.1,
+    "pinched": 0,
+    "gap_mm": 68.8,
+    "open_mm": 19.2,
+    "back_ratio": 0.441,
+    "exposure": 16.4,
+    "t_from_loss": 3.0
+   }
+  },
+  "peak_back_ratio": 0.449
+ }
+}
