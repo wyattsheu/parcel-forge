@@ -1,0 +1,175 @@
+{
+ "aborted": "closed",
+ "events": {
+  "pre": {
+   "t": 3.32,
+   "exposure": 14.2,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    20.0,
+    20.0
+   ],
+   "pad_gap_mm": 28.8,
+   "f_finger_N": [
+    0.117,
+    -0.117
+   ],
+   "hand": [
+    0.2618,
+    0.0316,
+    1.1667
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.6,
+   "ik": [
+    0.0029384844784351885,
+    0.0008093499859487624
+   ]
+  },
+  "pressed": {
+   "t": 9.82,
+   "exposure": 10.9,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    19.46,
+    19.46
+   ],
+   "pad_gap_mm": 27.71,
+   "f_finger_N": [
+    1.556,
+    -0.109
+   ],
+   "hand": [
+    0.284,
+    0.067,
+    1.0542
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.4,
+   "ik": [
+    0.010011327612579666,
+    0.0012692373696098621
+   ]
+  },
+  "closed": {
+   "t": 25.49,
+   "exposure": 11.4,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.81,
+   "f_finger_N": [
+    0.109,
+    -0.117
+   ],
+   "hand": [
+    0.284,
+    0.067,
+    1.0542
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.2
+  },
+  "retry1_closed": {
+   "t": 16.38,
+   "exposure": 11.6,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.81,
+   "f_finger_N": [
+    0.109,
+    -0.117
+   ],
+   "hand": [
+    0.284,
+    0.067,
+    1.0542
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.3
+  },
+  "retry2_closed": {
+   "t": 20.93,
+   "exposure": 11.2,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.81,
+   "f_finger_N": [
+    0.109,
+    -0.117
+   ],
+   "hand": [
+    0.284,
+    0.067,
+    1.0542
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.3
+  },
+  "retry3_closed": {
+   "t": 25.49,
+   "exposure": 11.4,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.81,
+   "f_finger_N": [
+    0.109,
+    -0.117
+   ],
+   "hand": [
+    0.284,
+    0.067,
+    1.0542
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.2
+  }
+ }
+}
