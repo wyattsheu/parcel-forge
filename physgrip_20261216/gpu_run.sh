@@ -5,7 +5,7 @@
 L=/isaac-sim/test_scripts/wyattsheu/bobble_warp/grip_debug_20261216/.gpu_lock
 T=$(mktemp /tmp/claude-0/s/769676948783/scratchpad/gpurun.XXXXXX 2>/dev/null || mktemp)
 while true; do
-  for s in 0 1; do
+  for s in $(seq 0 $(( ${GPU_SLOTS:-2} - 1 ))); do
     exec {fd}>"$L$s"
     if flock -n $fd; then
       "$@" 2>&1 | tee "$T"; rc=${PIPESTATUS[0]}; flock -u $fd

@@ -514,7 +514,7 @@ if a.pouch and not a.drape:
     WTR = []; _Pp = sheet_pts(); _tt = 0.0; _n_ = max(1, int((a.settle - 0.5)/0.25)); _Tq = mug_T(); _k = 0
     while True:
         step(int(0.25/DT)); _tt += 0.25; _k += 1; _Pn = sheet_pts(); _g = _Pn.reshape(GY, GX, 3); _Tq2 = mug_T()
-        _mid = slice(GX//2 - 3, GX//2 + 4); _sp = np.linalg.norm(_Pn - _Pp, axis=1)/0.25*1000; _vw = float(np.percentile(_sp, 95)); _vwmax = float(_sp.max()); _vm = float(np.linalg.norm(_Tq2[:3, 3] - _Tq[:3, 3])/0.25*1000)
+        _mid = slice(GX//2 - 3, GX//2 + 4); _sp = np.linalg.norm(_Pn - _Pp, axis=1)/0.25*1000; _vwmax = float(_sp.max()); _vw = _vwmax; _vm = float(np.linalg.norm(_Tq2[:3, 3] - _Tq[:3, 3])/0.25*1000)   # gate on the MAX vertex speed (restored; 240 Hz settles to < 1 mm/s)
         WTR.append((round(_tt, 2), round(_vw, 2), round(float(_g[0][_mid, 2].mean()), 4), round(float(_g[-1][_mid, 2].mean()), 4), round(_vm, 2), round(_vwmax, 2))); _Pp = _Pn; _Tq = _Tq2
         if not a.settle_rest and _k >= _n_: break
         if a.settle_rest and _tt >= a.settle - 0.5 and _vw < 2.0 and _vm < 2.0: break
