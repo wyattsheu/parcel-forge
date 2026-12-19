@@ -1,0 +1,84 @@
+{
+ "cfg": {
+  "mode": "fold",
+  "bend": 30.0,
+  "young": 10000.0,
+  "thick": 0.004,
+  "density": 25.0,
+  "fric": 0.8,
+  "grid": 0.007,
+  "ro": 0.002,
+  "co": 0.006,
+  "rest": "flat",
+  "rba": 0,
+  "t": 3.0,
+  "hz": 240,
+  "iters": 64,
+  "out": "unwrap/crease/runs/fold_b30_E1e4.json"
+ },
+ "series": [
+  [
+   0.25,
+   2.7,
+   false
+  ],
+  [
+   0.5,
+   2.7,
+   false
+  ],
+  [
+   0.75,
+   2.7,
+   false
+  ],
+  [
+   1.0,
+   2.7,
+   false
+  ],
+  [
+   1.25,
+   2.7,
+   false
+  ],
+  [
+   1.5,
+   2.7,
+   false
+  ],
+  [
+   1.75,
+   2.7,
+   false
+  ],
+  [
+   2.0,
+   2.7,
+   false
+  ],
+  [
+   2.25,
+   2.7,
+   false
+  ],
+  [
+   2.5,
+   2.7,
+   false
+  ],
+  [
+   2.75,
+   2.7,
+   false
+  ],
+  [
+   3.0,
+   2.7,
+   false
+  ]
+ ],
+ "final_angle": 2.7,
+ "max_stretch_vs_flat": 1.0012,
+ "min_z": 0.002
+}

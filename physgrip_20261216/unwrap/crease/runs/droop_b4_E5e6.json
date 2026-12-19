@@ -1,0 +1,84 @@
+{
+ "cfg": {
+  "mode": "droop",
+  "bend": 4.0,
+  "young": 5000000.0,
+  "thick": 0.004,
+  "density": 25.0,
+  "fric": 0.8,
+  "grid": 0.007,
+  "ro": 0.002,
+  "co": 0.006,
+  "rest": "flat",
+  "rba": 0,
+  "t": 3.0,
+  "hz": 240,
+  "iters": 64,
+  "out": "unwrap/crease/runs/droop_b4_E5e6.json"
+ },
+ "series": [
+  [
+   0.25,
+   114.4,
+   false
+  ],
+  [
+   0.5,
+   52.2,
+   false
+  ],
+  [
+   0.75,
+   71.3,
+   false
+  ],
+  [
+   1.0,
+   71.6,
+   false
+  ],
+  [
+   1.25,
+   70.1,
+   false
+  ],
+  [
+   1.5,
+   70.3,
+   false
+  ],
+  [
+   1.75,
+   70.4,
+   false
+  ],
+  [
+   2.0,
+   70.4,
+   false
+  ],
+  [
+   2.25,
+   70.4,
+   false
+  ],
+  [
+   2.5,
+   70.5,
+   false
+  ],
+  [
+   2.75,
+   70.5,
+   false
+  ],
+  [
+   3.0,
+   70.5,
+   false
+  ]
+ ],
+ "final_angle": 70.5,
+ "max_stretch_vs_flat": 1.0003,
+ "min_z": -0.1159
+}

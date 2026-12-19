@@ -52,7 +52,7 @@ ap.add_argument("--peel", type=int, default=1, help="1 = after closing, lift alo
 ap.add_argument("--board_mu", type=float, default=-1.0, help=">0: a thin static board (2 mm) on the carton top under the sheet with this friction (average combine)")
 ap.add_argument("--export_usd", default="", help="save the edited scene (lids closed, kinematic carton, bubble sheet) as a flattened USD and exit")
 ap.add_argument("--finger_mu", type=float, default=-1.0, help="diagnostic: override the finger contact material friction (/World/ContactPhysics/Material)")
-ap.add_argument("--init_npz", default="", help="start the sheet (mesh points) from P_end of an earlier run (e.g. a flat-rest sheet relaxed with the lids closed); the rest metric still follows --rest_flat"); ap.add_argument("--rest_flat", type=int, default=0, help="1 = membrane rest shape = the flat grid (a flat sheet folded into the wrap); 0 = the wrapped mesh itself (keeps the authored in-plane metric)"); ap.add_argument("--fold_memory", type=int, default=1); ap.add_argument("--cand", type=int, default=0); ap.add_argument("--body_max", type=int, default=6); ap.add_argument("--diag_mug_off_at_grasp", type=int, default=0); ap.add_argument("--flip_c", type=int, default=0); ap.add_argument("--settle_dump", type=int, default=0); ap.add_argument("--sweep_file", default=""); ap.add_argument("--sweep_idx", type=int, default=0); ap.add_argument("--pull", type=int, default=0); ap.add_argument("--pull_back", type=float, default=0.05); ap.add_argument("--pull_up", type=float, default=0.10); ap.add_argument("--fold_h", type=float, default=0.07); ap.add_argument("--swing_deg", type=float, default=45.0); ap.add_argument("--swing_s", type=float, default=4.0); ap.add_argument("--gather", type=int, default=1); ap.add_argument("--gather_dz", type=float, default=0.001); ap.add_argument("--close_s", type=float, default=1.5); ap.add_argument("--lid_deg", type=float, default=162.0); ap.add_argument("--settle", type=float, default=2.5)
+ap.add_argument("--init_npz", default="", help="start the sheet (mesh points) from P_end of an earlier run (e.g. a flat-rest sheet relaxed with the lids closed); the rest metric still follows --rest_flat"); ap.add_argument("--rest_npy", default="", help="membrane+bend rest shape from a file (e.g. the near-isometric crease rest crease/iso_rest_r2.npy, solved once offline); start shape stays the authored wrap"); ap.add_argument("--rest_flat", type=int, default=0, help="1 = membrane rest shape = the flat grid (a flat sheet folded into the wrap); 0 = the wrapped mesh itself (keeps the authored in-plane metric)"); ap.add_argument("--fold_memory", type=int, default=1); ap.add_argument("--cand", type=int, default=0); ap.add_argument("--body_max", type=int, default=6); ap.add_argument("--diag_mug_off_at_grasp", type=int, default=0); ap.add_argument("--flip_c", type=int, default=0); ap.add_argument("--settle_dump", type=int, default=0); ap.add_argument("--sweep_file", default=""); ap.add_argument("--sweep_idx", type=int, default=0); ap.add_argument("--pull", type=int, default=0); ap.add_argument("--pull_back", type=float, default=0.05); ap.add_argument("--pull_up", type=float, default=0.10); ap.add_argument("--fold_h", type=float, default=0.07); ap.add_argument("--swing_deg", type=float, default=45.0); ap.add_argument("--swing_s", type=float, default=4.0); ap.add_argument("--gather", type=int, default=1); ap.add_argument("--gather_dz", type=float, default=0.001); ap.add_argument("--close_s", type=float, default=1.5); ap.add_argument("--lid_deg", type=float, default=162.0); ap.add_argument("--settle", type=float, default=2.5)
 ap.add_argument("--straddle", type=float, default=0.030); ap.add_argument("--wall_margin", type=float, default=0.0); ap.add_argument("--max_tip_z", type=float, default=1.22); ap.add_argument("--out_y", type=float, default=0.42)
 ap.add_argument("--video", default=""); ap.add_argument("--out", required=True)
 a = ap.parse_args()
@@ -128,6 +128,7 @@ elif a.init_npz:
     _ip = np.load(a.init_npz)["P_end"]
     P("initial sheet points from %s (max shift %.1f mm vs the authored wrap); rest shape stays the authored wrap" % (a.init_npz, float(np.linalg.norm(_ip - PTS0, axis=1).max()*1000))); PTS0 = _ip.astype(float).copy()
 G_ORIG = G; SP_ORIG = None
+RESTF = None
 if a.refine > 1:
     def _refine(PP):
         _Pg0 = PP.reshape(G, G, 3); k_ = a.refine; Gn = (G - 1)*k_ + 1; _Pn = np.zeros((Gn, Gn, 3))
@@ -141,6 +142,8 @@ if a.refine > 1:
     if _IP_LATE is not None:
         assert len(_IP_LATE) == G*G, "init_npz grid mismatch"; PTS0 = _IP_LATE.copy(); P("initial sheet points from %s (refined grid, %d pts)" % (a.init_npz, len(PTS0)))
     print("[T] refined the original cloth grid x%d: %d x %d vertices (same surface)" % (k_, G, G), flush=True)
+if a.rest_npy:
+    _R = np.load(a.rest_npy); assert len(_R) == len(PTS0), "rest_npy grid mismatch (%d vs %d)" % (len(_R), len(PTS0)); RESTF = _R.astype(float)
 TRI = []
 for j in range(G - 1):
     for i in range(G - 1):
@@ -151,7 +154,7 @@ EDGES = np.unique(np.sort(np.r_[TRI[:, [0, 1]], TRI[:, [1, 2]], TRI[:, [0, 2]]],
 REST_LEN = np.linalg.norm(REST0[EDGES[:, 0]] - REST0[EDGES[:, 1]], axis=1)
 h_ = float(np.median(REST_LEN[REST_LEN < np.percentile(REST_LEN, 60)]))       # grid spacing (axis-aligned edges)
 FLAT = np.array([[i*h_, j*h_, 0.0] for j in range(G) for i in range(G)])
-SOLVER_REST_LEN = np.linalg.norm(FLAT[EDGES[:, 0]] - FLAT[EDGES[:, 1]], axis=1) if a.rest_flat else REST_LEN   # edge lengths of the rest shape the SOLVER actually uses
+SOLVER_REST_LEN = np.linalg.norm(FLAT[EDGES[:, 0]] - FLAT[EDGES[:, 1]], axis=1) if a.rest_flat else (np.linalg.norm(RESTF[EDGES[:, 0]] - RESTF[EDGES[:, 1]], axis=1) if RESTF is not None else REST_LEN)   # edge lengths of the rest shape the SOLVER actually uses
 def edge_ratios(Pq):
     """(max stretch vs the solver's rest, max stretch vs the authored wrap geometry) - report both, never mix them"""
     L_ = np.linalg.norm(Pq[EDGES[:, 0]] - Pq[EDGES[:, 1]], axis=1); return float((L_/SOLVER_REST_LEN).max()), float((L_/REST_LEN).max())
@@ -160,7 +163,7 @@ v3 = lambda X: Vt.Vec3fArray([Gf.Vec3f(*map(float, q)) for q in X])
 mm.GetPointsAttr().Set(v3(PTS0)); mm.GetFaceVertexCountsAttr().Set(Vt.IntArray([3]*len(TRI))); mm.GetFaceVertexIndicesAttr().Set(Vt.IntArray([int(i) for i in TRI.ravel()]))
 for api in ("OmniPhysicsDeformableBodyAPI", "OmniPhysicsSurfaceDeformableSimAPI", "PhysicsCollisionAPI", "MaterialBindingAPI", "PhysxSurfaceDeformableBodyAPI", "PhysxCollisionAPI"): sp.ApplyAPI(api)
 sp.ApplyAPI("OmniPhysicsDeformablePoseAPI", "filter")
-sp.CreateAttribute("omniphysics:restShapePoints", Sdf.ValueTypeNames.Point3fArray).Set(v3(FLAT if a.rest_flat else REST0)); P("membrane rest shape: %s" % ("flat grid %.1f mm" % (h_*1000) if a.rest_flat else "authored wrap (authored metric)"))
+sp.CreateAttribute("omniphysics:restShapePoints", Sdf.ValueTypeNames.Point3fArray).Set(v3(FLAT if a.rest_flat else (RESTF if RESTF is not None else REST0))); P("membrane rest shape: %s" % ("flat grid %.1f mm" % (h_*1000) if a.rest_flat else ("file %s" % a.rest_npy if RESTF is not None else "authored wrap (authored metric)")))
 sp.CreateAttribute("omniphysics:restTriVtxIndices", Sdf.ValueTypeNames.Int3Array).Set(Vt.Vec3iArray([Gf.Vec3i(*map(int, t)) for t in TRI]))
 sp.CreateAttribute("omniphysics:restBendAnglesDefault", Sdf.ValueTypeNames.Token).Set("restShapeDefault" if a.fold_memory else "flatDefault")   # keep the packed (folded) shape so the empty wrap supports itself
 sp.CreateAttribute("deformablePose:filter:omniphysics:points", Sdf.ValueTypeNames.Point3fArray).Set(v3(FLAT))   # self-collision filter pose = flat sheet
@@ -1118,7 +1121,7 @@ if a.robot:
     P("ROBOT_RESULT", json.dumps(dict(open_mm=ROB["flap_open_at_release_mm"], springback_ratio=ROB["springback_ratio"], exposure_post=EV["post"]["exposure"], contact=EV["post"]["contact_max_N"])))
     _Pp = Pn
 REC_U = dict(args=vars(a), trace=TR, robot=ROB, start_exposure=TR[0]["exposure"] if TR else None, end_exposure=TR[-1]["exposure"] if TR else None,
-             stretch_vs_solver_rest=edge_ratios(_Pp)[0], stretch_vs_wrap_geometry=edge_ratios(_Pp)[1], rest_kind="flat grid" if a.rest_flat else "authored wrap",
+             stretch_vs_solver_rest=edge_ratios(_Pp)[0], stretch_vs_wrap_geometry=edge_ratios(_Pp)[1], rest_kind="flat grid" if a.rest_flat else ("file " + a.rest_npy if a.rest_npy else "authored wrap"),
              stretch_vs_solver_rest_peak_settle=max([r.get("stretch_rest", 0.0) for r in TR] or [0.0]))
 P("RESULT", json.dumps(dict(end_exposure=REC_U["end_exposure"], end_vmax=TR[-1]["vmax_mm_s"] if TR else None, mug_move=TR[-1]["mug_move_mm"] if TR else None,
                             rest_kind=REC_U["rest_kind"], stretch_vs_solver_rest=round(REC_U["stretch_vs_solver_rest"], 4), stretch_vs_wrap_geometry=round(REC_U["stretch_vs_wrap_geometry"], 4),
