@@ -919,7 +919,7 @@ if a.robot:
         # servo descent v2 (2026-12-19): no windup (track lag checked every step), bounded lateral correction (stays in the
         # path-checked corridor), closing-axis correction frozen once the fingers touch anything, abort on first finger/palm
         # contact with the mug during descent, and abort if v never reaches the strip.
-        vT = int(_gp["v"]); Tc = hand_pose_for_tip(tip_c - Rg[:, 2]*0.12, Rg); SVD = []; cum = np.zeros(2); yfrozen = False
+        vT = int(_gp["v"]); Tc = hand_T().copy(); SVD = []; cum = np.zeros(2); yfrozen = False      # start from where the hand actually is
         try: f0 = tn(arm.get_dof_projected_joint_forces()).reshape(-1)[IF].copy()
         except Exception: f0 = np.zeros(2)
         arrived = False; why = None
@@ -930,8 +930,8 @@ if a.robot:
             try: fn = tn(arm.get_dof_projected_joint_forces()).reshape(-1)[IF]
             except Exception: fn = f0
             if not yfrozen and np.abs(fn - f0).max() > 0.1: yfrozen = True
-            dx = float(np.clip(0.8*Lv[0], -a.servo_lim/1000 - cum[0], a.servo_lim/1000 - cum[0]))
-            dy = 0.0 if yfrozen else float(np.clip(0.8*Lv[1], -a.servo_lim/1000 - cum[1], a.servo_lim/1000 - cum[1]))
+            dx = float(np.clip(np.clip(0.8*Lv[0], -0.001, 0.001), -a.servo_lim/1000 - cum[0], a.servo_lim/1000 - cum[0]))     # <= 1 mm per step
+            dy = 0.0 if yfrozen else float(np.clip(np.clip(0.8*Lv[1], -0.001, 0.001), -a.servo_lim/1000 - cum[1], a.servo_lim/1000 - cum[1]))
             cum += [dx, dy]
             Tc = Tc.copy(); Tc[:3, 3] += Rg[:, 0]*dx + Rg[:, 1]*dy + Rg[:, 2]*min(0.002, dz); _go_raw(Tc, speed=0.02, settle=0.05, phase="press")
             lag = float(np.linalg.norm(hand_T()[:3, 3] - Tc[:3, 3]))*1000
