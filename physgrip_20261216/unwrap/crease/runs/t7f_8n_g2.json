@@ -1,0 +1,319 @@
+{
+ "aborted": "servo_off_corridor",
+ "events": {
+  "pre": {
+   "t": 4.7,
+   "exposure": 0.0,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    20.0,
+    20.0
+   ],
+   "pad_gap_mm": 28.8,
+   "f_finger_N": [
+    0.136,
+    -0.136
+   ],
+   "hand": [
+    0.4082,
+    0.0327,
+    1.1275
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.4,
+   "ik_pre": [
+    6.050978606977052,
+    0.04494787138058917
+   ]
+  },
+  "assist_L": {
+   "vA": 4140,
+   "pA": [
+    0.215,
+    -0.0899,
+    0.906
+   ],
+   "ik_pre": [
+    1.8736552861593228,
+    56.64093107211729
+   ],
+   "ik_press": [
+    2.609982540718578,
+    56.56069225560636
+   ],
+   "sheet_pressed_mm": 5.3,
+   "mug_move_mm": 5.3
+  },
+  "servo_descent": {
+   "steps": 67,
+   "first": [
+    [
+     8.0,
+     0.6,
+     258.8,
+     0.7,
+     0,
+     [
+      189.5,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ]
+   ],
+   "last": [
+    [
+     -5.6,
+     -12.5,
+     136.1,
+     1.3,
+     1,
+     [
+      112.0,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      76.02
+     ]
+    ],
+    [
+     -5.4,
+     -12.4,
+     135.5,
+     2.1,
+     1,
+     [
+      112.1,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      96.74
+     ]
+    ],
+    [
+     -5.4,
+     -12.5,
+     135.2,
+     2.4,
+     1,
+     [
+      112.1,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      80.72
+     ]
+    ]
+   ],
+   "trace": [
+    [
+     8.0,
+     0.6,
+     258.8,
+     0.7,
+     0,
+     [
+      189.5,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     5.4,
+     0.8,
+     248.2,
+     3.4,
+     0,
+     [
+      184.8,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     2.6,
+     0.6,
+     238.0,
+     5.7,
+     0,
+     [
+      180.8,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     0.1,
+     0.4,
+     227.8,
+     7.4,
+     0,
+     [
+      177.8,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     -0.9,
+     -0.8,
+     218.8,
+     2.6,
+     0,
+     [
+      172.7,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     -2.0,
+     -0.9,
+     210.0,
+     0.4,
+     0,
+     [
+      164.3,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     -0.1,
+     0.3,
+     198.7,
+     0.6,
+     0,
+     [
+      158.2,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     0.1,
+     -0.2,
+     188.8,
+     0.7,
+     0,
+     [
+      151.5,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     -0.2,
+     0.3,
+     178.9,
+     0.7,
+     0,
+     [
+      144.8,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     -2.2,
+     0.1,
+     164.3,
+     0.4,
+     0,
+     [
+      136.3,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     -3.0,
+     -4.2,
+     151.6,
+     0.4,
+     0,
+     [
+      126.7,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     -4.4,
+     -10.0,
+     139.0,
+     0.7,
+     1,
+     [
+      117.1,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     -5.3,
+     -12.3,
+     136.1,
+     0.2,
+     1,
+     [
+      113.3,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     -5.4,
+     -12.4,
+     135.5,
+     2.1,
+     1,
+     [
+      112.1,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      96.74
+     ]
+    ]
+   ],
+   "cum_mm": [
+    -15.0,
+    -3.6
+   ],
+   "yfrozen": true,
+   "arrived": false,
+   "why": "servo_off_corridor"
+  },
+  "abort": {
+   "reason": "servo_off_corridor",
+   "coll_first": null,
+   "coll_hard": null,
+   "mug_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "box_max": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ }
+}

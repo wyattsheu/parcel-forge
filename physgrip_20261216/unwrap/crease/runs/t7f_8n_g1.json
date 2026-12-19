@@ -1,0 +1,319 @@
+{
+ "aborted": "servo_lag",
+ "events": {
+  "pre": {
+   "t": 4.7,
+   "exposure": 0.0,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    20.0,
+    20.0
+   ],
+   "pad_gap_mm": 28.8,
+   "f_finger_N": [
+    0.136,
+    -0.136
+   ],
+   "hand": [
+    0.4077,
+    0.0312,
+    1.1299
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.4,
+   "ik_pre": [
+    6.9783311155996,
+    0.05070563234420825
+   ]
+  },
+  "assist_L": {
+   "vA": 4140,
+   "pA": [
+    0.2152,
+    -0.0898,
+    0.9059
+   ],
+   "ik_pre": [
+    1.878704914916854,
+    56.81031850184356
+   ],
+   "ik_press": [
+    2.480293337730909,
+    56.709395216173
+   ],
+   "sheet_pressed_mm": 5.2,
+   "mug_move_mm": 5.2
+  },
+  "servo_descent": {
+   "steps": 70,
+   "first": [
+    [
+     11.0,
+     -2.9,
+     261.0,
+     0.5,
+     0,
+     [
+      189.7,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ]
+   ],
+   "last": [
+    [
+     -6.7,
+     -21.1,
+     135.2,
+     2.7,
+     1,
+     [
+      110.5,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      86.14
+     ]
+    ],
+    [
+     -7.5,
+     -21.1,
+     134.4,
+     3.5,
+     1,
+     [
+      110.6,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      78.26
+     ]
+    ],
+    [
+     -7.4,
+     -21.9,
+     135.4,
+     4.3,
+     1,
+     [
+      110.7,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      98.81
+     ]
+    ]
+   ],
+   "trace": [
+    [
+     11.0,
+     -2.9,
+     261.0,
+     0.5,
+     0,
+     [
+      189.7,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     6.3,
+     0.8,
+     250.6,
+     1.1,
+     0,
+     [
+      186.2,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     4.0,
+     -0.1,
+     241.2,
+     3.3,
+     0,
+     [
+      182.4,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     1.0,
+     -0.4,
+     233.5,
+     3.0,
+     0,
+     [
+      180.7,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     -0.7,
+     -0.4,
+     223.1,
+     0.9,
+     0,
+     [
+      176.6,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     0.8,
+     0.3,
+     213.9,
+     0.6,
+     0,
+     [
+      168.4,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     -0.0,
+     0.1,
+     203.4,
+     0.7,
+     0,
+     [
+      161.4,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     0.0,
+     -0.1,
+     193.4,
+     0.7,
+     0,
+     [
+      154.9,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     0.1,
+     -0.4,
+     184.1,
+     0.7,
+     0,
+     [
+      148.4,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     -1.0,
+     0.7,
+     175.5,
+     0.6,
+     0,
+     [
+      141.4,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     -5.0,
+     -1.4,
+     166.6,
+     0.6,
+     1,
+     [
+      131.7,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     -9.4,
+     -4.5,
+     164.2,
+     0.6,
+     1,
+     [
+      122.2,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     -6.7,
+     -17.8,
+     139.3,
+     0.7,
+     1,
+     [
+      113.0,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     -6.7,
+     -20.7,
+     136.5,
+     1.1,
+     1,
+     [
+      110.2,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      106.73
+     ]
+    ]
+   ],
+   "cum_mm": [
+    -11.6,
+    -8.0
+   ],
+   "yfrozen": true,
+   "arrived": false,
+   "why": "servo_lag"
+  },
+  "abort": {
+   "reason": "servo_lag",
+   "coll_first": null,
+   "coll_hard": null,
+   "mug_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "box_max": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ }
+}

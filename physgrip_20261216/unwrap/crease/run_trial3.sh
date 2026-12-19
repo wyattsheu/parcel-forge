@@ -16,5 +16,5 @@ for o in O:
         print("%d_%s\t%s\t%s\t%s\t%s" % (o["idx"], "p" if o["sign"] > 0 else "n", o["edge"], o["q_open_mm"], "nan" if o.get("seed") is None else o["seed"], json.dumps(g))); n += 1
 PYX
 while IFS=$'\t' read -r tag edge qo seed gp; do
-  run ${PFX}_$tag $COMMON --robot 1 --g_flap $edge --g_pose "$gp" --g_qopen $qo --q7_seed $seed --g_close 6.5 --trial_lift 5,10 --rg_extra 0 --servo_descent 1 --out_dir box --video $R/${PFX}_$tag.mp4
+  run ${PFX}_$tag $COMMON --robot 1 --g_flap $edge --g_pose "$gp" --g_qopen $qo --q7_seed $seed --g_close 6.5 --trial_lift 5,10 --rg_extra 0 --servo_descent 1 --servo_center 1 --servo_lim 10 --out_dir box --video $R/${PFX}_$tag.mp4
 done < $R/${PFX}_list.txt
