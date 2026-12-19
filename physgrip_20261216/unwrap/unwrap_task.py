@@ -935,6 +935,7 @@ if a.robot:
         Pz2_ = sheet_pts(); vAj_, vAi_ = divmod(int(vA), Gq_)
         vin_ = ((vAj_ + step_)*Gq_ + vAi_) if step_ else (vAj_*Gq_ + vAi_ + (1 if a.g_flap == "i0" else -1))
         cl_ = Pz2_[vin_] - Pz2_[vA]; cl_[2] = 0.0; cl_ = cl_/max(1e-9, np.linalg.norm(cl_))   # left closing axis = inward, so the 200 mm-wide hand body lies across the edge, not along it
+        if a.assist_cols == 0: cl_ = np.cross([0, 0, 1.0], cl_)       # inboard press: hand body along the edge, its narrow side faces the right fingers coming inward
         RdownL = np.c_[np.cross(cl_, [0, 0, -1.0]), cl_, [0, 0, -1.0]]
         TrR = hand_T(); fingers_L(6.2, 0.5, Tr=TrR); pA = sheet_pts()[vA].copy()
         eA1 = go_L(hand_pose_for_tip(pA + np.array([0, 0, 0.10]), RdownL), speed=0.2, settle=0.4, Tr=TrR)

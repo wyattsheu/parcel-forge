@@ -1,0 +1,254 @@
+{
+ "aborted": "servo_lag",
+ "events": {
+  "pre": {
+   "t": 4.7,
+   "exposure": 0.0,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    20.0,
+    20.0
+   ],
+   "pad_gap_mm": 28.8,
+   "f_finger_N": [
+    0.136,
+    -0.136
+   ],
+   "hand": [
+    0.4082,
+    0.0326,
+    1.1273
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.4,
+   "ik_pre": [
+    5.970966640674306,
+    0.04444427826746825
+   ]
+  },
+  "assist_L": {
+   "vA": 4838,
+   "pA": [
+    0.2651,
+    -0.0904,
+    0.8932
+   ],
+   "ik_pre": [
+    0.024023144971446232,
+    0.002594804791401185
+   ],
+   "ik_press": [
+    0.3063974378312361,
+    0.016824244908298466
+   ],
+   "sheet_pressed_mm": 12.6,
+   "mug_move_mm": 5.3
+  },
+  "servo_descent": {
+   "steps": 44,
+   "first": [
+    [
+     15.5,
+     -15.0,
+     274.9,
+     0.5,
+     0,
+     [
+      150.3,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ]
+   ],
+   "last": [
+    [
+     -3.9,
+     -0.1,
+     191.5,
+     2.4,
+     1,
+     [
+      112.9,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      86.23
+     ]
+    ],
+    [
+     -6.2,
+     -2.0,
+     190.3,
+     3.4,
+     1,
+     [
+      113.2,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      83.83
+     ]
+    ],
+    [
+     -6.9,
+     -1.8,
+     190.4,
+     4.5,
+     1,
+     [
+      113.3,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      72.61
+     ]
+    ]
+   ],
+   "trace": [
+    [
+     15.5,
+     -15.0,
+     274.9,
+     0.5,
+     0,
+     [
+      150.3,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     10.2,
+     -9.9,
+     264.1,
+     0.9,
+     0,
+     [
+      146.8,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     5.2,
+     -4.9,
+     254.2,
+     0.9,
+     0,
+     [
+      144.5,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     0.6,
+     -0.1,
+     243.9,
+     0.8,
+     0,
+     [
+      141.4,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     0.7,
+     -0.1,
+     233.9,
+     0.7,
+     0,
+     [
+      135.5,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     0.8,
+     -0.1,
+     224.0,
+     0.7,
+     0,
+     [
+      130.0,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     0.8,
+     -0.2,
+     214.0,
+     0.7,
+     0,
+     [
+      125.1,
+      "panda_leftfinger",
+      "panda_hand",
+      0.0
+     ]
+    ],
+    [
+     0.8,
+     -0.4,
+     204.1,
+     0.7,
+     0,
+     [
+      117.3,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      0.0
+     ]
+    ],
+    [
+     -1.7,
+     -0.8,
+     194.2,
+     1.4,
+     1,
+     [
+      112.6,
+      "panda_leftfinger",
+      "panda_rightfinger",
+      80.06
+     ]
+    ]
+   ],
+   "cum_mm": [
+    10.5,
+    -15.0
+   ],
+   "yfrozen": true,
+   "arrived": false,
+   "why": "servo_lag"
+  },
+  "abort": {
+   "reason": "servo_lag",
+   "coll_first": null,
+   "coll_hard": null,
+   "mug_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "box_max": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ }
+}
