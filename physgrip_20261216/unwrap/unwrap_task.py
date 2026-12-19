@@ -938,7 +938,7 @@ if a.robot:
             SVD.append([round(float(x)*1000, 1) for x in Lv] + [round(lag, 1), int(yfrozen)])
             if COLL["first"] is not None and COLL["first"].get("with_") == "mug": why = "descent_contact_mug"; break
             if COLL["hard"] is not None: why = "hard_contact"; break
-            if lag > 4.0: why = "servo_lag"; break
+            if (lag > 4.0 and yfrozen) or lag > 15.0: why = "servo_lag"; break      # lag with the fingers loaded = blocked by contact; free-space lag is the arm's IK error near its reach limit
             if abs(Lv[0]) > 0.005 + 1e-4 and abs(cum[0]) >= a.servo_lim/1000 - 1e-6: why = "servo_off_corridor"; break
         EV["servo_descent"] = dict(steps=len(SVD), first=SVD[:1], last=SVD[-3:], cum_mm=(cum*1000).round(1).tolist(), yfrozen=yfrozen, arrived=arrived, why=why)
         P("SERVO_DESCENT %s" % json.dumps(EV["servo_descent"]))
