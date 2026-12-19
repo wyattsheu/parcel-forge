@@ -915,7 +915,12 @@ if a.robot:
         P("pre-descent re-measure: vertex %d is %s mm from where the pose expects it; tip shifted" % (int(_gp["v"]), (_sh2*1000).round(1).tolist()))
     T_pre = hand_pose_for_tip(tip_c - Rg[:, 2]*0.12, Rg); err = go(T_pre, speed=0.2, settle=0.5, phase="approach"); snap("pre", ik_pre=err)
     if err[0] > 10.0 or err[1] > 5.0: abort_run("ik_pre", err=err)          # the pre-pose only needs to be roughly right (the descent re-solves IK; grasp still held to 5 mm / 3 deg)
-    ASSIST = None
+    ASSIST = None; CVh = None
+    if a.assist_L:
+        try:
+            _lh = [p_ for p_ in LNK_L if p_.endswith(("panda_hand", "panda_leftfinger", "panda_rightfinger"))]
+            CVh = sv.create_rigid_contact_view([LF, RF, HAND], [_lh]*3, 0); P("hand-hand contact view: %s" % _lh)
+        except Exception as ex_: P("hand-hand contact view unavailable: %s" % ex_)
     if a.assist_L and "v" in _gp:
         Gq_ = int(round(math.sqrt(len(sheet_pts())))); vj_, vi_ = divmod(int(_gp["v"]), Gq_)
         step_ = 1 if a.g_flap == "j0" else -1 if a.g_flap == "j35" else 0
@@ -961,12 +966,20 @@ if a.robot:
             cum += [dx, dy]
             Tc = Tc.copy(); Tc[:3, 3] += Rg[:, 0]*dx + Rg[:, 1]*dy + Rg[:, 2]*min(0.002, dz); _go_raw(Tc, speed=0.02, settle=0.05, phase="press")
             lag = float(np.linalg.norm(hand_T()[:3, 3] - Tc[:3, 3]))*1000
-            SVD.append([round(float(x)*1000, 1) for x in Lv] + [round(lag, 1), int(yfrozen)])
+            hh_ = None
+            if ASSIST is not None:                                     # right-vs-left proximity (link origins) and right-vs-left-hand contact force
+                try:
+                    LR_ = tn(arm.get_link_transforms()).reshape(-1, 7)[:, :3]; LL_ = tn(armL.get_link_transforms()).reshape(-1, 7)[:, :3]
+                    D_ = np.linalg.norm(LR_[:, None, :] - LL_[None, :, :], axis=2); ia_, ib_ = np.unravel_index(np.argmin(D_), D_.shape)
+                    hh_ = [round(float(D_[ia_, ib_])*1000, 1), LNK[ia_].split("/")[-1], LNK_L[ib_].split("/")[-1]]
+                    if CVh is not None: hh_.append(round(float(np.linalg.norm(tn(CVh.get_contact_force_matrix(DT)).reshape(3, -1, 3), axis=2).max()), 2))
+                except Exception as ex_: hh_ = [str(ex_)[:60]]
+            SVD.append([round(float(x)*1000, 1) for x in Lv] + [round(lag, 1), int(yfrozen)] + ([hh_] if hh_ is not None else []))
             if COLL["first"] is not None and COLL["first"].get("with_") == "mug": why = "descent_contact_mug"; break
             if COLL["hard"] is not None: why = "hard_contact"; break
             if (lag > 4.0 and yfrozen) or lag > 15.0: why = "servo_lag"; break      # lag with the fingers loaded = blocked by contact; free-space lag is the arm's IK error near its reach limit
             if abs(Lv[0]) > 0.005 + 1e-4 and abs(cum[0]) >= a.servo_lim/1000 - 1e-6: why = "servo_off_corridor"; break
-        EV["servo_descent"] = dict(steps=len(SVD), first=SVD[:1], last=SVD[-3:], cum_mm=(cum*1000).round(1).tolist(), yfrozen=yfrozen, arrived=arrived, why=why)
+        EV["servo_descent"] = dict(steps=len(SVD), first=SVD[:1], last=SVD[-3:], trace=SVD[::5], cum_mm=(cum*1000).round(1).tolist(), yfrozen=yfrozen, arrived=arrived, why=why)
         P("SERVO_DESCENT %s" % json.dumps(EV["servo_descent"]))
         if why is not None: safe_exit(why)
         if not arrived: safe_exit("servo_not_arrived")
