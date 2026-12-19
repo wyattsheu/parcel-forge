@@ -932,7 +932,10 @@ if a.robot:
             vA = max(cands_)[1]                                       # the side farther from the right hand
         else:
             vA = (vj_ + step_*a.assist_rows)*Gq_ + vi_ if step_ else vj_*Gq_ + vi_ + (a.assist_rows if a.g_flap == "i0" else -a.assist_rows)
-        RdownL = np.c_[np.cross([1.0, 0, 0], [0, 0, -1.0]), [1.0, 0, 0], [0, 0, -1.0]]
+        Pz2_ = sheet_pts(); vAj_, vAi_ = divmod(int(vA), Gq_)
+        vin_ = ((vAj_ + step_)*Gq_ + vAi_) if step_ else (vAj_*Gq_ + vAi_ + (1 if a.g_flap == "i0" else -1))
+        cl_ = Pz2_[vin_] - Pz2_[vA]; cl_[2] = 0.0; cl_ = cl_/max(1e-9, np.linalg.norm(cl_))   # left closing axis = inward, so the 200 mm-wide hand body lies across the edge, not along it
+        RdownL = np.c_[np.cross(cl_, [0, 0, -1.0]), cl_, [0, 0, -1.0]]
         TrR = hand_T(); fingers_L(6.2, 0.5, Tr=TrR); pA = sheet_pts()[vA].copy()
         eA1 = go_L(hand_pose_for_tip(pA + np.array([0, 0, 0.10]), RdownL), speed=0.2, settle=0.4, Tr=TrR)
         z0 = float(pA[2]); dmax = 0.0; eA2 = None
