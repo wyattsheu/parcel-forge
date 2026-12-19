@@ -1,0 +1,150 @@
+{
+ "aborted": "no_verified_hold_at_close",
+ "events": {
+  "pre": {
+   "t": 4.7,
+   "exposure": 0.0,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    20.0,
+    20.0
+   ],
+   "pad_gap_mm": 28.8,
+   "f_finger_N": [
+    0.137,
+    -0.137
+   ],
+   "hand": [
+    0.4076,
+    0.0309,
+    1.1301
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.4,
+   "ik_pre": [
+    7.219245333408504,
+    0.051996305530381155
+   ]
+  },
+  "servo_descent": {
+   "steps": 54,
+   "first": [
+    [
+     8.3,
+     0.3,
+     258.2
+    ]
+   ],
+   "last": [
+    [
+     -1.9,
+     -4.3,
+     150.0
+    ],
+    [
+     -2.4,
+     -3.0,
+     146.7
+    ],
+    [
+     -4.1,
+     -1.5,
+     140.9
+    ]
+   ]
+  },
+  "pressed": {
+   "t": 39.91,
+   "exposure": 0.0,
+   "between_pads": 16,
+   "pinched": 10,
+   "strip": 2,
+   "q_mm": [
+    19.62,
+    19.62
+   ],
+   "pad_gap_mm": 28.03,
+   "f_finger_N": [
+    0.138,
+    0.976
+   ],
+   "hand": [
+    0.3456,
+    0.0031,
+    1.0448
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 12.5,
+   "ik": [
+    0.0,
+    0.0
+   ]
+  },
+  "closed": {
+   "t": 41.91,
+   "exposure": 0.0,
+   "between_pads": 7,
+   "pinched": 4,
+   "strip": 1,
+   "q_mm": [
+    6.73,
+    6.73
+   ],
+   "pad_gap_mm": 2.25,
+   "f_finger_N": [
+    -0.169,
+    -0.43
+   ],
+   "hand": [
+    0.3456,
+    0.0031,
+    1.0448
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 11.6
+  },
+  "hold_closed": {
+   "n_strip_target": 1,
+   "f_min_N": 0.169,
+   "gap_mm": 2.25,
+   "gap_empty_mm": 1.8,
+   "ok": false
+  },
+  "abort": {
+   "reason": "no_verified_hold_at_close",
+   "coll_first": null,
+   "coll_hard": null,
+   "mug_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "box_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "hold": {
+    "n_strip_target": 1,
+    "f_min_N": 0.169,
+    "gap_mm": 2.25,
+    "gap_empty_mm": 1.8,
+    "ok": false
+   }
+  }
+ }
+}
