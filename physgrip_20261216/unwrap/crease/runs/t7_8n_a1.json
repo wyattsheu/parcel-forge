@@ -1,0 +1,123 @@
+{
+ "aborted": "servo_lag",
+ "events": {
+  "pre": {
+   "t": 4.7,
+   "exposure": 0.0,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    20.0,
+    20.0
+   ],
+   "pad_gap_mm": 28.8,
+   "f_finger_N": [
+    0.136,
+    -0.136
+   ],
+   "hand": [
+    0.4076,
+    0.0309,
+    1.1306
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.4,
+   "ik_pre": [
+    6.810398663245158,
+    0.0498661469615701
+   ]
+  },
+  "assist_L": {
+   "vA": 4424,
+   "pA": [
+    0.2414,
+    -0.0925,
+    0.9234
+   ],
+   "ik_pre": [
+    0.04880828046870003,
+    0.00515709152639999
+   ],
+   "ik_press": [
+    0.3504270478340288,
+    0.020513098170630656
+   ],
+   "sheet_pressed_mm": 8.8,
+   "mug_move_mm": 5.2
+  },
+  "servo_descent": {
+   "steps": 56,
+   "first": [
+    [
+     10.4,
+     -3.4,
+     260.5,
+     0.5,
+     0
+    ]
+   ],
+   "last": [
+    [
+     -9.9,
+     -1.9,
+     157.7,
+     10.9,
+     0
+    ],
+    [
+     -11.4,
+     -2.4,
+     156.7,
+     8.6,
+     0
+    ],
+    [
+     -7.9,
+     -0.2,
+     153.3,
+     37.8,
+     1
+    ]
+   ],
+   "cum_mm": [
+    -1.4,
+    -6.5
+   ],
+   "yfrozen": true,
+   "arrived": false,
+   "why": "servo_lag"
+  },
+  "abort": {
+   "reason": "servo_lag",
+   "coll_first": {
+    "t": 24.246,
+    "body": "right finger",
+    "with_": "mug",
+    "F": 28.53,
+    "phase": "press"
+   },
+   "coll_hard": {
+    "t": 24.246,
+    "body": "right finger",
+    "with_": "mug",
+    "F": 28.53,
+    "phase": "press"
+   },
+   "mug_max": [
+    0.0,
+    346.02,
+    0.0
+   ],
+   "box_max": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ }
+}
