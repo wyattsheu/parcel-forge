@@ -1,0 +1,168 @@
+{
+ "steps": [
+  {
+   "window": {
+    "x": [
+     0.188,
+     0.2613
+    ],
+    "y": [
+     0.05,
+     0.13
+    ]
+   },
+   "n_band": 479,
+   "cands": [
+    {
+     "x": 0.236,
+     "z": 0.9346,
+     "prominence_mm": 6.4,
+     "outer_finger_x": 0.1916,
+     "inner_finger_x": 0.2804,
+     "ok": true,
+     "y": 0.09
+    },
+    {
+     "x": 0.24,
+     "z": 0.9346,
+     "prominence_mm": 6.4,
+     "outer_finger_x": 0.1956,
+     "inner_finger_x": 0.2844,
+     "ok": true
+    }
+   ],
+   "drag_mm": 10.0,
+   "left_tip_x": 0.2733,
+   "ik_L": [
+    0.002473029763149264,
+    0.00024809479478676524
+   ],
+   "exposure": 0.0
+  }
+ ],
+ "events": {
+  "L_pressed": {
+   "t": 10.53,
+   "exposure": 0.0,
+   "between": 0,
+   "pad_gap_mm": 24.8,
+   "f_R": [
+    -0.0,
+    0.0
+   ],
+   "handR": [
+    0.3,
+    0.1,
+    1.3179
+   ],
+   "handL": [
+    0.2833,
+    -0.05,
+    1.0869
+   ],
+   "mug_move_mm": 5.2,
+   "ik_L": [
+    0.0025803181220273724,
+    0.00029726151014602053
+   ]
+  },
+  "R_at_ridge": {
+   "t": 18.39,
+   "exposure": 0.0,
+   "between": 2,
+   "pad_gap_mm": 24.8,
+   "f_R": [
+    -0.0,
+    0.0
+   ],
+   "handR": [
+    0.236,
+    0.09,
+    1.082
+   ],
+   "handL": [
+    0.2733,
+    -0.05,
+    1.0869
+   ],
+   "mug_move_mm": 5.2,
+   "crest": {
+    "x": 0.236,
+    "z": 0.9346,
+    "prominence_mm": 6.4,
+    "outer_finger_x": 0.1916,
+    "inner_finger_x": 0.2804,
+    "ok": true,
+    "y": 0.09
+   },
+   "ik": [
+    [
+     0.07805025648933035,
+     0.006920996958699864
+    ],
+    [
+     0.0005837547576073984,
+     6.498590696787064e-05
+    ]
+   ]
+  },
+  "R_closed": {
+   "t": 19.99,
+   "exposure": 0.0,
+   "between": 1,
+   "pad_gap_mm": 0.8,
+   "f_R": [
+    0.0,
+    -0.0
+   ],
+   "handR": [
+    0.236,
+    0.09,
+    1.082
+   ],
+   "handL": [
+    0.2733,
+    -0.05,
+    1.0869
+   ],
+   "mug_move_mm": 5.3
+  }
+ },
+ "remeasure": {
+  "window": {
+   "x": [
+    0.188,
+    0.2613
+   ],
+   "y": [
+    0.05,
+    0.13
+   ]
+  },
+  "n_band": 479,
+  "cands": [
+   {
+    "x": 0.236,
+    "z": 0.9346,
+    "prominence_mm": 6.4,
+    "outer_finger_x": 0.1916,
+    "inner_finger_x": 0.2804,
+    "ok": true,
+    "y": 0.09
+   },
+   {
+    "x": 0.24,
+    "z": 0.9346,
+    "prominence_mm": 6.4,
+    "outer_finger_x": 0.1956,
+    "inner_finger_x": 0.2844,
+    "ok": true
+   }
+  ]
+ },
+ "stopped": {
+  "at": "R_closed",
+  "reason": "pad gap 0.80 mm vs empty 1.8 mm: nothing held",
+  "t": 19.99
+ }
+}
