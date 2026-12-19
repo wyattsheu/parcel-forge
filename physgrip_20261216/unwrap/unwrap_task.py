@@ -18,6 +18,7 @@ ap.add_argument("--ridge2", type=int, default=0, help="two-arm: LEFT arm presses
 ap.add_argument("--drag", type=float, default=0.0, help=">0: ridge-making probe: closed fingertips pressed on the flap near its free edge are dragged this far toward the flap fold, then lifted; the sheet profile is logged (no grasp)"); ap.add_argument("--drag_press", type=float, default=0.006); ap.add_argument("--drag_x0", type=float, default=0.02, help="start this far from the free edge toward the fold (m)")
 ap.add_argument("--q7_seeds", default="", help="comma list of joint-7 seeds (rad) to retry the IK screen from when the first attempt fails, e.g. 0,-1.5,1.5"); ap.add_argument("--screen_arm", default="R", choices=["R", "L"]); ap.add_argument("--ik_screen", default="", help="json file with a list of sweep poses: test IK reachability of pre-pose and grasp pose for each (both closing signs) and exit"); ap.add_argument("--finger_kp", type=float, default=-1.0, help=">0: right-hand finger drive stiffness (N/m); scene 3000 N/m, max force stays 20 N"); ap.add_argument("--arc_deg", type=float, default=0.0, help=">0: after the peel, carry the pinch on an arc about the measured hinge line of the flap (no mid-air re-grasp) up to this flap angle (90 = vertical), then release with continuous springback sampling"); ap.add_argument("--roll_deg", type=float, default=0.0, help="after closing: roll the closed hand about the flap-edge direction (through the pinch) by this angle in 10 deg steps to wind the edge round the fingers (capstan friction); sign picks the direction"); ap.add_argument("--release_from", default="", help="diagnostic: path.npz:tag - start the sheet from that snapshot (no robot), zero velocity, then let it go and record how far the flap returns"); ap.add_argument("--gravity", type=float, default=1.0, help="gravity multiplier for --release_from")
 ap.add_argument("--servo_mm", type=float, default=0.0, help=">0: after the close, lift this far in 5 mm steps along --servo_dir while the hand also follows the observed slip of the pinched vertices in the pad frame (slip servo), then release and sample springback"); ap.add_argument("--servo_gain", type=float, default=1.0); ap.add_argument("--servo_dir", default="up", choices=["up", "peel"])
+ap.add_argument("--gate", type=float, default=0.0, help="DIAGNOSTIC ONLY (not acceptance): >0 = two kinematic plates clamp the mid-span of the j0 free edge, carry it about the measured hinge to this flap angle, open, vanish, sample 3 s"); ap.add_argument("--gate_gap", type=float, default=0.003)
 ap.add_argument("--hold_s", type=float, default=0.0, help=">0: after the close, hold still this long (snap every 0.5 s), then stop: tests creep without motion"); ap.add_argument("--drape", type=int, default=0, help="1 = after its arc each hand carries its corner out over the wall top (5 mm steps, hold-checked), opens there and retreats up; the corner is then sampled for 2 s"); ap.add_argument("--drape_z", type=float, default=0.012, help="drape fingertip height above the wall top (m)"); ap.add_argument("--left_after", default="", help="json pose for the LEFT arm: after the right arm's hinge arc (still holding), the left arm grasps this second site, peels and follows its own hinge arc; then both release together"); ap.add_argument("--arc_rot", type=int, default=0, help="1 = rotate the hand with the flap during the arcs (pad plane follows the flap, like turning a page)"); ap.add_argument("--arc2_deg", type=float, default=0.0, help=">0: after the hinge arc, continue on a second arc about the wall-top lip (x = wall, z = wall top) out to this angle (measured the same way), so the flap comes to rest draped over the lip before release"); ap.add_argument("--arc_r", type=float, default=0.92, help="arc radius as a fraction of the along-sheet pinch-to-hinge distance (slack)")
 ap.add_argument("--dual", type=int, default=0, help="1 = two-arm flap opening: right arm at --gpR, left arm at --gpL (sweep poses on the same flap edge), force-style close, alternating 5 mm peel steps toward the hinge, then a hinge arc, simultaneous release"); ap.add_argument("--gpR", default=""); ap.add_argument("--gpL", default=""); ap.add_argument("--dual_flap", default="j0")
 ap.add_argument("--peel_total", type=float, default=0.0, help=">0: state-driven peel: 5 mm peel steps toward the fold with a hold check; when the hold weakens (gap < 0.8 mm or force < 0.8 N) re-grasp (open, back off 15 mm, re-insert 20 mm, close); stop at this total peel; then carry over the wall in small checked steps"); ap.add_argument("--weak_force", type=float, default=0.0, help="re-grasp when either finger force falls below this (N); 0 = vertex count only (old behaviour)"); ap.add_argument("--rg_extra", type=float, default=0.0, help="re-grasp re-insertion depth beyond the previous grasp (m); the sheet slides out toward the tip, so >0 re-catches the edge"); ap.add_argument("--max_regrasp", type=int, default=8)
@@ -181,6 +182,13 @@ P("wrap -> surface deformable at %s: %d pts, spacing %.1f mm, sheet %.0f mm, %.1
 if a.export_usd:
     UsdGeom.Imageable(sp).CreateVisibilityAttr().Set(UsdGeom.Tokens.inherited)
     st.Export(os.path.abspath(a.export_usd)); P("exported scene ->", os.path.abspath(a.export_usd)); LOG.close(); app.close(); sys.exit(0)
+if a.gate > 0:                                   # diagnostic clamp plates (kinematic rigid boxes), parked far away until used
+    from pxr import UsdPhysics as _UP
+    for _nm in ("gateA", "gateB"):
+        _x = UsdGeom.Xform.Define(st, "/World/" + _nm); _x.AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 3.0 + (0.1 if _nm == "gateB" else 0.0))); _x.AddOrientOp().Set(Gf.Quatf(1, 0, 0, 0))
+        _UP.RigidBodyAPI.Apply(_x.GetPrim()).CreateKinematicEnabledAttr(True)
+        _c = UsdGeom.Cube.Define(st, "/World/%s/geo" % _nm); _c.CreateSizeAttr(1.0); UsdGeom.Xformable(_c).AddScaleOp().Set(Gf.Vec3f(0.020, 0.120, 0.005))
+        _UP.CollisionAPI.Apply(_c.GetPrim())
 # ---------------------------------------------------------------- world + video
 from isaacsim.core.api import World
 _scn = st.GetPrimAtPath("/physicsScene"); SCN0 = {at.GetName(): at.Get() for at in _scn.GetAttributes() if at.HasAuthoredValue()}
@@ -542,6 +550,49 @@ if a.dual:
     json.dump(D, open(OUTP, "w"), indent=1, default=float); np.savez_compressed(os.path.splitext(OUTP)[0] + "_snaps.npz", tri=TRI, **SNAPS)
     P("DUAL_RESULT %s" % json.dumps(dict(peel=D["peel"], arc=D["arc"], D3_valid=D3["valid"], open_at_release_mm=D3["open_at_release_mm"], open_3s_mm=D3["at"]["3.0"]["open_mm"], exposure_post=D["events"]["post"]["exposure"], mug_move_mm=D["events"]["post"]["mug_move_mm"])))
     LOG.close(); app.close(); sys.exit(0)
+if a.gate > 0:
+    def R_to_q(R):
+        w = math.sqrt(max(0.0, 1 + R[0, 0] + R[1, 1] + R[2, 2]))/2; x = math.sqrt(max(0.0, 1 + R[0, 0] - R[1, 1] - R[2, 2]))/2
+        y = math.sqrt(max(0.0, 1 - R[0, 0] + R[1, 1] - R[2, 2]))/2; z = math.sqrt(max(0.0, 1 - R[0, 0] - R[1, 1] + R[2, 2]))/2
+        x = math.copysign(x, R[2, 1] - R[1, 2]); y = math.copysign(y, R[0, 2] - R[2, 0]); z = math.copysign(z, R[1, 0] - R[0, 1]); return [x, y, z, w]
+    gv = sv.create_rigid_body_view(["/World/gateA", "/World/gateB"]); GI = torch.tensor([0, 1], dtype=torch.int32, device=DEV)
+    def set_gate(cA, cB, R):
+        q = R_to_q(R); d = torch.tensor([[*cA, *q], [*cB, *q]], dtype=torch.float32, device=DEV); (lambda: gv.set_kinematic_targets(d, GI))() if False else None
+        try: gv.set_kinematic_targets(d.reshape(-1, 7), GI)
+        except Exception: gv.set_transforms(d, GI)
+    Pn = sheet_pts(); Gg = int(round(math.sqrt(len(Pn)))); kf = max(1, a.refine); c0, c1 = 11*kf, 25*kf               # mid-span columns, clear of the corner gussets
+    rows = lambda r0, r1: Pn[[r*Gg + c for r in range(r0, r1) for c in range(c0, c1 + 1)]]
+    E0 = rows(0, kf + 1).mean(0); inner = rows(3*kf, 4*kf + 1).mean(0)
+    ty = Pn[c1] - Pn[c0]; ty /= np.linalg.norm(ty); tx = inner - E0; tx -= ty*(tx @ ty); tx /= np.linalg.norm(tx); n = np.cross(tx, ty); n = n if n[2] > 0 else -n; tx = np.cross(ty, n)
+    Rg_ = np.c_[tx, ty, n]; cen = E0 + tx*0.008 + ty*0.0
+    # hinge (as in the arc): highest vertex hugging the +x wall in the mid band
+    band = np.array([(i % Gg) >= c0 and (i % Gg) <= c1 for i in range(len(Pn))]); hug = band & (np.abs(Pn[:, 0] - BOX_MAX[0]) < 0.012) & (Pn[:, 2] < BOX_TOP)
+    H = Pn[np.where(hug)[0][np.argmax(Pn[hug, 2])]].copy(); u = np.array([1.0, 0, 0]); zh = np.array([0, 0, 1.0]); yax = np.cross(-u, zh)
+    rel = cen - H; phi0 = math.degrees(math.atan2(rel[2], -(rel @ u))); Rr = float(math.hypot(rel @ u, rel[2]))
+    def colang(Pq):
+        out = []
+        for c in range(c0, c1 + 1, 2*kf):
+            q_ = Pq[[r*Gg + c for r in range(0, 3*kf)]].mean(0); out.append(round(math.degrees(math.atan2(q_[2] - H[2], -(q_[0] - H[0]))), 1))
+        return out
+    GT = dict(hinge=H.round(4).tolist(), phi0=round(phi0, 1), R_mm=round(Rr*1000, 1), cols=[c0, c1], ang_settled=colang(Pn))
+    def place(phi_deg, gap):
+        rot = _Rax(yax, math.radians(phi_deg - phi0)); c = H + rot @ (cen - H); R_ = rot @ Rg_; nn = R_[:, 2]
+        set_gate(c + nn*(gap/2 + 0.0025), c - nn*(gap/2 + 0.0025), R_)
+    for k in range(int(0.5/DT)):                                   # close from 30 mm to the clamp gap over 0.5 s
+        place(phi0, 0.03 + (a.gate_gap - 0.03)*(k + 1)/int(0.5/DT)); step(1)
+    step(int(0.3/DT)); GT["ang_closed"] = colang(sheet_pts())
+    n_ = int(3.0/DT)
+    for k in range(n_):
+        place(phi0 + (a.gate - phi0)*(k + 1)/n_, a.gate_gap); step(1)
+    step(int(0.3/DT)); Prel = sheet_pts(); GT["ang_at_release"] = colang(Prel); GT["exposure_held"] = round(mug_vis(Prel), 1)
+    for k in range(int(0.3/DT)): place(a.gate, a.gate_gap + (0.04 - a.gate_gap)*(k + 1)/int(0.3/DT)); step(1)
+    set_gate([0, 0, 3.0], [0, 0, 3.1], np.eye(3)); SB = []
+    fl_g = np.arange(0, 10*kf*Gg); d_rel = float(np.median(np.linalg.norm(Prel[fl_g] - _Pp[fl_g], axis=1)))
+    for k in range(6):
+        step(int(0.5/DT)); Pq = sheet_pts(); d_ = float(np.median(np.linalg.norm(Pq[fl_g] - _Pp[fl_g], axis=1)))
+        SB.append(dict(t=(k + 1)*0.5, back_ratio=round((d_rel - d_)/max(d_rel, 1e-6), 3), ang=colang(Pq), exposure=round(mug_vis(Pq), 1), mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1), nan=bool(np.isnan(Pq).any())))
+    GT["open_at_release_mm"] = round(d_rel*1000, 1); GT["after"] = SB
+    P("GATE %s" % json.dumps(GT)); json.dump(GT, open(OUTP, "w"), indent=1); LOG.close(); app.close(); sys.exit(0)
 if a.ridge3:
     RES3 = dict(steps=[], events={}); EMPTY_GAP = 1.8; FBODY = 0.028; MARG = 0.004; HAND_W = 0.012
     nr = 10*max(1, a.refine); FL = np.arange((G - nr)*G, G*G)                    # flap j35 = the last nr rows (same physical range for any refinement)
