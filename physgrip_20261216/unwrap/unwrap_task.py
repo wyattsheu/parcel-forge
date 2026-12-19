@@ -151,6 +151,10 @@ EDGES = np.unique(np.sort(np.r_[TRI[:, [0, 1]], TRI[:, [1, 2]], TRI[:, [0, 2]]],
 REST_LEN = np.linalg.norm(REST0[EDGES[:, 0]] - REST0[EDGES[:, 1]], axis=1)
 h_ = float(np.median(REST_LEN[REST_LEN < np.percentile(REST_LEN, 60)]))       # grid spacing (axis-aligned edges)
 FLAT = np.array([[i*h_, j*h_, 0.0] for j in range(G) for i in range(G)])
+SOLVER_REST_LEN = np.linalg.norm(FLAT[EDGES[:, 0]] - FLAT[EDGES[:, 1]], axis=1) if a.rest_flat else REST_LEN   # edge lengths of the rest shape the SOLVER actually uses
+def edge_ratios(Pq):
+    """(max stretch vs the solver's rest, max stretch vs the authored wrap geometry) - report both, never mix them"""
+    L_ = np.linalg.norm(Pq[EDGES[:, 0]] - Pq[EDGES[:, 1]], axis=1); return float((L_/SOLVER_REST_LEN).max()), float((L_/REST_LEN).max())
 mm = UsdGeom.Mesh.Define(st, SH); sp = mm.GetPrim()
 v3 = lambda X: Vt.Vec3fArray([Gf.Vec3f(*map(float, q)) for q in X])
 mm.GetPointsAttr().Set(v3(PTS0)); mm.GetFaceVertexCountsAttr().Set(Vt.IntArray([3]*len(TRI))); mm.GetFaceVertexIndicesAttr().Set(Vt.IntArray([int(i) for i in TRI.ravel()]))
@@ -391,7 +395,8 @@ print("[T] settle trace start: exposure %.1f%%" % mug_vis(_Pp), flush=True)
 while _t < a.settle - 1e-9:
     step(int(0.25/DT)); _t += 0.25; _Pn = sheet_pts()
     TR.append(dict(t=round(_t, 2), exposure=round(mug_vis(_Pn), 1), vmax_mm_s=round(float(np.linalg.norm(_Pn - _Pp, axis=1).max()/0.25*1000), 2),
-                   mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 2), zmax=round(float(_Pn[:, 2].max()), 4), nan=bool(np.isnan(_Pn).any())))
+                   mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 2), zmax=round(float(_Pn[:, 2].max()), 4), nan=bool(np.isnan(_Pn).any()),
+                   stretch_rest=round(edge_ratios(_Pn)[0], 4), stretch_wrap=round(edge_ratios(_Pn)[1], 4)))
     _Pp = _Pn
     if int(_t*4) % 4 == 0: print("[T] t %.2f s exposure %.1f%% vmax %.1f mm/s mug moved %.1f mm zmax %.4f" % (_t, TR[-1]["exposure"], TR[-1]["vmax_mm_s"], TR[-1]["mug_move_mm"], TR[-1]["zmax"]), flush=True)
 ROB = None
@@ -1113,8 +1118,11 @@ if a.robot:
     P("ROBOT_RESULT", json.dumps(dict(open_mm=ROB["flap_open_at_release_mm"], springback_ratio=ROB["springback_ratio"], exposure_post=EV["post"]["exposure"], contact=EV["post"]["contact_max_N"])))
     _Pp = Pn
 REC_U = dict(args=vars(a), trace=TR, robot=ROB, start_exposure=TR[0]["exposure"] if TR else None, end_exposure=TR[-1]["exposure"] if TR else None,
-             stretch=float((np.linalg.norm(_Pp[EDGES[:, 0]] - _Pp[EDGES[:, 1]], axis=1)/REST_LEN).max()))
-P("RESULT", json.dumps(dict(end_exposure=REC_U["end_exposure"], end_vmax=TR[-1]["vmax_mm_s"] if TR else None, mug_move=TR[-1]["mug_move_mm"] if TR else None, stretch=round(REC_U["stretch"], 3))))
+             stretch_vs_solver_rest=edge_ratios(_Pp)[0], stretch_vs_wrap_geometry=edge_ratios(_Pp)[1], rest_kind="flat grid" if a.rest_flat else "authored wrap",
+             stretch_vs_solver_rest_peak_settle=max([r.get("stretch_rest", 0.0) for r in TR] or [0.0]))
+P("RESULT", json.dumps(dict(end_exposure=REC_U["end_exposure"], end_vmax=TR[-1]["vmax_mm_s"] if TR else None, mug_move=TR[-1]["mug_move_mm"] if TR else None,
+                            rest_kind=REC_U["rest_kind"], stretch_vs_solver_rest=round(REC_U["stretch_vs_solver_rest"], 4), stretch_vs_wrap_geometry=round(REC_U["stretch_vs_wrap_geometry"], 4),
+                            stretch_vs_solver_rest_peak_settle=round(REC_U["stretch_vs_solver_rest_peak_settle"], 4))))
 json.dump(REC_U, open(OUTP, "w"), indent=1, default=float)
 np.savez_compressed(os.path.splitext(OUTP)[0] + ".npz", P_end=_Pp, P_start=PTS0, tri=TRI, mug_end=mug_T(), mug_start=_M0)
 # scene dump for grasp_feasibility_sweep.py (carton collision cubes, mug collision meshes at the settled pose, settled wrap)
