@@ -1,0 +1,123 @@
+{
+ "aborted": "no_verified_hold_at_close",
+ "events": {
+  "pre": {
+   "t": 3.68,
+   "exposure": 0.0,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    10.0,
+    10.0
+   ],
+   "pad_gap_mm": 8.8,
+   "f_finger_N": [
+    -0.092,
+    0.092
+   ],
+   "hand": [
+    0.3068,
+    -0.0302,
+    1.1463
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.4,
+   "ik": [
+    0.026879549331978194,
+    0.003363903549303616
+   ]
+  },
+  "pressed": {
+   "t": 10.18,
+   "exposure": 0.0,
+   "between_pads": 8,
+   "pinched": 3,
+   "strip": 0,
+   "q_mm": [
+    10.0,
+    10.0
+   ],
+   "pad_gap_mm": 8.79,
+   "f_finger_N": [
+    -0.091,
+    0.102
+   ],
+   "hand": [
+    0.2922,
+    -0.0592,
+    1.0308
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 5.0,
+   "ik": [
+    0.0003198097383191092,
+    4.335050790375603e-05
+   ]
+  },
+  "closed": {
+   "t": 12.18,
+   "exposure": 0.0,
+   "between_pads": 4,
+   "pinched": 2,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    -0.093,
+    0.093
+   ],
+   "hand": [
+    0.2922,
+    -0.0592,
+    1.0308
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 5.2
+  },
+  "hold_closed": {
+   "n_strip_target": 0,
+   "f_min_N": 0.093,
+   "gap_mm": 1.8,
+   "gap_empty_mm": 1.8,
+   "ok": false
+  },
+  "abort": {
+   "reason": "no_verified_hold_at_close",
+   "coll_first": null,
+   "coll_hard": null,
+   "mug_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "box_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "hold": {
+    "n_strip_target": 0,
+    "f_min_N": 0.093,
+    "gap_mm": 1.8,
+    "gap_empty_mm": 1.8,
+    "ok": false
+   }
+  }
+ }
+}
