@@ -23,7 +23,7 @@ ap.add_argument("--hold_s", type=float, default=0.0, help=">0: after the close, 
 ap.add_argument("--dual", type=int, default=0, help="1 = two-arm flap opening: right arm at --gpR, left arm at --gpL (sweep poses on the same flap edge), force-style close, alternating 5 mm peel steps toward the hinge, then a hinge arc, simultaneous release"); ap.add_argument("--gpR", default=""); ap.add_argument("--gpL", default=""); ap.add_argument("--dual_flap", default="j0")
 ap.add_argument("--peel_total", type=float, default=0.0, help=">0: state-driven peel: 5 mm peel steps toward the fold with a hold check; when the hold weakens (gap < 0.8 mm or force < 0.8 N) re-grasp (open, back off 15 mm, re-insert 20 mm, close); stop at this total peel; then carry over the wall in small checked steps"); ap.add_argument("--weak_force", type=float, default=0.0, help="re-grasp when either finger force falls below this (N); 0 = vertex count only (old behaviour)"); ap.add_argument("--rg_extra", type=float, default=0.0, help="re-grasp re-insertion depth beyond the previous grasp (m); the sheet slides out toward the tip, so >0 re-catches the edge"); ap.add_argument("--coll_abort", type=float, default=20.0, help="hard-contact safe exit: palm/finger vs mug force above this (N)"); ap.add_argument("--coll_abort_box", type=float, default=60.0, help="... vs carton (N)")
 ap.add_argument("--hold_f", type=float, default=0.3, help="hold check: both finger forces >= this (N; empty close ~0.12 N)"); ap.add_argument("--hold_strip", type=int, default=2, help="hold check: >= this many vertices of the TARGET flap under the real 10 mm strip")
-ap.add_argument("--trial_lift", default="", help="comma list of lift heights in mm (e.g. 5,10): after a verified close, lift along +z in these steps, measure how far the pinched sheet follows, then stop (no peel/arc)")
+ap.add_argument("--q7_seed", type=float, default=float("nan"), help="joint-7 seed (rad) set before the approach, as found by the IK screen"); ap.add_argument("--trial_lift", default="", help="comma list of lift heights in mm (e.g. 5,10): after a verified close, lift along +z in these steps, measure how far the pinched sheet follows, then stop (no peel/arc)")
 ap.add_argument("--max_regrasp", type=int, default=8)
 ap.add_argument("--regrasp", type=int, default=0, help="N cycles of: peel until just before the grip weakens (<= peel_step*k mm), open, back off, re-insert deeper, close"); ap.add_argument("--rg_peel", type=float, default=0.010); ap.add_argument("--rg_deeper", type=float, default=0.010)
 ap.add_argument("--g_peel", type=int, default=0, help="1 = after closing, peel: move up and toward the flap fold in 5 mm steps with a hold check each step (early stop on slip)"); ap.add_argument("--g_qopen", type=float, default=40.0, help="finger opening (mm per side) used for the approach/insertion"); ap.add_argument("--g_pose", default="", help="JSON from the pitched feasibility sweep: {edge, tip, approach, closing}; overrides the top-down gather grasp"); ap.add_argument("--robot", type=int, default=0, help="1 = run the gather-pinch flap opening after the settle"); ap.add_argument("--g_flap", default="j0"); ap.add_argument("--g_frac", type=float, default=0.45, help="grasp point along the flap, from its free edge (0) to the carton wall (1)"); ap.add_argument("--g_press", type=float, default=0.004); ap.add_argument("--g_close", type=float, default=6.0); ap.add_argument("--g_lift", type=float, default=0.06); ap.add_argument("--g_out", type=float, default=0.06, help="how far beyond the carton wall to lay the flap (m)"); ap.add_argument("--post", type=float, default=4.0); ap.add_argument("--g_flip", type=int, default=0)
@@ -821,7 +821,7 @@ if a.robot:
         _gp = json.loads(a.g_pose); d_ap = np.array(_gp["approach"], float); c_cl = np.array(_gp["closing"], float)
         d_ap /= np.linalg.norm(d_ap); c_cl -= d_ap*(c_cl @ d_ap); c_cl /= np.linalg.norm(c_cl)
         Rg = np.c_[np.cross(c_cl, d_ap), c_cl, d_ap]; tip_c = np.array(_gp["tip"], float)
-        if "v" in _gp and "ref" in _gp and a.refine == 1:                     # track the edge: shift the tip by this run's settled displacement of the swept edge vertex
+        if "v" in _gp and "ref" in _gp:                                          # track the edge (any refine; v/ref on this run's grid): shift the tip by this run's settled displacement of the swept edge vertex
             _sh = _Pp[int(_gp["v"])] - np.array(_gp["ref"], float); tip_c = tip_c + _sh
             P("g_pose tracking: edge vertex %d moved %s mm since the sweep; tip shifted" % (int(_gp["v"]), (_sh*1000).round(1).tolist()))
         P("g_pose from the feasibility sweep: edge %s, tip %s, approach %s (%.0f deg below horizontal), closing %s"
@@ -905,6 +905,11 @@ if a.robot:
             np.savez_compressed(os.path.splitext(OUTP)[0] + "_snaps.npz", tri=TRI, **SNAPS); LOG.close(); app.close(); sys.exit(0)
         return Pn
     TGT[IF] = a.g_qopen/1000.0; fingers(a.g_qopen, 0.3)
+    if not math.isnan(a.q7_seed): TGT[IA[6]] = a.q7_seed; step(int(1.0/DT), None); P("joint-7 seed %.2f rad before the approach" % a.q7_seed)
+    _Pnow = sheet_pts()
+    if "v" in _gp and "ref" in _gp:                                            # re-measure the edge right before descending (sheet/mug moved since the static scoring)
+        _sh2 = _Pnow[int(_gp["v"])] - (tip_c - np.array(_gp["tip"], float) + np.array(_gp["ref"], float)); tip_c = tip_c + _sh2
+        P("pre-descent re-measure: vertex %d is %s mm from where the pose expects it; tip shifted" % (int(_gp["v"]), (_sh2*1000).round(1).tolist()))
     T_pre = hand_pose_for_tip(tip_c - Rg[:, 2]*0.12, Rg); err = go(T_pre, speed=0.2, settle=0.5, phase="approach"); snap("pre", ik=err)
     T_g = hand_pose_for_tip(tip_c, Rg); err = go(T_g, speed=0.02, settle=0.5, phase="press"); snap("pressed", ik=err)
     fingers(a.g_close, 1.5); step(int(0.5/DT), T_g); snap("closed")
