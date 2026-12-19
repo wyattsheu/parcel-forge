@@ -1,0 +1,165 @@
+{
+ "aborted": "no_verified_hold_at_close",
+ "events": {
+  "pre": {
+   "t": 4.7,
+   "exposure": 0.0,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    20.0,
+    20.0
+   ],
+   "pad_gap_mm": 28.8,
+   "f_finger_N": [
+    0.136,
+    -0.136
+   ],
+   "hand": [
+    0.4082,
+    0.0325,
+    1.1267
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.4,
+   "ik_pre": [
+    6.475788669356134,
+    0.04772120488584328
+   ]
+  },
+  "servo_descent": {
+   "steps": 54,
+   "first": [
+    [
+     5.6,
+     2.7,
+     256.3,
+     0.9,
+     0
+    ]
+   ],
+   "last": [
+    [
+     -5.0,
+     -1.6,
+     144.4,
+     0.3,
+     0
+    ],
+    [
+     -5.4,
+     -1.2,
+     141.7,
+     0.3,
+     0
+    ],
+    [
+     -5.6,
+     -1.3,
+     139.3,
+     0.4,
+     0
+    ]
+   ],
+   "cum_mm": [
+    -6.1,
+    1.5
+   ],
+   "yfrozen": false,
+   "arrived": true,
+   "why": null
+  },
+  "pressed": {
+   "t": 14.55,
+   "exposure": 0.0,
+   "between_pads": 11,
+   "pinched": 9,
+   "strip": 1,
+   "q_mm": [
+    19.96,
+    19.96
+   ],
+   "pad_gap_mm": 28.72,
+   "f_finger_N": [
+    0.147,
+    -0.076
+   ],
+   "hand": [
+    0.356,
+    -0.0154,
+    1.0447
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.9,
+   "ik": [
+    0.0,
+    0.0
+   ]
+  },
+  "closed": {
+   "t": 16.55,
+   "exposure": 0.0,
+   "between_pads": 8,
+   "pinched": 3,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.138,
+    -0.137
+   ],
+   "hand": [
+    0.356,
+    -0.0154,
+    1.0447
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 5.2
+  },
+  "hold_closed": {
+   "n_strip_target": 0,
+   "f_min_N": 0.137,
+   "gap_mm": 1.8,
+   "gap_empty_mm": 1.8,
+   "ok": false
+  },
+  "abort": {
+   "reason": "no_verified_hold_at_close",
+   "coll_first": null,
+   "coll_hard": null,
+   "mug_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "box_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "hold": {
+    "n_strip_target": 0,
+    "f_min_N": 0.137,
+    "gap_mm": 1.8,
+    "gap_empty_mm": 1.8,
+    "ok": false
+   }
+  }
+ }
+}
