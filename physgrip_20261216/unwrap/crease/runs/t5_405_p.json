@@ -1,0 +1,63 @@
+{
+ "aborted": "hard_contact",
+ "events": {
+  "pre": {
+   "t": 4.77,
+   "exposure": 0.0,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    20.0,
+    20.0
+   ],
+   "pad_gap_mm": 28.8,
+   "f_finger_N": [
+    -0.117,
+    0.117
+   ],
+   "hand": [
+    0.3408,
+    -0.0369,
+    1.1443
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.4,
+   "ik_pre": [
+    0.006566991813582906,
+    0.0037756342276827146
+   ]
+  },
+  "abort": {
+   "reason": "hard_contact",
+   "coll_first": {
+    "t": 17.875,
+    "body": "left finger",
+    "with_": "mug",
+    "F": 2.12,
+    "phase": "press"
+   },
+   "coll_hard": {
+    "t": 18.171,
+    "body": "left finger",
+    "with_": "mug",
+    "F": 20.37,
+    "phase": "press"
+   },
+   "mug_max": [
+    21.39,
+    0.0,
+    0.0
+   ],
+   "box_max": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ }
+}

@@ -23,7 +23,7 @@ ap.add_argument("--hold_s", type=float, default=0.0, help=">0: after the close, 
 ap.add_argument("--dual", type=int, default=0, help="1 = two-arm flap opening: right arm at --gpR, left arm at --gpL (sweep poses on the same flap edge), force-style close, alternating 5 mm peel steps toward the hinge, then a hinge arc, simultaneous release"); ap.add_argument("--gpR", default=""); ap.add_argument("--gpL", default=""); ap.add_argument("--dual_flap", default="j0")
 ap.add_argument("--peel_total", type=float, default=0.0, help=">0: state-driven peel: 5 mm peel steps toward the fold with a hold check; when the hold weakens (gap < 0.8 mm or force < 0.8 N) re-grasp (open, back off 15 mm, re-insert 20 mm, close); stop at this total peel; then carry over the wall in small checked steps"); ap.add_argument("--weak_force", type=float, default=0.0, help="re-grasp when either finger force falls below this (N); 0 = vertex count only (old behaviour)"); ap.add_argument("--rg_extra", type=float, default=0.0, help="re-grasp re-insertion depth beyond the previous grasp (m); the sheet slides out toward the tip, so >0 re-catches the edge"); ap.add_argument("--coll_abort", type=float, default=20.0, help="hard-contact safe exit: palm/finger vs mug force above this (N)"); ap.add_argument("--coll_abort_box", type=float, default=60.0, help="... vs carton (N)")
 ap.add_argument("--hold_f", type=float, default=0.3, help="hold check: both finger forces >= this (N; empty close ~0.12 N)"); ap.add_argument("--hold_strip", type=int, default=2, help="hold check: >= this many vertices of the TARGET flap under the real 10 mm strip")
-ap.add_argument("--q7_seed", type=float, default=float("nan"), help="joint-7 seed (rad) set before the approach, as found by the IK screen"); ap.add_argument("--servo_descent", type=int, default=0, help="1 = descend from the pre-pose in 2 mm steps, re-centring the hand on the observed target edge vertex v (hand x and y) each step (perception-style servo; the sheet is only touched by contact)"); ap.add_argument("--trial_lift", default="", help="comma list of lift heights in mm (e.g. 5,10): after a verified close, lift along +z in these steps, measure how far the pinched sheet follows, then stop (no peel/arc)")
+ap.add_argument("--q7_seed", type=float, default=float("nan"), help="joint-7 seed (rad) set before the approach, as found by the IK screen"); ap.add_argument("--servo_descent", type=int, default=0, help="1 = descend from the pre-pose in 2 mm steps, re-centring the hand on the observed target edge vertex v (hand x and y) each step (perception-style servo; the sheet is only touched by contact)"); ap.add_argument("--servo_lim", type=float, default=6.0, help="mm, bound on the cumulative lateral servo correction per axis"); ap.add_argument("--trial_lift", default="", help="comma list of lift heights in mm (e.g. 5,10): after a verified close, lift along +z in these steps, measure how far the pinched sheet follows, then stop (no peel/arc)")
 ap.add_argument("--max_regrasp", type=int, default=8)
 ap.add_argument("--regrasp", type=int, default=0, help="N cycles of: peel until just before the grip weakens (<= peel_step*k mm), open, back off, re-insert deeper, close"); ap.add_argument("--rg_peel", type=float, default=0.010); ap.add_argument("--rg_deeper", type=float, default=0.010)
 ap.add_argument("--g_peel", type=int, default=0, help="1 = after closing, peel: move up and toward the flap fold in 5 mm steps with a hold check each step (early stop on slip)"); ap.add_argument("--g_qopen", type=float, default=40.0, help="finger opening (mm per side) used for the approach/insertion"); ap.add_argument("--g_pose", default="", help="JSON from the pitched feasibility sweep: {edge, tip, approach, closing}; overrides the top-down gather grasp"); ap.add_argument("--robot", type=int, default=0, help="1 = run the gather-pinch flap opening after the settle"); ap.add_argument("--g_flap", default="j0"); ap.add_argument("--g_frac", type=float, default=0.45, help="grasp point along the flap, from its free edge (0) to the carton wall (1)"); ap.add_argument("--g_press", type=float, default=0.004); ap.add_argument("--g_close", type=float, default=6.0); ap.add_argument("--g_lift", type=float, default=0.06); ap.add_argument("--g_out", type=float, default=0.06, help="how far beyond the carton wall to lay the flap (m)"); ap.add_argument("--post", type=float, default=4.0); ap.add_argument("--g_flip", type=int, default=0)
@@ -855,11 +855,11 @@ if a.robot:
         json.dump(dict(aborted=reason, events=EV), open(OUTP, "w"), indent=1, default=float)
         np.savez_compressed(os.path.splitext(OUTP)[0] + "_snaps.npz", tri=TRI, **SNAPS); LOG.close(); app.close(); sys.exit(0)
     _go_raw = go; _fingers_raw = fingers
-    def safe_exit():
+    def safe_exit(reason="hard_contact"):
         try:
             _fingers_raw(max(a.g_qopen, 15.0), 0.3); Th_ = hand_T(); Tb_ = Th_.copy(); Tb_[:3, 3] -= Th_[:3, 2]*0.05; _go_raw(Tb_, speed=0.05, settle=0.1, phase="safe_exit")
         except Exception: pass
-        abort_run("hard_contact")
+        abort_run(reason)
     def go(T1, speed=a.speed, settle=0.3, phase=None):
         r_ = _go_raw(T1, speed=speed, settle=settle, phase=phase)
         if COLL["hard"] is not None: safe_exit()
@@ -886,6 +886,9 @@ if a.robot:
         if ok and follow_dir is not None:
             P0_ = sheet_pts()[ids].copy(); Th_ = hand_T(); T2 = Th_.copy(); T2[:3, 3] += follow_dir*0.003; _go_raw(T2, speed=0.01, settle=0.2, phase="follow")
             dmv = float(np.median((sheet_pts()[ids] - P0_) @ follow_dir))*1000; rec["follow_mm_of_3"] = round(dmv, 2); ok = ok and dmv >= 1.8
+        if not ok and follow_dir is not None and len(ids) > 0:      # diagnostic only (does not change ok)
+            P0_ = sheet_pts()[ids].copy(); Th_ = hand_T(); T2 = Th_.copy(); T2[:3, 3] += follow_dir*0.003; _go_raw(T2, speed=0.01, settle=0.2, phase="follow")
+            rec["diag_follow_mm_of_3"] = round(float(np.median((sheet_pts()[ids] - P0_) @ follow_dir))*1000, 2)
         rec["ok"] = bool(ok); EV["hold_" + tag] = rec; P("HOLD_CHECK %s %s" % (tag, json.dumps(rec))); return ok, rec
     def snap(tag, **kw):
         Pn = sheet_pts(); Th = hand_T(); q = qpos()
@@ -913,17 +916,34 @@ if a.robot:
     T_pre = hand_pose_for_tip(tip_c - Rg[:, 2]*0.12, Rg); err = go(T_pre, speed=0.2, settle=0.5, phase="approach"); snap("pre", ik_pre=err)
     if err[0] > 10.0 or err[1] > 5.0: abort_run("ik_pre", err=err)          # the pre-pose only needs to be roughly right (the descent re-solves IK; grasp still held to 5 mm / 3 deg)
     if a.servo_descent and "v" in _gp:
-        vT = int(_gp["v"]); Tc = hand_pose_for_tip(tip_c - Rg[:, 2]*0.12, Rg); SVD = []
-        z_goal = TIP - float(_gp.get("straddle", 0.02)) if "straddle" in _gp else None
-        for k_ in range(70):                                   # up to 140 mm
-            Pn_ = sheet_pts(); Lv = (np.linalg.inv(hand_T()) @ np.r_[Pn_[vT], 1.0])[:3]             # v in the current hand frame
-            dz = Lv[2] - (TIP - 0.020)                            # want v 20 mm behind the fingertip (inside the flush strip)
-            if dz <= 0.001: break
-            corr = Rg[:, 0]*(0.8*Lv[0]) + Rg[:, 1]*(0.8*Lv[1])     # recentre across the strip width (x) and the closing axis (y)
-            Tc = Tc.copy(); Tc[:3, 3] += corr + Rg[:, 2]*min(0.002, dz); _go_raw(Tc, speed=0.02, settle=0.05, phase="press")
-            if COLL["hard"] is not None: safe_exit()
-            SVD.append([round(float(x)*1000, 1) for x in Lv])
-        EV["servo_descent"] = dict(steps=len(SVD), first=SVD[:1], last=SVD[-3:]); P("SERVO_DESCENT %s" % json.dumps(EV["servo_descent"]))
+        # servo descent v2 (2026-12-19): no windup (track lag checked every step), bounded lateral correction (stays in the
+        # path-checked corridor), closing-axis correction frozen once the fingers touch anything, abort on first finger/palm
+        # contact with the mug during descent, and abort if v never reaches the strip.
+        vT = int(_gp["v"]); Tc = hand_pose_for_tip(tip_c - Rg[:, 2]*0.12, Rg); SVD = []; cum = np.zeros(2); yfrozen = False
+        try: f0 = tn(arm.get_dof_projected_joint_forces()).reshape(-1)[IF].copy()
+        except Exception: f0 = np.zeros(2)
+        arrived = False; why = None
+        for k_ in range(80):                                   # up to 160 mm
+            Pn_ = sheet_pts(); Lv = (np.linalg.inv(hand_T()) @ np.r_[Pn_[vT], 1.0])[:3]
+            dz = Lv[2] - (TIP - 0.020)
+            if dz <= 0.001: arrived = True; break
+            try: fn = tn(arm.get_dof_projected_joint_forces()).reshape(-1)[IF]
+            except Exception: fn = f0
+            if not yfrozen and np.abs(fn - f0).max() > 0.1: yfrozen = True
+            dx = float(np.clip(0.8*Lv[0], -a.servo_lim/1000 - cum[0], a.servo_lim/1000 - cum[0]))
+            dy = 0.0 if yfrozen else float(np.clip(0.8*Lv[1], -a.servo_lim/1000 - cum[1], a.servo_lim/1000 - cum[1]))
+            cum += [dx, dy]
+            Tc = Tc.copy(); Tc[:3, 3] += Rg[:, 0]*dx + Rg[:, 1]*dy + Rg[:, 2]*min(0.002, dz); _go_raw(Tc, speed=0.02, settle=0.05, phase="press")
+            lag = float(np.linalg.norm(hand_T()[:3, 3] - Tc[:3, 3]))*1000
+            SVD.append([round(float(x)*1000, 1) for x in Lv] + [round(lag, 1), int(yfrozen)])
+            if COLL["first"] is not None and COLL["first"].get("with_") == "mug": why = "descent_contact_mug"; break
+            if COLL["hard"] is not None: why = "hard_contact"; break
+            if lag > 4.0: why = "servo_lag"; break
+            if abs(Lv[0]) > 0.005 + 1e-4 and abs(cum[0]) >= a.servo_lim/1000 - 1e-6: why = "servo_off_corridor"; break
+        EV["servo_descent"] = dict(steps=len(SVD), first=SVD[:1], last=SVD[-3:], cum_mm=(cum*1000).round(1).tolist(), yfrozen=yfrozen, arrived=arrived, why=why)
+        P("SERVO_DESCENT %s" % json.dumps(EV["servo_descent"]))
+        if why is not None: safe_exit(why)
+        if not arrived: safe_exit("servo_not_arrived")
         T_g = hand_T(); err = (0.0, 0.0); snap("pressed", ik=err)
     else:
         T_g = hand_pose_for_tip(tip_c, Rg); err = go(T_g, speed=0.02, settle=0.5, phase="press"); snap("pressed", ik=err)
