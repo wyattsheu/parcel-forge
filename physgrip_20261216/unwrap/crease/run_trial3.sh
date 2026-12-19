@@ -11,7 +11,7 @@ python3 - "$R/scr_${PFX}_screen.json" > $R/${PFX}_list.txt <<'PYX'
 import json, sys, numpy as np
 O = json.load(open(sys.argv[1])); P0 = np.load("unwrap/crease/runs/d0_A_scene.npz", allow_pickle=True)["P0"]; n = 0
 for o in O:
-    if o["grasp_err"] and o["grasp_err"][0] < 5 and o["grasp_err"][1] < 3 and n < 4:
+    if o["grasp_err"] and o["grasp_err"][0] < 5 and o["grasp_err"][1] < 3 and n < 6:
         g = dict(edge=o["edge"], tip=o["tip"], approach=o["approach"], closing=o["closing"], v=o["v"], ref=P0[o["v"]].round(5).tolist())
         print("%d_%s\t%s\t%s\t%s\t%s" % (o["idx"], "p" if o["sign"] > 0 else "n", o["edge"], o["q_open_mm"], "nan" if o.get("seed") is None else o["seed"], json.dumps(g))); n += 1
 PYX

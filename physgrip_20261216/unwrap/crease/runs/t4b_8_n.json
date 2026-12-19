@@ -1,0 +1,110 @@
+{
+ "aborted": "empty_close",
+ "events": {
+  "pre": {
+   "t": 4.7,
+   "exposure": 0.0,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    10.0,
+    10.0
+   ],
+   "pad_gap_mm": 8.8,
+   "f_finger_N": [
+    0.136,
+    -0.136
+   ],
+   "hand": [
+    0.4081,
+    0.0324,
+    1.1275
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.4,
+   "ik_pre": [
+    6.387836600815734,
+    0.047321553400621906
+   ]
+  },
+  "pressed": {
+   "t": 11.13,
+   "exposure": 0.0,
+   "between_pads": 4,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    9.99,
+    9.99
+   ],
+   "pad_gap_mm": 8.78,
+   "f_finger_N": [
+    0.138,
+    -0.102
+   ],
+   "hand": [
+    0.3622,
+    -0.0221,
+    1.0325
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 5.0,
+   "ik": [
+    0.0006754072959809817,
+    6.0923638995532186e-05
+   ]
+  },
+  "closed": {
+   "t": 13.13,
+   "exposure": 0.0,
+   "between_pads": 4,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    6.5,
+    6.5
+   ],
+   "pad_gap_mm": 1.8,
+   "f_finger_N": [
+    0.138,
+    -0.134
+   ],
+   "hand": [
+    0.3622,
+    -0.0221,
+    1.0325
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 5.0
+  },
+  "abort": {
+   "reason": "empty_close",
+   "coll_first": null,
+   "coll_hard": null,
+   "mug_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "box_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "gap_mm": 1.8
+  }
+ }
+}
