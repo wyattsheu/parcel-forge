@@ -26,6 +26,8 @@ HL7 = sub(np.vstack([allmesh(B + "panda_hand"), allmesh(B + "fr3v2_1_link7")]), 
 LF = sub(allmesh(B + "panda_leftfinger/CustomGripper/geometry"), 1500); RF = sub(allmesh(B + "panda_rightfinger/CustomGripper/geometry"), 1500)
 def body_at(q): return np.vstack([HL7, LF + np.array([0, q - 0.040, 0]), RF - np.array([0, q - 0.040, 0])])
 pad_box = lambda L, q: (np.abs(L[:, 0]) <= 0.0105) & (np.abs(L[:, 1]) <= (q - QOFF)) & (L[:, 2] >= TIP - 0.08) & (L[:, 2] <= TIP)
+if os.environ.get("STRIP") == "1":      # real FR3 CustomGripper inner face: 10 mm wide, flush only at hand z 0.122-0.142 and 0.152-tip
+    pad_box = lambda L, q: (np.abs(L[:, 0]) <= 0.005) & (np.abs(L[:, 1]) <= (q - QOFF)) & (((L[:, 2] >= 0.122) & (L[:, 2] <= 0.142)) | ((L[:, 2] >= 0.152) & (L[:, 2] <= TIP)))
 
 # real mug occupancy (mug body frame -> world at the settled pose)
 g = st.GetPrimAtPath("/World/mug/geo"); Mg = np.array(xc.GetLocalToWorldTransform(g), float).T; Tm0 = np.array(xc.GetLocalToWorldTransform(st.GetPrimAtPath("/World/mug")), float).T
@@ -75,6 +77,44 @@ BODY_CACHE = {}
 def bodyq(q):
     if q not in BODY_CACHE: BODY_CACHE[q] = np.c_[body_at(q), np.ones(len(HL7) + len(LF) + len(RF))].T
     return BODY_CACHE[q]
+if os.environ.get("CANDCHECK"):
+    # [cand] score saved free poses: orthogonalised frame, real-strip points on the TARGET flap within +-6 rows/cols of v,
+    # full approach-path collision (tip-0.12*d -> tip) and closing stroke, against mug / table / carton; keeps q_open_mm, v, straddle
+    src, outp = os.environ["CANDCHECK"].split(",")
+    FREE = json.load(open(src))["free"]; rcv = np.array([divmod(i, G) for i in range(len(P0))]); kf = (G - 1)//35
+    def flap_of(r): return "j0" if r < 10*kf else ("j35" if r >= G - 10*kf else "")
+    OUT = []
+    for idx, fr in enumerate(FREE):
+        if fr["lids"] != "lids162" or fr["edge"] not in ("j0", "j35"): continue
+        d = np.array(fr["approach"], float); d /= np.linalg.norm(d); c = np.array(fr["closing"], float); c -= d*(c @ d); c /= np.linalg.norm(c)
+        R = np.c_[np.cross(c, d), c, d]; tip = np.array(fr["tip"], float); q = fr["q_open_mm"]/1000.0; v = fr["v"]
+        Hw = np.eye(4); Hw[:3, :3] = R; Hw[:3, 3] = tip - d*TIP
+        Lw = (np.linalg.inv(Hw) @ np.c_[P0, np.ones(len(P0))].T).T[:, :3]; ins = np.where(pad_box(Lw, q))[0]
+        tgt = [i for i in ins if flap_of(rcv[i, 0]) == fr["edge"]]
+        near = [i for i in tgt if abs(rcv[i, 0] - rcv[v, 0]) <= 6 and abs(rcv[i, 1] - rcv[v, 1]) <= 6]
+        rec = dict(idx=idx, edge=fr["edge"], v=v, straddle=fr["straddle"], q_open_mm=fr["q_open_mm"], tilt=fr["tilt"], approach_down_deg=fr["approach_down_deg"],
+                   n_strip=int(len(ins)), n_target=len(tgt), n_near=len(near), tip=fr["tip"], approach=d.round(4).tolist(), closing=c.round(4).tolist())
+        rec["coarse_ok"] = bool(len(ins) >= 4 and len(near) == len(ins))
+        hits = set(); first = None
+        for kk, s_ in enumerate(np.linspace(0.12, 0.0, 13)):                  # approach path at q_open
+            H2 = Hw.copy(); H2[:3, 3] -= d*s_; Wq = (H2 @ bodyq(q)).T[:, :3]
+            h_ = set()
+            if (Wq[:, 2] < TABLE_Z + 0.002).any(): h_.add("table")
+            if in_mug(Wq).any(): h_.add("mug")
+            h_ |= {x for x in cube_hits(Wq) if not x.startswith("lid")}
+            if h_ and first is None: first = (round(float(s_)*1000), sorted(h_))
+            hits |= h_
+        for qq in np.linspace(q, 0.0066, 5):                                   # closing stroke at the tip
+            Wq = (Hw @ bodyq(float(qq))).T[:, :3]
+            if in_mug(Wq).any(): hits.add("mug(close)")
+        rec["path_hits"] = sorted(hits); rec["first_hit_mm_before_tip"] = first; rec["path_ok"] = not hits
+        OUT.append(rec)
+    json.dump(OUT, open(outp, "w"), indent=1)
+    ok = [r for r in OUT if r["coarse_ok"] and r["path_ok"]]
+    print("CANDCHECK j0/j35 lids162: %d  coarse_ok %d  coarse+path_ok %d  (straddle 0.02: %d)" % (len(OUT), sum(r["coarse_ok"] for r in OUT), len(ok), sum(r["straddle"] < 0.03 for r in ok)))
+    for want in (237, 81, 82, 83):
+        r = next((r for r in OUT if r["idx"] == want), None); print("#%d" % want, json.dumps(r) if r else "not j0/j35-lids162")
+    sys.exit(0)
 for nm, ev in edges.items():
     for v in ev[1:-1][::3]:
         v = int(v); n = vn[v]
