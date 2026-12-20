@@ -17,6 +17,7 @@ ap.add_argument("--kin", type=float, default=0.0, help="> 0: pads kinematic, scr
 ap.add_argument("--cim", type=int, default=1, help="physxDeformableBody:collisionIterationMultiplier (surface collision substeps)"); ap.add_argument("--cpuf", type=int, default=1, help="physxDeformableBody:collisionPairUpdateFrequency")
 ap.add_argument("--gmul", type=float, default=1.0, help="gravity multiplier applied after the close (load test), before the lift")
 ap.add_argument("--bite_mm", type=float, default=12.0, help="pad bottoms this far below the plate top"); ap.add_argument("--pad_y_mm", type=float, default=0.0, help="pad centre offset along the plate width (y); plate half-width 30 mm, so 30 = half the 10 mm pad over the plate"); ap.add_argument("--tilt_deg", type=float, default=0.0, help="gripper rotated about y through the plate top edge: angle between plate normal and closing axis")
+ap.add_argument("--finger_mesh", type=int, default=0, help="1 = pads use the REAL FR3 CustomGripper finger collision mesh (convexDecomposition, as in the scene) instead of flat boxes; tip at the pad bottom")
 ap.add_argument("--out", required=True)
 a = ap.parse_args()
 from isaacsim import SimulationApp
@@ -129,12 +130,36 @@ QY = Gf.Quatf(math.cos(_th/2), Gf.Vec3f(0, math.sin(_th/2), 0)); YOFF = a.pad_y_
 B0 = PIV + RY @ (np.array([0, 0, ZP + PH/2 + 0.02]) - PIV) + np.array([0, YOFF, 0])
 bx = UsdGeom.Xform.Define(st, "/World/base"); bx.AddTranslateOp().Set(Gf.Vec3d(*map(float, B0))); bx.AddOrientOp().Set(QY); base = bx.GetPrim()
 UsdPhysics.RigidBodyAPI.Apply(base).CreateKinematicEnabledAttr(True)
+FINGER = {}
+if a.finger_mesh:                                   # real FR3 finger collision meshes, hand frame (fingers at q = 0.040 in the USD), mapped to pad-local frames
+    _src = Usd.Stage.Open("/isaac-sim/test_scripts/wyattsheu/bobble_warp/dualarm_fr3_v3_volwrap_20261215/dualarm_fr3_v3_volwrap_20261215/dualarm_fr3_carton_wrap.usd")
+    _xc = UsdGeom.XformCache(); _B = "/World/FrankaDualARM_with_WorkTable/RightARM/Geometry/base/"; _TIP = 0.1574
+    _H = np.array(_xc.GetLocalToWorldTransform(_src.GetPrimAtPath(_B + "panda_hand")), float).T
+    for _nm in ("panda_leftfinger", "panda_rightfinger"):
+        _g = _src.GetPrimAtPath(_B + _nm + "/CustomGripper/geometry"); _M = np.array(_xc.GetLocalToWorldTransform(_g), float).T; _m = UsdGeom.Mesh(_g)
+        _Q = np.array(_m.GetPointsAttr().Get(), float); _L = (np.linalg.inv(_H) @ (_M @ np.c_[_Q, np.ones(len(_Q))].T)).T[:, :3]
+        _cnt = np.array(_m.GetFaceVertexCountsAttr().Get()); _idx = np.array(_m.GetFaceVertexIndicesAttr().Get()); _F = []; _k = 0
+        for _c in _cnt:
+            for _j in range(1, _c - 1): _F.append((_idx[_k], _idx[_k + _j], _idx[_k + _j + 1]))
+            _k += _c
+        sd = 1 if np.median(_L[:, 1]) > 0 else -1
+        near = _L[(_L[:, 2] > 0.122) & (_L[:, 2] < _TIP)]; y_in = sd*np.abs(near[:, 1]).min()
+        loc = np.c_[(_L[:, 1] - y_in) - sd*PT/2, _L[:, 0], _TIP - _L[:, 2] - PH/2]      # pad-local: x across (inner face at -sd*PT/2), y = width, z up; tip at the pad bottom
+        FINGER[sd] = (loc, np.array(_F, int))
+    print("finger meshes:", {k: (len(v[0]), len(v[1])) for k, v in FINGER.items()}, flush=True)
 def pad_body(path, center, material):
     c_ = B0 + RY @ (np.array(center, float) - np.array([0, 0, ZP + PH/2 + 0.02]))
     x = UsdGeom.Xform.Define(st, path); x.AddTranslateOp().Set(Gf.Vec3d(*map(float, c_))); x.AddOrientOp().Set(QY); p = x.GetPrim()
     UsdPhysics.RigidBodyAPI.Apply(p); UsdPhysics.MassAPI.Apply(p).CreateMassAttr(0.034)
-    c = UsdGeom.Cube.Define(st, path + "/geo"); c.CreateSizeAttr(1.0); UsdGeom.Xformable(c).AddScaleOp().Set(Gf.Vec3f(PT, PW, PH))
-    g = c.GetPrim(); UsdPhysics.CollisionAPI.Apply(g); pc = PhysxSchema.PhysxCollisionAPI.Apply(g); pc.CreateContactOffsetAttr(0.001); pc.CreateRestOffsetAttr(0.0)
+    if a.finger_mesh:
+        side = 1 if center[0] > 0 else -1; FP, FF = FINGER[side]
+        g = UsdGeom.Mesh.Define(st, path + "/geo"); g.GetPointsAttr().Set(Vt.Vec3fArray([Gf.Vec3f(*map(float, q)) for q in FP]))
+        g.GetFaceVertexCountsAttr().Set(Vt.IntArray([3]*len(FF))); g.GetFaceVertexIndicesAttr().Set(Vt.IntArray([int(i) for i in FF.ravel()])); g = g.GetPrim()
+        UsdPhysics.CollisionAPI.Apply(g); UsdPhysics.MeshCollisionAPI.Apply(g).CreateApproximationAttr("convexDecomposition")
+        pc = PhysxSchema.PhysxCollisionAPI.Apply(g); pc.CreateContactOffsetAttr(0.001); pc.CreateRestOffsetAttr(0.0)
+    else:
+        c = UsdGeom.Cube.Define(st, path + "/geo"); c.CreateSizeAttr(1.0); UsdGeom.Xformable(c).AddScaleOp().Set(Gf.Vec3f(PT, PW, PH))
+        g = c.GetPrim(); UsdPhysics.CollisionAPI.Apply(g); pc = PhysxSchema.PhysxCollisionAPI.Apply(g); pc.CreateContactOffsetAttr(0.001); pc.CreateRestOffsetAttr(0.0)
     UsdShade.MaterialBindingAPI.Apply(g).Bind(material, UsdShade.Tokens.weakerThanDescendants, "physics")
     return p
 OPEN = 0.020 + PT/2; CLOSE = PT/2 + (a.target_gap*1e-3/2 if a.target_gap >= 0 else 0.0)      # pad centre |x|: open = inner face at 20 mm, closed target = faces meet

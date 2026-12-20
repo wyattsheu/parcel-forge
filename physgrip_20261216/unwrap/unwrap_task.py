@@ -1035,7 +1035,18 @@ if a.robot:
         e_t = Pn_t[vjt*Gt_ + min(vit + 2, Gt_ - 1)] - Pn_t[vjt*Gt_ + max(vit - 2, 0)]; i_t = Pn_t[jt*Gt_ + vit] - Pn_t[vjt*Gt_ + vit]; n_t = np.cross(e_t, i_t); n_t /= np.linalg.norm(n_t)
         tilt_ = float(np.degrees(np.arccos(min(1.0, abs(n_t @ hand_T()[:3, 1]))))); EV["tilt_at_press_deg"] = round(tilt_, 1); P("TILT_AT_PRESS %.1f deg" % tilt_)
         if tilt_ > a.max_tilt: abort_run("sheet_tilt_at_press", tilt_deg=round(tilt_, 1))
-    fingers(a.g_close, 1.5); step(int(0.5/DT), T_g); snap("closed")
+    if "v" in _gp:                                                     # close trace: the target vertex and its 2 inboard neighbours in the hand frame every 0.1 s
+        Pq_ = sheet_pts(); Gc_ = int(round(math.sqrt(len(Pq_)))); vjc, vic = divmod(int(_gp["v"]), Gc_); sc_ = -1 if a.g_flap == "j35" else 1
+        CIDS = [int(_gp["v"]), (vjc + sc_)*Gc_ + vic, (vjc + 2*sc_)*Gc_ + vic]; CTR = []; q0c = TGT[IF].copy()
+        for kc in range(15):
+            TGT[IF] = q0c + (a.g_close/1000.0 - q0c)*(kc + 1)/15; step(int(0.1/DT), T_g)
+            Li_ = (np.linalg.inv(hand_T()) @ np.c_[sheet_pts()[CIDS], np.ones(3)].T).T[:, :3]*1000
+            try: fc_ = tn(arm.get_dof_projected_joint_forces()).reshape(-1)[IF].round(3).tolist()
+            except Exception: fc_ = None
+            CTR.append(dict(t=round((kc + 1)*0.1, 1), q_mm=(qpos()[IF]*1000).round(2).tolist(), f=fc_, pts=Li_.round(1).tolist()))
+        EV["close_trace"] = CTR; step(int(0.5/DT), T_g); snap("closed")
+    else:
+        fingers(a.g_close, 1.5); step(int(0.5/DT), T_g); snap("closed")
     if ASSIST is not None:                                            # left lets go before the hold is judged
         TL_ = hand_T_L(); TL_[2, 3] += 0.10; eA3 = go_L(TL_, speed=0.05, settle=0.5, Tr=T_g); ASSIST["ik_lift"] = eA3; snap("assist_lifted")
     def is_empty(e_):          # nothing between the pad faces (gap alone cannot tell: with a force-style close both rest near the joint limit)
