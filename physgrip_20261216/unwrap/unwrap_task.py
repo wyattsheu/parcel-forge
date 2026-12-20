@@ -769,11 +769,11 @@ if a.lift_v >= 0:
         _here = os.path.dirname(os.path.abspath(__file__))
         subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_here, "crease", "handover_plan2.py"), _lsn, os.path.join(_here, "crease", "runs", "d0_A_scene.npz"),
                         os.path.join(_here, "crease", "runs", "d0_A.npz"), _pl], env=_env, stdout=open(_pl + ".log", "w"), stderr=subprocess.STDOUT)
-        try: FE = [f for f in json.load(open(_pl))["feasible"] if abs(f["bite_mm"] - a.ho_bite) < 0.1]
+        try: FE = [f for f in json.load(open(_pl))["feasible"] if f["bite_mm"] >= a.ho_bite - 0.1]
         except Exception as ex_: FE = []; P("handover plan failed: %s" % ex_)
         HO["n_feasible"] = len(FE)
         if not FE: ho_end("no_feasible_pinch_on_live_state")
-        FE.sort(key=lambda f: (f["off_normal"] > 20, -f["q_open_mm"], f["off_normal"], -f["right_clear_mm"]))     # sheet near-parallel to the pads and wide opening first (ho4 r1: 36 deg / 10 mm pushed the edge ahead)
+        FE.sort(key=lambda f: (-f["bite_mm"], f["off_normal"] > 20, -f["q_open_mm"], f["off_normal"], -f["right_clear_mm"]))     # sheet near-parallel to the pads and wide opening first (ho4 r1: 36 deg / 10 mm pushed the edge ahead)
         TRh = hand_T(); LB = LA + "/Geometry/base/"
         try:
             CVL = sv.create_rigid_contact_view([LB + "panda_leftfinger", LB + "panda_rightfinger", LB + "panda_hand"], [["/World/mug", "/World/Box/base"]]*3, 0)
@@ -820,7 +820,7 @@ if a.lift_v >= 0:
             SVL.append([round(float(x)*1000, 2) for x in err_])
             if np.linalg.norm(err_) < 0.001: break
             stp = np.clip(err_, -0.001, 0.001); stpw = hand_T_L()[:3, :3] @ stp
-            if np.linalg.norm(cumL + stpw) > 0.010: break
+            if np.linalg.norm(cumL + stpw) > 0.015: break
             cumL += stpw; TLs = TLs.copy(); TLs[:3, 3] += stpw; go_L(TLs, speed=0.01, settle=0.15, Tr=TRh); cpoll()
             if CMAX["L"] > 20.0: ho_end("left_hard_contact_on_servo", cmax=dict(CMAX), servo=SVL)
         HO["left_servo"] = dict(steps=len(SVL), first=SVL[:1], last=SVL[-1:], cum_mm=(cumL*1000).round(1).tolist())
