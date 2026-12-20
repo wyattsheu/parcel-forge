@@ -23,7 +23,7 @@ ap.add_argument("--hold_s", type=float, default=0.0, help=">0: after the close, 
 ap.add_argument("--dual", type=int, default=0, help="1 = two-arm flap opening: right arm at --gpR, left arm at --gpL (sweep poses on the same flap edge), force-style close, alternating 5 mm peel steps toward the hinge, then a hinge arc, simultaneous release"); ap.add_argument("--gpR", default=""); ap.add_argument("--gpL", default=""); ap.add_argument("--dual_flap", default="j0")
 ap.add_argument("--peel_total", type=float, default=0.0, help=">0: state-driven peel: 5 mm peel steps toward the fold with a hold check; when the hold weakens (gap < 0.8 mm or force < 0.8 N) re-grasp (open, back off 15 mm, re-insert 20 mm, close); stop at this total peel; then carry over the wall in small checked steps"); ap.add_argument("--weak_force", type=float, default=0.0, help="re-grasp when either finger force falls below this (N); 0 = vertex count only (old behaviour)"); ap.add_argument("--rg_extra", type=float, default=0.0, help="re-grasp re-insertion depth beyond the previous grasp (m); the sheet slides out toward the tip, so >0 re-catches the edge"); ap.add_argument("--coll_abort", type=float, default=20.0, help="hard-contact safe exit: palm/finger vs mug force above this (N)"); ap.add_argument("--coll_abort_box", type=float, default=60.0, help="... vs carton (N)")
 ap.add_argument("--hold_f", type=float, default=0.3, help="hold check: both finger forces >= this (N; empty close ~0.12 N)"); ap.add_argument("--hold_strip", type=int, default=2, help="hold check: >= this many vertices of the TARGET flap under the real 10 mm strip")
-ap.add_argument("--q7_seed", type=float, default=float("nan"), help="joint-7 seed (rad) set before the approach, as found by the IK screen"); ap.add_argument("--servo_descent", type=int, default=0, help="1 = descend from the pre-pose in 2 mm steps, re-centring the hand on the observed target edge vertex v (hand x and y) each step (perception-style servo; the sheet is only touched by contact)"); ap.add_argument("--servo_lim", type=float, default=6.0, help="mm, bound on the cumulative lateral servo correction per axis"); ap.add_argument("--servo_center", type=int, default=0, help="1 = at depth, keep correcting across the strip until |x| <= 2 mm before closing"); ap.add_argument("--assist_L", type=int, default=0, help="1 = before the right servo descent, the LEFT hand (fingers closed, straight down) presses the target flap this many grid rows inboard of v (--assist_rows) so the edge cannot be dragged; it lifts away after the right close, before the hold check"); ap.add_argument("--assist_rows", type=int, default=8); ap.add_argument("--assist_cols", type=int, default=0, help="grid columns along the edge from v (0 = straight inboard)"); ap.add_argument("--assist_press", type=float, default=6.0, help="mm, max press depth below the sheet top"); ap.add_argument("--servo_bite", type=float, default=20.0, help="mm: servo stops when v is this far behind the fingertip (20 = mid flush strip; 4 = tip strip 152-157.4)"); ap.add_argument("--drag_flap", default="", help="contact-only pre-move (advisor 2026-12-19): the LEFT hand, fingers closed and pointing down, presses the top flap --drag_rows inboard of its free-edge middle and drags it --drag_mm horizontally toward its hinge wall, lifts away, settles 2 s; the moved state is then dumped (scene npz) for offline grasp planning"); ap.add_argument("--drag_rows", type=int, default=3); ap.add_argument("--drag_mm", type=float, default=30.0); ap.add_argument("--drag_depth", type=float, default=4.0); ap.add_argument("--servo_xoff", type=float, default=0.0, help="mm: for approaches running along the edge, hold v this far toward the OUTER side across the 10 mm strip, so the whole strip lies over sheet (side found from the inboard neighbour of v in the hand frame)"); ap.add_argument("--max_tilt", type=float, default=30.0, help="deg: do not close if the sheet normal near v is further than this from the closing axis"); ap.add_argument("--hold_gap", type=float, default=0.3, help="mm above the empty-close gap required for a hold (0.15 for tip-band bites, from the pad rig)"); ap.add_argument("--lift_out", type=float, default=0.018); ap.add_argument("--lift_in", type=float, default=0.006, help="m the tip slides past the edge, under the sheet"); ap.add_argument("--lift_up", type=float, default=0.030); ap.add_argument("--lift_along", type=float, default=0.0, help="m: after the lift, slide the supporting tip along the edge toward -y (away from the +y wall) in 5 mm steps"); ap.add_argument("--lift_exit", type=int, default=0, help="1 = exit right after the lifted-state dump"); ap.add_argument("--lift_regrip", type=float, default=0.0, help="mm per side: after the lift, open the fingers this far (inner finger goes further under the raised sheet, outer finger beyond the edge), close to g_close, then test a 10 mm follow"); ap.add_argument("--lift_post_in", type=float, default=0.0, help="m: after lifting, slide the tip further inward at height (the edge should drape over the tip)"); ap.add_argument("--lift_below", type=float, default=0.006); ap.add_argument("--lift_orient", default="edge", choices=["edge", "out"]); ap.add_argument("--lift_v", type=int, default=-1, help="fingertip-lift probe (contact only): RIGHT hand straight down, fingers closed, tip goes down 14 mm outside edge vertex v to 8 mm below it, slides 20 mm inward under the edge, lifts 30 mm; reports how the edge follows"); ap.add_argument("--trial_lift", default="", help="comma list of lift heights in mm (e.g. 5,10): after a verified close, lift along +z in these steps, measure how far the pinched sheet follows, then stop (no peel/arc)")
+ap.add_argument("--q7_seed", type=float, default=float("nan"), help="joint-7 seed (rad) set before the approach, as found by the IK screen"); ap.add_argument("--servo_descent", type=int, default=0, help="1 = descend from the pre-pose in 2 mm steps, re-centring the hand on the observed target edge vertex v (hand x and y) each step (perception-style servo; the sheet is only touched by contact)"); ap.add_argument("--servo_lim", type=float, default=6.0, help="mm, bound on the cumulative lateral servo correction per axis"); ap.add_argument("--servo_center", type=int, default=0, help="1 = at depth, keep correcting across the strip until |x| <= 2 mm before closing"); ap.add_argument("--assist_L", type=int, default=0, help="1 = before the right servo descent, the LEFT hand (fingers closed, straight down) presses the target flap this many grid rows inboard of v (--assist_rows) so the edge cannot be dragged; it lifts away after the right close, before the hold check"); ap.add_argument("--assist_rows", type=int, default=8); ap.add_argument("--assist_cols", type=int, default=0, help="grid columns along the edge from v (0 = straight inboard)"); ap.add_argument("--assist_press", type=float, default=6.0, help="mm, max press depth below the sheet top"); ap.add_argument("--servo_bite", type=float, default=20.0, help="mm: servo stops when v is this far behind the fingertip (20 = mid flush strip; 4 = tip strip 152-157.4)"); ap.add_argument("--drag_flap", default="", help="contact-only pre-move (advisor 2026-12-19): the LEFT hand, fingers closed and pointing down, presses the top flap --drag_rows inboard of its free-edge middle and drags it --drag_mm horizontally toward its hinge wall, lifts away, settles 2 s; the moved state is then dumped (scene npz) for offline grasp planning"); ap.add_argument("--drag_rows", type=int, default=3); ap.add_argument("--drag_mm", type=float, default=30.0); ap.add_argument("--drag_depth", type=float, default=4.0); ap.add_argument("--servo_xoff", type=float, default=0.0, help="mm: for approaches running along the edge, hold v this far toward the OUTER side across the 10 mm strip, so the whole strip lies over sheet (side found from the inboard neighbour of v in the hand frame)"); ap.add_argument("--max_tilt", type=float, default=30.0, help="deg: do not close if the sheet normal near v is further than this from the closing axis"); ap.add_argument("--hold_gap", type=float, default=0.3, help="mm above the empty-close gap required for a hold (0.15 for tip-band bites, from the pad rig)"); ap.add_argument("--lift_out", type=float, default=0.018); ap.add_argument("--lift_in", type=float, default=0.006, help="m the tip slides past the edge, under the sheet"); ap.add_argument("--lift_up", type=float, default=0.030); ap.add_argument("--lift_along", type=float, default=0.0, help="m: after the lift, slide the supporting tip along the edge toward -y (away from the +y wall) in 5 mm steps"); ap.add_argument("--handover", type=int, default=0, help="1 = after the lift (+ along-slide): plan the LEFT pinch on the live state (physics frozen), pinch, verify, let the right hand go, trial-lift with the left"); ap.add_argument("--ho_bite", type=float, default=3.0); ap.add_argument("--lift_exit", type=int, default=0, help="1 = exit right after the lifted-state dump"); ap.add_argument("--lift_regrip", type=float, default=0.0, help="mm per side: after the lift, open the fingers this far (inner finger goes further under the raised sheet, outer finger beyond the edge), close to g_close, then test a 10 mm follow"); ap.add_argument("--lift_post_in", type=float, default=0.0, help="m: after lifting, slide the tip further inward at height (the edge should drape over the tip)"); ap.add_argument("--lift_below", type=float, default=0.006); ap.add_argument("--lift_orient", default="edge", choices=["edge", "out"]); ap.add_argument("--lift_v", type=int, default=-1, help="fingertip-lift probe (contact only): RIGHT hand straight down, fingers closed, tip goes down 14 mm outside edge vertex v to 8 mm below it, slides 20 mm inward under the edge, lifts 30 mm; reports how the edge follows"); ap.add_argument("--trial_lift", default="", help="comma list of lift heights in mm (e.g. 5,10): after a verified close, lift along +z in these steps, measure how far the pinched sheet follows, then stop (no peel/arc)")
 ap.add_argument("--max_regrasp", type=int, default=8)
 ap.add_argument("--regrasp", type=int, default=0, help="N cycles of: peel until just before the grip weakens (<= peel_step*k mm), open, back off, re-insert deeper, close"); ap.add_argument("--rg_peel", type=float, default=0.010); ap.add_argument("--rg_deeper", type=float, default=0.010)
 ap.add_argument("--g_peel", type=int, default=0, help="1 = after closing, peel: move up and toward the flap fold in 5 mm steps with a hold check each step (early stop on slip)"); ap.add_argument("--g_qopen", type=float, default=40.0, help="finger opening (mm per side) used for the approach/insertion"); ap.add_argument("--g_pose", default="", help="JSON from the pitched feasibility sweep: {edge, tip, approach, closing}; overrides the top-down gather grasp"); ap.add_argument("--robot", type=int, default=0, help="1 = run the gather-pinch flap opening after the settle"); ap.add_argument("--g_flap", default="j0"); ap.add_argument("--g_frac", type=float, default=0.45, help="grasp point along the flap, from its free edge (0) to the carton wall (1)"); ap.add_argument("--g_press", type=float, default=0.004); ap.add_argument("--g_close", type=float, default=6.0); ap.add_argument("--g_lift", type=float, default=0.06); ap.add_argument("--g_out", type=float, default=0.06, help="how far beyond the carton wall to lay the flap (m)"); ap.add_argument("--post", type=float, default=4.0); ap.add_argument("--g_flip", type=int, default=0)
@@ -757,6 +757,88 @@ if a.lift_v >= 0:
                         IF=np.array(IF), IF_L=np.array(IF_L), mug=mug_T(), mug0=_M0, v=vl, out=out_, t=NSTEP[0]*DT, P_e4=P_e4, hold_trace=np.array(HOLDTR))
     P("LIFTSTATE dumped: right fingers q %s mm, left fingers q %s mm" % ((qpos()[IF]*1000).round(2).tolist(), (qpos_L()[IF_L]*1000).round(2).tolist()))
     if a.lift_exit: LOG.close(); app.close(); sys.exit(0)
+    if a.handover:
+        HO = dict(rise_before_mm=HOLDTR[-1])
+        def ho_end(reason, **kw):
+            HO.update(kw); HO["result"] = reason; P("HANDOVER_RESULT %s" % json.dumps(HO, default=float)); json.dump(HO, open(os.path.splitext(OUTP)[0] + "_handover.json", "w"), default=float, indent=1)
+            np.savez_compressed(os.path.splitext(OUTP)[0] + "_handover.npz", P=sheet_pts(), TR=hand_T(), TL=hand_T_L(), mug=mug_T()); LOG.close(); app.close(); sys.exit(0)
+        if HOLDTR[-1] < 15.0: ho_end("not_lifted")
+        import subprocess
+        _lsn = os.path.splitext(OUTP)[0] + "_liftstate.npz"; _pl = os.path.splitext(OUTP)[0] + "_hplan.json"
+        _env = dict(os.environ, RCLEAR="0.006", HD_STEP="30", DI_MAX="16", DI_SKIP="8", EL_LIST="45,55")
+        _here = os.path.dirname(os.path.abspath(__file__))
+        subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_here, "crease", "handover_plan2.py"), _lsn, os.path.join(_here, "crease", "runs", "d0_A_scene.npz"),
+                        os.path.join(_here, "crease", "runs", "d0_A.npz"), _pl], env=_env, stdout=open(_pl + ".log", "w"), stderr=subprocess.STDOUT)
+        try: FE = [f for f in json.load(open(_pl))["feasible"] if abs(f["bite_mm"] - a.ho_bite) < 0.1]
+        except Exception as ex_: FE = []; P("handover plan failed: %s" % ex_)
+        HO["n_feasible"] = len(FE)
+        if not FE: ho_end("no_feasible_pinch_on_live_state")
+        FE.sort(key=lambda f: (-f["right_clear_mm"], f["off_normal"]))
+        TRh = hand_T(); LB = LA + "/Geometry/base/"
+        try:
+            CVL = sv.create_rigid_contact_view([LB + "panda_leftfinger", LB + "panda_rightfinger", LB + "panda_hand"], [["/World/mug", "/World/Box/base"]]*3, 0)
+            CVR = sv.create_rigid_contact_view([LF, RF, HAND], [["/World/mug", "/World/Box/base"]]*3, 0)
+        except Exception as ex_: CVL = CVR = None; P("handover contact views unavailable: %s" % ex_)
+        CMAX = dict(L=0.0, R=0.0)
+        def cpoll():
+            for k_, cv_ in (("L", CVL), ("R", CVR)):
+                if cv_ is None: continue
+                try: CMAX[k_] = max(CMAX[k_], float(np.linalg.norm(tn(cv_.get_contact_force_matrix(DT)).reshape(3, 2, 3), axis=2).max()))
+                except Exception: pass
+            return CMAX
+        tried = []
+        for f in FE[:6]:
+            d_ = np.array(f["approach"]); c_ = np.array(f["closing"]); Rh = np.c_[np.cross(c_, d_), c_, d_]; tip_ = np.array(f["tip"])
+            fingers_L(f["q_open_mm"], 0.5, Tr=TRh)
+            e1 = go_L(hand_pose_for_tip(tip_ - d_*0.10, Rh), speed=0.2, settle=0.4, Tr=TRh); tried.append(dict(v=f["v"], el=f["el"], hd=f["hd"], ik_pre=e1))
+            if e1[0] < 10 and e1[1] < 5: break
+        HO["tried"] = tried
+        if not (e1[0] < 10 and e1[1] < 5): ho_end("left_ik_unreachable")
+        HO["chosen"] = {k: f[k] for k in ("v", "rise_mm", "tilt", "el", "hd", "off_normal", "bite_mm", "q_open_mm", "sign", "right_clear_mm")}
+        vt = int(f["v"]); Ps_ = sheet_pts()
+        d_off = Ps_[vt] - np.load(_lsn)["P"][vt]; HO["v_drift_since_plan_mm"] = round(float(np.linalg.norm(d_off))*1000, 1)
+        tip_ = tip_ + d_off                                               # re-measure: follow the vertex if it drifted since the dump
+        try: F_EMPTY_L = None
+        except Exception: pass
+        for s_ in np.linspace(0.08, 0.0, 9):
+            e2 = go_L(hand_pose_for_tip(tip_ - d_*s_, Rh), speed=0.02, settle=0.1, Tr=TRh); cpoll()
+            if CMAX["L"] > 20.0: ho_end("left_hard_contact_on_approach", cmax=dict(CMAX))
+        HO["ik_grasp"] = e2
+        if e2[0] > 5 or e2[1] > 3: ho_end("left_ik_grasp_error", cmax=dict(CMAX))
+        TLg = hand_T_L(); Li = (np.linalg.inv(TLg) @ np.c_[sheet_pts(), np.ones(len(Ps_))].T).T[:, :3]; faceL = qpos_L()[IF_L[0]] - QOFF
+        betw0 = np.where((np.abs(Li[:, 0]) <= 0.010) & (np.abs(Li[:, 1]) <= faceL + 0.002) & (Li[:, 2] >= TIP - 0.02) & (Li[:, 2] <= TIP + 0.001))[0]
+        HO["between_before_close"] = int(len(betw0))
+        try: fL0 = tn(armL.get_dof_projected_joint_forces()).reshape(-1)[IF_L].copy()
+        except Exception: fL0 = np.zeros(2)
+        fingers_L(a.g_close, 1.5, Tr=TRh); HOLD_L[0] = TLg; step(int(0.5/DT), TRh); cpoll()
+        qL = qpos_L()[IF_L]; gapL = float((qL[0] + qL[1] - 2*QOFF)*1000); gapE = 2*(a.g_close/1000.0 - QOFF)*1000
+        try: fL = tn(armL.get_dof_projected_joint_forces()).reshape(-1)[IF_L]
+        except Exception: fL = np.zeros(2)
+        Li = (np.linalg.inv(hand_T_L()) @ np.c_[sheet_pts(), np.ones(len(Ps_))].T).T[:, :3]
+        pin = np.where((np.abs(Li[:, 0]) <= 0.010) & (np.abs(Li[:, 1]) <= (qL[0] - QOFF) + 0.003) & (Li[:, 2] >= TIP - 0.02) & (Li[:, 2] <= TIP + 0.001))[0]
+        HO["close"] = dict(gap_mm=round(gapL, 2), gap_empty_mm=round(gapE, 2), f_N=fL.round(3).tolist(), f_open_N=fL0.round(3).tolist(), n_pinched=int(len(pin)), cmax=dict(CMAX))
+        P("HANDOVER_CLOSE %s" % json.dumps(HO["close"]))
+        if len(pin) == 0: ho_end("left_empty_close")
+        # follow test with the left hand: +3 mm along +z, pinched vertices must follow
+        P3 = sheet_pts()[pin].copy(); T3 = hand_T_L(); T3[2, 3] += 0.003; go_L(T3, speed=0.01, settle=0.3, Tr=TRh)
+        fol = float(np.median(sheet_pts()[pin, 2] - P3[:, 2])*1000); HO["left_follow_mm_of_3"] = round(fol, 2)
+        if fol < 1.8: ho_end("left_no_follow")
+        # right hand lets go: lower 2 mm steps (x3), then open fingers, then retreat up 60 mm
+        REL = []
+        for k_ in range(3):
+            T_ = hand_T(); T_[2, 3] -= 0.002; go(T_, speed=0.01, settle=0.3); cpoll(); REL.append(round(float(np.median(sheet_pts()[pin, 2] - P3[:, 2])*1000), 2))
+        fingers(15.0, 0.5); T_ = hand_T(); T_[2, 3] += 0.06; go(T_, speed=0.05, settle=0.5); cpoll()
+        HO["right_release_follow_trace_mm"] = REL
+        Lr = (np.linalg.inv(hand_T()) @ np.c_[sheet_pts(), np.ones(len(Ps_))].T).T[:, :3]
+        HO["right_still_touching_sheet"] = int(((np.abs(Lr[:, 0]) <= 0.02) & (np.abs(Lr[:, 1]) <= 0.03) & (Lr[:, 2] >= TIP - 0.03) & (Lr[:, 2] <= TIP + 0.004)).sum())
+        # left trial lifts 5 / 10 mm, hold 1 s each
+        TL0 = hand_T_L(); Pp0 = sheet_pts()[pin].copy(); TLF = []
+        for h_ in (0.005, 0.010):
+            T_ = TL0.copy(); T_[2, 3] += h_; go_L(T_, speed=0.01, settle=1.0); cpoll()
+            TLF.append(dict(lift_mm=h_*1000, follow_mm=round(float(np.median(sheet_pts()[pin, 2] - Pp0[:, 2])*1000), 2)))
+        HO["left_trial_lifts"] = TLF; HO["mug_move_mm"] = round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1)
+        ok_ = all(t["follow_mm"] >= 0.6*t["lift_mm"] for t in TLF)
+        ho_end("left_holding_after_trial_lifts" if ok_ else "left_lost_on_trial_lift", cmax=dict(CMAX))
     if a.lift_post_in > 0:
         for kk in range(int(a.lift_post_in/0.005)):
             go(hand_pose_for_tip(p0 - out_*(a.lift_out + a.lift_in + 0.005*(kk + 1)) + np.array([0, 0, a.lift_up]), RdL), speed=0.01, settle=0.3)

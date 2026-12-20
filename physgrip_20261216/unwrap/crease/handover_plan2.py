@@ -33,7 +33,7 @@ j0, i0 = divmod(v0, G); rej = {}; ok = []; tmap = []
 _rc = None
 def R_(k): rej[k] = rej.get(k, 0) + 1
 DI = int(os.environ.get("DI_MAX", "24"))
-for di in range(-DI, 1):
+for di in range(-DI, 1 - int(os.environ.get("DI_SKIP", "0"))):
     i = i0 + di
     if i < 1 or i > G - 2: continue
     for dj in (0, 1):                                    # edge row and the next row in
@@ -41,7 +41,7 @@ for di in range(-DI, 1):
         nb = np.array([P[(j - a_)*G + i + b_] for a_ in range(3) for b_ in (-1, 0, 1)]); n = np.linalg.svd(nb - nb.mean(0))[2][2]; n /= np.linalg.norm(n)
         tilt = math.degrees(math.acos(min(1, abs(n[2])))); tmap.append((int(j*G + i), round(rise, 1), round(tilt)))
         if rise < 8.0: R_("not_raised"); continue
-        for el in (45, 55, 65, 75, 90):
+        for el in [int(x) for x in os.environ.get("EL_LIST", "45,55,65,75,90").split(",")]:
             for hd in range(0, 360, int(os.environ.get('HD_STEP', '15'))):
                 d = np.array([math.cos(math.radians(el))*math.cos(math.radians(hd)), math.cos(math.radians(el))*math.sin(math.radians(hd)), -math.sin(math.radians(el))])
                 c0 = n - d*(n @ d)
