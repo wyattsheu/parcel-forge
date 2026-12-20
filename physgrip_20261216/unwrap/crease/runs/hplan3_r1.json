@@ -1,0 +1,15 @@
+{
+ "rejections": {
+  "approach_from_below": 496,
+  "carton_finger_at_60mm": 2851,
+  "carton_hand_at_60mm": 649,
+  "mug_finger_at_60mm": 722,
+  "carton_hand_at_40mm": 59,
+  "carton_hand_at_20mm": 5,
+  "sheet_strike_on_entry": 84,
+  "hits_right_hand": 264,
+  "carton_finger_at_40mm": 30,
+  "mug_hand_at_60mm": 8
+ },
+ "feasible": []
+}

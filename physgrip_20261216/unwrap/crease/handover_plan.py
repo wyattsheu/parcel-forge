@@ -28,7 +28,7 @@ def in_cubes(X):
 j0, i0 = divmod(v0, G)
 rej = {}; ok = []
 def R_(k): rej[k] = rej.get(k, 0) + 1
-for di in range(-12, 0):
+for di in range(-int(os.environ.get("DI_MAX", "12")), 0):
     i = i0 + di
     if i < 1: continue
     pe = P[j0*G + i]; nb = np.array([P[(j0 - dj)*G + i + dd] for dj in range(3) for dd in (-1, 0, 1)])
