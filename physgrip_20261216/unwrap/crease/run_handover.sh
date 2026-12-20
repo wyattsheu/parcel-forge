@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/../.."
 PY=/isaac-sim/test_scripts/isaacsim6/python6.sh; R=unwrap/crease/runs
 COMMON="--young 5e6 --bend 30 --fold_memory 0 --init_npz $R/d0_A.npz --refine 2 --settle 1 --maxdepen 20"
-for r in 1 2 3 4; do n=ho2_5025_r$r
-  for tr in $(seq 1 15); do GPU_SLOTS=1 ./gpu_run.sh timeout 6000 $PY unwrap/unwrap_task.py $COMMON --lift_v 5025 --lift_orient out --lift_below 0.010 --lift_out 0.018 --lift_in 0.006 --lift_up 0.030 --lift_along 0.020 --handover 1 --ho_di_skip 4 --ho_di_max 16 --ho_bite 3 --g_close 6.5 --out $R/$n.json --video $R/$n.mp4 > $R/$n.stdout 2>&1
+for r in 1 2 3 4; do n=ho3_5025_r$r
+  for tr in $(seq 1 15); do GPU_SLOTS=1 ./gpu_run.sh timeout 6000 $PY unwrap/unwrap_task.py $COMMON --lift_v 5025 --lift_orient out --lift_below 0.010 --lift_out 0.018 --lift_in 0.006 --lift_up 0.030 --lift_along 0.020 --handover 1 --ho_di_skip 1 --ho_di_max 24 --ho_bite 3 --g_close 6.5 --out $R/$n.json --video $R/$n.mp4 > $R/$n.stdout 2>&1
     grep -q "Scene state is corrupted\|failed to allocate\|GPU_RUN_INVALID" $R/$n.stdout && { sleep 120; continue; }; break; done
 done

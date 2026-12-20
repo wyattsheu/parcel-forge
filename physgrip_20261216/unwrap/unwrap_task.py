@@ -765,7 +765,7 @@ if a.lift_v >= 0:
         if HOLDTR[-1] < 15.0: ho_end("not_lifted")
         import subprocess
         _lsn = os.path.splitext(OUTP)[0] + "_liftstate.npz"; _pl = os.path.splitext(OUTP)[0] + "_hplan.json"
-        _env = dict(os.environ, RCLEAR="0.006", HD_STEP="30", DI_MAX=str(a.ho_di_max), DI_SKIP=str(a.ho_di_skip), EL_LIST="45,55")
+        _env = dict(os.environ, RCLEAR="0.006", HD_STEP=os.environ.get("HO_HD_STEP", "15"), DI_MAX=str(a.ho_di_max), DI_SKIP=str(a.ho_di_skip), EL_LIST=os.environ.get("HO_EL_LIST", "45,55,65,75,90"))
         _here = os.path.dirname(os.path.abspath(__file__))
         subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_here, "crease", "handover_plan2.py"), _lsn, os.path.join(_here, "crease", "runs", "d0_A_scene.npz"),
                         os.path.join(_here, "crease", "runs", "d0_A.npz"), _pl], env=_env, stdout=open(_pl + ".log", "w"), stderr=subprocess.STDOUT)
