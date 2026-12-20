@@ -779,6 +779,10 @@ if a.ridge2:
     sel = (np.abs(P_r[:, 1] - a.r2_yR) < 0.02) & (P_r[:, 0] > wallx + a.r2_xmin) & (P_r[:, 0] < pL2[0] - 0.01)
     assert sel.any(), 'ridge2: empty crest search window (x > wall + r2_xmin and x < left tip - 10 mm); no blind fallback'
     crest = P_r[sel][np.argmax(P_r[sel, 2])]
+    _sel0 = (np.abs(_Pp[:, 1] - a.r2_yR) < 0.02) & (_Pp[:, 0] > wallx + a.r2_xmin) & (_Pp[:, 0] < pL2[0] - 0.01)
+    EV2["crest_prominence_mm"] = round(float((crest[2] - (np.median(_Pp[_sel0, 2]) if _sel0.any() else crest[2]))*1000), 1)   # crest height above the same window before the drag
+    EV2["crest_local_rise_mm"] = round(float((crest[2] - np.percentile(P_r[sel, 2], 20))*1000), 1)
+    P("RIDGE_CREST %s" % json.dumps(dict(crest=crest.round(4).tolist(), prominence_mm=EV2["crest_prominence_mm"], local_rise_mm=EV2["crest_local_rise_mm"], n_window=int(sel.sum()))))
     TGT[IF] = a.r2_open/1000.0; fingers(a.r2_open, 0.5)
     tipR = np.array([crest[0], a.r2_yR, crest[2] - a.r2_depth])
     eR1 = go(hand_pose_for_tip(tipR + np.array([0, 0, 0.12]), Rdown), speed=0.2, settle=0.4, phase="approach")
