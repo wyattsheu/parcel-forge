@@ -983,7 +983,8 @@ if a.robot:
             if a.servo_xoff:
                 Gq2_ = int(round(math.sqrt(len(Pn_)))); vj2_, vi2_ = divmod(vT, Gq2_); vin2_ = (vj2_ - 1 if a.g_flap == "j35" else vj2_ + 1)*Gq2_ + vi2_
                 Lin_ = (np.linalg.inv(hand_T()) @ np.r_[Pn_[vin2_], 1.0])[:3]; xt_ = -np.sign(Lin_[0] - Lv[0])*a.servo_xoff/1000.0
-                Lv = Lv.copy(); Lv[0] -= xt_                                # servo on the offset target (Lv[0] = 0 means v sits xoff toward the outer side)            dz = Lv[2] - (TIP - a.servo_bite/1000.0)
+                Lv = Lv.copy(); Lv[0] -= xt_                                # servo on the offset target (Lv[0] = 0 means v sits xoff toward the outer side)
+            dz = Lv[2] - (TIP - a.servo_bite/1000.0)
             if dz <= 0.001:
                 if abs(Lv[0]) <= 0.002 or a.servo_center == 0: arrived = True; break
                 dz = 0.0                                          # at depth but off-centre across the 10 mm strip: keep correcting x only
