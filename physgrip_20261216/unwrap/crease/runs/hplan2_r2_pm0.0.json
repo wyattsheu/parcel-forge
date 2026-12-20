@@ -1,0 +1,11 @@
+{
+ "rejections": {
+  "mug_finger_at_0mm": 566,
+  "approach_from_below": 271,
+  "carton_hand_at_0mm": 480,
+  "carton_finger_at_0mm": 707,
+  "mug_hand_at_0mm": 259,
+  "hits_right_hand": 140
+ },
+ "feasible": []
+}

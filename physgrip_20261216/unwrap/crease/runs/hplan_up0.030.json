@@ -1,0 +1,10 @@
+{
+ "rejections": {
+  "carton": 1470,
+  "sheet_strike_on_entry": 36,
+  "hits_right_hand": 92,
+  "mug": 338,
+  "approach_from_below": 298
+ },
+ "feasible": []
+}
