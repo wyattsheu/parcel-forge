@@ -787,13 +787,21 @@ if a.lift_v >= 0:
                 except Exception: pass
             return CMAX
         tried = []
-        for f in FE[:6]:
+        QL_HOME = TGT_L.copy(); done_ = False
+        for f in FE[:30]:
             d_ = np.array(f["approach"]); c_ = np.array(f["closing"]); Rh = np.c_[np.cross(c_, d_), c_, d_]; tip_ = np.array(f["tip"])
-            fingers_L(f["q_open_mm"], 0.5, Tr=TRh)
-            e1 = go_L(hand_pose_for_tip(tip_ - d_*0.10, Rh), speed=0.2, settle=0.4, Tr=TRh); tried.append(dict(v=f["v"], el=f["el"], hd=f["hd"], ik_pre=e1))
-            if e1[0] < 10 and e1[1] < 5: break
-        HO["tried"] = tried
-        if not (e1[0] < 10 and e1[1] < 5): ho_end("left_ik_unreachable")
+            for sd_ in (None, 0.0, -1.5, 1.5):
+                HOLD_L[0] = None; TGT_L[:] = QL_HOME; step(int(0.8/DT), TRh)                   # joint-space reset of the left arm (keeps the right hand holding)
+                if sd_ is not None: TGT_L[IA_L[6]] = sd_; step(int(0.6/DT), TRh)
+                HOLD_L[0] = hand_T_L(); fingers_L(f["q_open_mm"], 0.4, Tr=TRh)
+                e1 = go_L(hand_pose_for_tip(tip_ - d_*0.10, Rh), speed=0.2, settle=0.4, Tr=TRh)
+                ca_ = hand_T_L()[:3, 1]; n_ = np.array(f.get("normal", c_)); offa = float(np.degrees(np.arccos(min(1.0, abs(ca_ @ c_)))))
+                tried.append(dict(v=f["v"], el=f["el"], hd=f["hd"], seed=sd_, ik_pre=[round(e1[0], 1), round(e1[1], 1)], closing_dev_deg=round(offa, 1)))
+                if e1[0] < 10 and e1[1] < 15 and offa + f["off_normal"] <= (60 if f["bite_mm"] >= 10 else 40): done_ = True; break   # achieved pose still inside the rig window
+            if done_: break
+        HO["tried"] = tried[-8:]; HO["n_tried"] = len(tried)
+        if not done_: ho_end("left_ik_unreachable")
+        Rh = hand_T_L()[:3, :3].copy(); d_ = Rh[:, 2]                    # continue with the orientation the arm actually reached
         HO["chosen"] = {k: f[k] for k in ("v", "rise_mm", "tilt", "el", "hd", "off_normal", "bite_mm", "q_open_mm", "sign", "right_clear_mm")}
         vt = int(f["v"]); Ps_ = sheet_pts()
         d_off = Ps_[vt] - np.load(_lsn)["P"][vt]; HO["v_drift_since_plan_mm"] = round(float(np.linalg.norm(d_off))*1000, 1)
