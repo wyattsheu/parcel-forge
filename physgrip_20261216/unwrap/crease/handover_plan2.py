@@ -28,6 +28,7 @@ def in_cubes(X):
     for M in cubes:
         Lc = (np.linalg.inv(M) @ np.c_[X, np.ones(len(X))].T).T[:, :3]; h |= np.all(np.abs(Lc) <= 0.5, axis=1)
     return h
+RCL = float(os.environ.get("RCLEAR", "0.006"))
 j0, i0 = divmod(v0, G); rej = {}; ok = []; tmap = []
 _rc = None
 def R_(k): rej[k] = rej.get(k, 0) + 1
@@ -63,7 +64,7 @@ for di in range(-DI, 1):
                                 if dm_.min() < 0.004: bad = "mug_" + ("finger" if dm_[:NF].min() < 0.004 else "hand"); break
                                 ic = in_cubes(W)
                                 if ic.any(): bad = "carton_" + ("finger" if ic[:NF].any() else "hand"); break
-                                if kdr.query(W)[0].min() < 0.006: bad = "hits_right_hand"; break
+                                if kdr.query(W)[0].min() < RCL: bad = "hits_right_hand"; break
                                 dd, ii = kds.query(W, distance_upper_bound=0.004); hit = np.isfinite(dd)
                                 if hit.any():
                                     pts = SP[np.unique(ii[hit])]; Lh = (pts - (H - d*s)) @ Rh
@@ -75,7 +76,7 @@ for di in range(-DI, 1):
                             if len(idx) == 0: R_("no_sheet_between_pads"); continue
                             if any(abs(rc[k, 0] - j) > 3*kf or abs(rc[k, 1] - i) > 3*kf for k in idx): R_("other_layer_in_closing"); continue
                             Wc = (Rh @ body(0.0062).T).T + H
-                            if kdr.query(Wc)[0].min() < 0.006: R_("closed_hits_right_hand"); continue
+                            if kdr.query(Wc)[0].min() < RCL: R_("closed_hits_right_hand"); continue
                             if kdm.query(Wc)[0].min() < 0.004: R_("closed_hits_mug"); continue
                             ok.append(dict(v=int(j*G + i), rise_mm=round(rise, 1), tilt=round(tilt), el=el, hd=hd, off_normal=round(off), bite_mm=bite*1000, q_open_mm=qo*1000, sign=sg,
                                            tip=tip.round(5).tolist(), approach=d.round(4).tolist(), closing=c.round(4).tolist(), n_between=int(len(idx)), right_clear_mm=round(float(kdr.query(Wc)[0].min())*1000, 1)))
