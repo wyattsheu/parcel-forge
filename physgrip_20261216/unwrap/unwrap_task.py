@@ -804,7 +804,18 @@ if a.lift_v >= 0:
             e2 = go_L(hand_pose_for_tip(tip_ - d_*s_, Rh), speed=0.02, settle=0.1, Tr=TRh); cpoll()
             if CMAX["L"] > 20.0: ho_end("left_hard_contact_on_approach", cmax=dict(CMAX))
         HO["ik_grasp"] = e2
-        if e2[0] > 5 or e2[1] > 3: ho_end("left_ik_grasp_error", cmax=dict(CMAX))
+        if e2[0] > 8 or e2[1] > 4: ho_end("left_ik_grasp_error", cmax=dict(CMAX))
+        SVL = []                                                           # left servo: put the target vertex centred between the pads at bite depth (<= 1 mm per step, <= 10 mm total)
+        TLs = hand_T_L().copy(); cumL = np.zeros(3)
+        for k_ in range(20):
+            Lv_ = (np.linalg.inv(hand_T_L()) @ np.r_[sheet_pts()[vt], 1.0])[:3]; err_ = Lv_ - np.array([0.0, 0.0, TIP - f["bite_mm"]/1000.0])
+            SVL.append([round(float(x)*1000, 2) for x in err_])
+            if np.linalg.norm(err_) < 0.001: break
+            stp = np.clip(err_, -0.001, 0.001); stpw = hand_T_L()[:3, :3] @ stp
+            if np.linalg.norm(cumL + stpw) > 0.010: break
+            cumL += stpw; TLs = TLs.copy(); TLs[:3, 3] += stpw; go_L(TLs, speed=0.01, settle=0.15, Tr=TRh); cpoll()
+            if CMAX["L"] > 20.0: ho_end("left_hard_contact_on_servo", cmax=dict(CMAX), servo=SVL)
+        HO["left_servo"] = dict(steps=len(SVL), first=SVL[:1], last=SVL[-1:], cum_mm=(cumL*1000).round(1).tolist())
         TLg = hand_T_L(); Li = (np.linalg.inv(TLg) @ np.c_[sheet_pts(), np.ones(len(Ps_))].T).T[:, :3]; faceL = qpos_L()[IF_L[0]] - QOFF
         betw0 = np.where((np.abs(Li[:, 0]) <= 0.010) & (np.abs(Li[:, 1]) <= faceL + 0.002) & (Li[:, 2] >= TIP - 0.02) & (Li[:, 2] <= TIP + 0.001))[0]
         HO["between_before_close"] = int(len(betw0))

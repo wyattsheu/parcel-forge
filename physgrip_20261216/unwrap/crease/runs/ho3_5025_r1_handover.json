@@ -1,0 +1,51 @@
+{
+ "rise_before_mm": 26.1,
+ "n_feasible": 159,
+ "tried": [
+  {
+   "v": 5011,
+   "el": 45,
+   "hd": 135,
+   "ik_pre": [
+    0.46470983853951925,
+    4.893159067656337
+   ]
+  }
+ ],
+ "chosen": {
+  "v": 5011,
+  "rise_mm": 23.4,
+  "tilt": 35,
+  "el": 45,
+  "hd": 135,
+  "off_normal": 27,
+  "bite_mm": 3.0,
+  "q_open_mm": 10.0,
+  "sign": -1,
+  "right_clear_mm": 38.2
+ },
+ "v_drift_since_plan_mm": 0.5,
+ "ik_grasp": [
+  4.041333058322477,
+  0.2776527345253151
+ ],
+ "between_before_close": 0,
+ "close": {
+  "gap_mm": 1.8,
+  "gap_empty_mm": 1.8,
+  "f_N": [
+   0.187,
+   -0.187
+  ],
+  "f_open_N": [
+   0.187,
+   -0.186
+  ],
+  "n_pinched": 0,
+  "cmax": {
+   "L": 0.0,
+   "R": 0.0
+  }
+ },
+ "result": "left_empty_close"
+}
