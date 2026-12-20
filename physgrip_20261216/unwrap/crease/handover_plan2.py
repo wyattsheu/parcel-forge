@@ -1,0 +1,88 @@
+"""Handover planner v2 (advisor 2026-12-20): approaches 45-90 deg DOWN at all headings (the FR3 reach envelope), closing axis =
+local sheet normal projected perpendicular to the approach, accepted only inside the real-finger rig window (off-normal <= 40 deg
+at bite 3/5 mm, <= 60 deg at bite 10 mm); straddle required (the two finger tips on opposite sides of the local sheet plane);
+sheet strikes against vertices AND triangle centroids; right hand at its measured pose/q; mug, carton, right-hand clearance.
+Also prints a per-patch tilt map of the raised edge. Usage: <venv python> handover_plan2.py liftstate.npz scene.npz d0.npz out.json"""
+import sys, json, os, math
+import numpy as np
+from scipy.spatial import cKDTree
+src = open(os.path.join(os.path.dirname(__file__), "..", "sweep_faceon.py")).read()
+exec(src[:src.index("# real mug occupancy")])
+L = np.load(sys.argv[1], allow_pickle=True); Z = np.load(sys.argv[2], allow_pickle=True); D0 = np.load(sys.argv[3], allow_pickle=True)
+P = L["P"]; P0 = L["P_before"]; G = int(L["G"]); TR = L["TR"]; qR = L["qR"][L["IF"]]; v0 = int(L["v"]); TRI = L["tri"]
+dM = L["mug"] @ np.linalg.inv(D0["mug_end"])
+mug = np.vstack([np.asarray(m, float) for m in Z["mug_hulls"]]); mug = (dM @ np.c_[mug, np.ones(len(mug))].T).T[:, :3]; kdm = cKDTree(mug)
+cubes = Z["cubes"]; CEN = P[TRI].mean(1); SP = np.vstack([P, CEN]); kds = cKDTree(SP); NV = len(P)
+rc = np.array([divmod(i, G) for i in range(G*G)]); kf = (G - 1)//35
+def body(q): return np.vstack([LF + np.array([0, q - 0.040, 0]), RF - np.array([0, q - 0.040, 0]), HL7])
+NL = len(LF); NF = len(LF) + len(RF)
+def Rz(a): c_, s_ = math.cos(a), math.sin(a); return np.array([[c_, -s_, 0], [s_, c_, 0], [0, 0, 1.0]])
+def Rax(ax, a):
+    ax = ax/np.linalg.norm(ax); K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); return np.eye(3) + math.sin(a)*K + (1 - math.cos(a))*K @ K
+YAW = math.radians(float(os.environ.get("RYAW", "0"))); LEAN = math.radians(float(os.environ.get("RLEAN", "0"))); LHD = math.radians(float(os.environ.get("RLEAN_HD", "0")))
+tipR = TR[:3, 3] + TR[:3, 2]*TIP                                     # right fingertip = support point; the right hand is rotated about it
+Rrot = Rax(np.array([-math.sin(LHD), math.cos(LHD), 0.0]), LEAN) @ Rz(YAW); TRm = np.eye(4); TRm[:3, :3] = Rrot @ TR[:3, :3]; TRm[:3, 3] = tipR - TRm[:3, 2]*TIP
+WR = (TRm[:3, :3] @ body(float(qR.mean())).T).T + TRm[:3, 3]; kdr = cKDTree(WR)
+def in_cubes(X):
+    h = np.zeros(len(X), bool)
+    for M in cubes:
+        Lc = (np.linalg.inv(M) @ np.c_[X, np.ones(len(X))].T).T[:, :3]; h |= np.all(np.abs(Lc) <= 0.5, axis=1)
+    return h
+j0, i0 = divmod(v0, G); rej = {}; ok = []; tmap = []
+_rc = None
+def R_(k): rej[k] = rej.get(k, 0) + 1
+DI = int(os.environ.get("DI_MAX", "24"))
+for di in range(-DI, 1):
+    i = i0 + di
+    if i < 1 or i > G - 2: continue
+    for dj in (0, 1):                                    # edge row and the next row in
+        j = j0 - dj; pe = P[j*G + i]; rise = (pe[2] - P0[j*G + i][2])*1000
+        nb = np.array([P[(j - a_)*G + i + b_] for a_ in range(3) for b_ in (-1, 0, 1)]); n = np.linalg.svd(nb - nb.mean(0))[2][2]; n /= np.linalg.norm(n)
+        tilt = math.degrees(math.acos(min(1, abs(n[2])))); tmap.append((int(j*G + i), round(rise, 1), round(tilt)))
+        if rise < 8.0: R_("not_raised"); continue
+        for el in (45, 55, 65, 75, 90):
+            for hd in range(0, 360, int(os.environ.get('HD_STEP', '15'))):
+                d = np.array([math.cos(math.radians(el))*math.cos(math.radians(hd)), math.cos(math.radians(el))*math.sin(math.radians(hd)), -math.sin(math.radians(el))])
+                c0 = n - d*(n @ d)
+                if np.linalg.norm(c0) < 0.2: R_("normal_along_approach"); continue
+                c0 /= np.linalg.norm(c0); off = math.degrees(math.acos(min(1, abs(c0 @ n))))
+                for bite in (0.003, 0.005, 0.010):
+                    if off > (60 if bite >= 0.010 else 40): R_("off_normal_outside_rig_window"); continue
+                    for qo in (0.010, 0.015):
+                        for sg in (1, -1):
+                            c = sg*c0; Rh = np.c_[np.cross(c, d), c, d]
+                            # tip placed so that pe sits 'bite' behind the tip along the approach (pad covers the sheet there)
+                            tip = pe + d*bite; H = tip - Rh[:, 2]*TIP; face = qo
+                            # straddle: finger tips at +-face along c must lie on opposite sides of the local plane
+                            fa = tip + c*(face + 0.002); fb = tip - c*(face + 0.002)
+                            if np.sign((fa - pe) @ n) == np.sign((fb - pe) @ n): R_("no_straddle"); continue
+                            B = body(qo + QOFF); bad = None
+                            for s in np.linspace(0.06, 0.0, 7):
+                                W = (Rh @ B.T).T + H - d*s
+                                dm_ = kdm.query(W)[0]
+                                if dm_.min() < 0.004: bad = "mug_" + ("finger" if dm_[:NF].min() < 0.004 else "hand"); break
+                                ic = in_cubes(W)
+                                if ic.any(): bad = "carton_" + ("finger" if ic[:NF].any() else "hand"); break
+                                if kdr.query(W)[0].min() < 0.006: bad = "hits_right_hand"; break
+                                dd, ii = kds.query(W, distance_upper_bound=0.004); hit = np.isfinite(dd)
+                                if hit.any():
+                                    pts = SP[np.unique(ii[hit])]; Lh = (pts - (H - d*s)) @ Rh
+                                    inside = (np.abs(Lh[:, 0]) <= 0.0105) & (np.abs(Lh[:, 1]) <= face - 0.001) & (Lh[:, 2] <= TIP + 0.001)
+                                    if (~inside).any(): bad = "sheet_strike"; break
+                            if bad: R_(bad); continue
+                            Lh = (P - H) @ Rh; box = (np.abs(Lh[:, 0]) <= 0.005) & (np.abs(Lh[:, 1]) <= face) & (Lh[:, 2] >= TIP - max(bite, 0.004) - 0.004) & (Lh[:, 2] <= TIP)
+                            idx = np.where(box)[0]
+                            if len(idx) == 0: R_("no_sheet_between_pads"); continue
+                            if any(abs(rc[k, 0] - j) > 3*kf or abs(rc[k, 1] - i) > 3*kf for k in idx): R_("other_layer_in_closing"); continue
+                            Wc = (Rh @ body(0.0062).T).T + H
+                            if kdr.query(Wc)[0].min() < 0.006: R_("closed_hits_right_hand"); continue
+                            if kdm.query(Wc)[0].min() < 0.004: R_("closed_hits_mug"); continue
+                            ok.append(dict(v=int(j*G + i), rise_mm=round(rise, 1), tilt=round(tilt), el=el, hd=hd, off_normal=round(off), bite_mm=bite*1000, q_open_mm=qo*1000, sign=sg,
+                                           tip=tip.round(5).tolist(), approach=d.round(4).tolist(), closing=c.round(4).tolist(), n_between=int(len(idx)), right_clear_mm=round(float(kdr.query(Wc)[0].min())*1000, 1)))
+RIGHT_OK = (kdm.query(WR)[0].min() >= 0.004)
+print("right hand yaw %.0f lean %.0f (heading %.0f): mug clear %s" % (math.degrees(YAW), math.degrees(LEAN), math.degrees(LHD), RIGHT_OK))
+print("tilt map (v, rise mm, tilt deg) raised:", [t for t in tmap if t[1] >= 8])
+print("rejections", json.dumps(dict(sorted(rej.items(), key=lambda t: -t[1])))); print("feasible", len(ok))
+ok.sort(key=lambda r: (-r["right_clear_mm"], r["off_normal"]))
+for r in ok[:12]: print({k: r[k] for k in ("v", "rise_mm", "tilt", "el", "hd", "off_normal", "bite_mm", "q_open_mm", "sign", "n_between", "right_clear_mm")})
+json.dump(dict(rejections=rej, tilt_map=tmap, feasible=ok), open(sys.argv[4], "w"), indent=1)
