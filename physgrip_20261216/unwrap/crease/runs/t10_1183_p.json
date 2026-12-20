@@ -1,0 +1,55 @@
+{
+ "aborted": "ik_pre",
+ "events": {
+  "pre": {
+   "t": 3.68,
+   "exposure": 0.0,
+   "between_pads": 0,
+   "pinched": 0,
+   "strip": 0,
+   "q_mm": [
+    20.02,
+    20.02
+   ],
+   "pad_gap_mm": 28.84,
+   "f_finger_N": [
+    0.162,
+    -0.164
+   ],
+   "hand": [
+    0.316,
+    -0.0062,
+    1.2922
+   ],
+   "contact_max_N": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "mug_move_mm": 4.4,
+   "ik_pre": [
+    148.45541113998146,
+    117.3635122370559
+   ]
+  },
+  "abort": {
+   "reason": "ik_pre",
+   "coll_first": null,
+   "coll_hard": null,
+   "mug_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "box_max": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "err": [
+    148.45541113998146,
+    117.3635122370559
+   ]
+  }
+ }
+}
