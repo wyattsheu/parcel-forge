@@ -1003,7 +1003,8 @@ if a.robot:
             SVD.append([round(float(x)*1000, 1) for x in Lv] + [round(lag, 1), int(yfrozen)] + ([hh_] if hh_ is not None else []))
             if COLL["first"] is not None and COLL["first"].get("with_") == "mug":
                 # D5 records mug contact, it does not forbid it: stop descending; close here only if v is already between the pads
-                if Lv[2] <= TIP - 0.002 and abs(Lv[0]) <= 0.005 and COLL["hard"] is None:
+                inband = (0.152 <= Lv[2] <= TIP - 0.0015) or (0.122 <= Lv[2] <= 0.142)       # flush bands of the CustomGripper face (142-152 mm is recessed)
+                if inband and abs(Lv[0]) <= 0.005 and COLL["hard"] is None:
                     arrived = True; EV["servo_stop_on_contact"] = dict(v_local_mm=[round(float(x)*1000, 1) for x in Lv], contact=COLL["first"]); break
                 why = "descent_contact_mug"; break
             if COLL["hard"] is not None: why = "hard_contact"; break
