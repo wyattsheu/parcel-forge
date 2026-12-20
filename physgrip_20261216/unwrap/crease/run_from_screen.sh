@@ -7,7 +7,7 @@ run() { local n=$1; shift; for tr in $(seq 1 15); do GPU_SLOTS=1 timeout 5000 ./
           grep -q "Scene state is corrupted\|failed to allocate\|GPU_RUN_INVALID" $R/$n.stdout && { rm -f $R/$n.json; sleep 120; continue; }; return; done; }
 python3 - "$SCR" "$IDX" > $R/${PFX}_list.txt <<'PYX'
 import json, sys, numpy as np
-O = json.load(open(sys.argv[1])); keep = set(int(x) for x in sys.argv[2].split(",")); P0 = np.load("unwrap/crease/runs/d0_A_scene.npz", allow_pickle=True)["P0"]
+O = json.load(open(sys.argv[1])); keep = set(int(x) for x in sys.argv[2].split(",")); import os; P0 = np.load(os.environ.get("SCENE", "unwrap/crease/runs/d0_A_scene.npz"), allow_pickle=True)["P0"]
 for o in O:
     if o["idx"] in keep and o["grasp_err"] and o["grasp_err"][0] < 5 and o["grasp_err"][1] < 3:
         g = dict(edge=o["edge"], tip=o["tip"], approach=o["approach"], closing=o["closing"], v=o["v"], ref=P0[o["v"]].round(5).tolist())

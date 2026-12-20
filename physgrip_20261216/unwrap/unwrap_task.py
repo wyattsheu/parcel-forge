@@ -734,13 +734,14 @@ if a.drag_flap:
     hr = Gd - 10*kfd if a.drag_flap == "j35" else 10*kfd                         # approximate hinge row
     vD = ir*Gd + Gd//2; pD = _Pp[vD].copy(); hd = _Pp[hr*Gd + Gd//2] - _Pp[er*Gd + Gd//2]; hd[2] = 0.0; hd /= np.linalg.norm(hd)
     cl_ = np.cross([0, 0, 1.0], hd); RdD = np.c_[np.cross(cl_, [0, 0, -1.0]), cl_, [0, 0, -1.0]]     # hand body across the drag direction
-    TrR = hand_T(); fingers_L(6.2, 0.5, Tr=TrR); _Md = mug_T()
+    TrR = hand_T(); T_L0 = hand_T_L(); fingers_L(6.2, 0.5, Tr=TrR); _Md = mug_T()
     eD1 = go_L(hand_pose_for_tip(pD + np.array([0, 0, 0.10]), RdD), speed=0.2, settle=0.4, Tr=TrR)
     eD2 = go_L(hand_pose_for_tip(pD - np.array([0, 0, a.drag_depth/1000.0]), RdD), speed=0.02, settle=0.4, Tr=TrR)
     P_press = sheet_pts().copy()
     eD3 = go_L(hand_pose_for_tip(pD - np.array([0, 0, a.drag_depth/1000.0]) + hd*a.drag_mm/1000.0, RdD), speed=0.01, settle=0.5, Tr=TrR)
     P_drag = sheet_pts().copy()
     eD4 = go_L(hand_pose_for_tip(pD + hd*a.drag_mm/1000.0 + np.array([0, 0, 0.12]), RdD), speed=0.05, settle=0.3, Tr=TrR)
+    eD5 = go_L(T_L0, speed=0.1, settle=0.3, Tr=TrR)                     # back to the left home pose, out of the right arm's way
     step(int(2.0/DT), TrR); _Pp = sheet_pts()
     mv = np.linalg.norm(_Pp - P_press, axis=1)
     DR = dict(flap=a.drag_flap, vD=int(vD), pD=pD.round(4).tolist(), dir=hd.round(3).tolist(), ik=[eD1, eD2, eD3, eD4], vD_moved_mm=round(float(np.linalg.norm(P_drag[vD] - P_press[vD])*1000), 1),
