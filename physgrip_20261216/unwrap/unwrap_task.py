@@ -773,7 +773,7 @@ if a.lift_v >= 0:
         except Exception as ex_: FE = []; P("handover plan failed: %s" % ex_)
         HO["n_feasible"] = len(FE)
         if not FE: ho_end("no_feasible_pinch_on_live_state")
-        FE.sort(key=lambda f: (-f["right_clear_mm"], f["off_normal"]))
+        FE.sort(key=lambda f: (f["off_normal"] > 20, -f["q_open_mm"], f["off_normal"], -f["right_clear_mm"]))     # sheet near-parallel to the pads and wide opening first (ho4 r1: 36 deg / 10 mm pushed the edge ahead)
         TRh = hand_T(); LB = LA + "/Geometry/base/"
         try:
             CVL = sv.create_rigid_contact_view([LB + "panda_leftfinger", LB + "panda_rightfinger", LB + "panda_hand"], [["/World/mug", "/World/Box/base"]]*3, 0)
