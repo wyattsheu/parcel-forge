@@ -419,7 +419,7 @@ def fingers_L(q_mm, dur, Tr=None):
     for k in range(1, n + 1): TGT_L[IF_L] = q0 + (q_mm/1000.0 - q0)*k/n; step(1, Tr)
 if a.ik_screen:
     cands = json.load(open(a.ik_screen)); OUTS = []
-    T_home = hand_T(); T_homeL = hand_T_L()
+    T_home = hand_T(); T_homeL = hand_T_L(); Q_HOME = TGT.copy()
     for ci, cd in enumerate(cands):
         for sgn in (1, -1):
             d_ap = np.array(cd["approach"], float); d_ap /= np.linalg.norm(d_ap); c_cl = sgn*np.array(cd["closing"], float); c_cl -= d_ap*(c_cl @ d_ap); c_cl /= np.linalg.norm(c_cl)
@@ -428,7 +428,8 @@ if a.ik_screen:
             seeds = [None] + [float(v) for v in a.q7_seeds.split(",") if v.strip()]
             for sd in seeds:
                 if a.screen_arm == "R":
-                    if sd is not None: go(T_home, speed=0.3, settle=0.2, phase="screen"); TGT[IA[6]] = sd; step(int(1.0/DT), None)
+                    TGT[:] = Q_HOME; step(int(1.5/DT), None)                  # joint-space reset: a stuck IK branch must not carry over to the next entry (dj35 screen: 1200 mm errors)
+                    if sd is not None: TGT[IA[6]] = sd; step(int(1.0/DT), None)
                     fingers(qo, 0.3); T_pre = hand_pose_for_tip(tipc - d_ap*0.12, Rg); e1 = go(T_pre, speed=0.3, settle=0.4, phase="screen")
                     T_g = hand_pose_for_tip(tipc, Rg); e2 = go(T_g, speed=0.1, settle=0.3, phase="screen") if e1[0] < 10 and e1[1] < 5 else (None, None)
                     q7 = float(np.degrees(qpos()[IA[6]]))
