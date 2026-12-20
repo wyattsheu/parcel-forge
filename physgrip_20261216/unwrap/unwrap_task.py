@@ -1001,7 +1001,11 @@ if a.robot:
                     if CVh is not None: hh_.append(round(float(np.linalg.norm(tn(CVh.get_contact_force_matrix(DT)).reshape(3, -1, 3), axis=2).max()), 2))
                 except Exception as ex_: hh_ = [str(ex_)[:60]]
             SVD.append([round(float(x)*1000, 1) for x in Lv] + [round(lag, 1), int(yfrozen)] + ([hh_] if hh_ is not None else []))
-            if COLL["first"] is not None and COLL["first"].get("with_") == "mug": why = "descent_contact_mug"; break
+            if COLL["first"] is not None and COLL["first"].get("with_") == "mug":
+                # D5 records mug contact, it does not forbid it: stop descending; close here only if v is already between the pads
+                if Lv[2] <= TIP - 0.002 and abs(Lv[0]) <= 0.005 and COLL["hard"] is None:
+                    arrived = True; EV["servo_stop_on_contact"] = dict(v_local_mm=[round(float(x)*1000, 1) for x in Lv], contact=COLL["first"]); break
+                why = "descent_contact_mug"; break
             if COLL["hard"] is not None: why = "hard_contact"; break
             if (lag > 4.0 and yfrozen) or lag > 8.0: why = "servo_lag"; break      # free-space IK lag seen up to 4.3 mm; 245_n jumped 10 -> 53 mm in one step and hit the mug at 2442 N      # lag with the fingers loaded = blocked by contact; free-space lag is the arm's IK error near its reach limit
             if abs(Lv[0]) > 0.005 + 1e-4 and abs(cum[0]) >= a.servo_lim/1000 - 1e-6: why = "servo_off_corridor"; break
