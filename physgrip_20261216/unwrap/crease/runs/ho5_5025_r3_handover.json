@@ -1,0 +1,121 @@
+{
+ "rise_before_mm": 26.4,
+ "n_feasible": 196,
+ "tried": [
+  {
+   "v": 5012,
+   "el": 45,
+   "hd": 150,
+   "seed": null,
+   "ik_pre": [
+    75.7,
+    38.0
+   ],
+   "closing_dev_deg": 38.0
+  },
+  {
+   "v": 5012,
+   "el": 45,
+   "hd": 150,
+   "seed": 0.0,
+   "ik_pre": [
+    207.1,
+    14.9
+   ],
+   "closing_dev_deg": 14.9
+  },
+  {
+   "v": 5012,
+   "el": 45,
+   "hd": 150,
+   "seed": -1.5,
+   "ik_pre": [
+    108.5,
+    42.6
+   ],
+   "closing_dev_deg": 39.0
+  },
+  {
+   "v": 5012,
+   "el": 45,
+   "hd": 150,
+   "seed": 1.5,
+   "ik_pre": [
+    233.4,
+    17.9
+   ],
+   "closing_dev_deg": 17.9
+  },
+  {
+   "v": 5014,
+   "el": 55,
+   "hd": 105,
+   "seed": null,
+   "ik_pre": [
+    0.1,
+    3.7
+   ],
+   "closing_dev_deg": 3.7
+  }
+ ],
+ "n_tried": 5,
+ "chosen": {
+  "v": 5014,
+  "rise_mm": 50.6,
+  "tilt": 89,
+  "el": 55,
+  "hd": 105,
+  "off_normal": 1,
+  "bite_mm": 10.0,
+  "q_open_mm": 15.0,
+  "sign": 1,
+  "right_clear_mm": 18.2
+ },
+ "v_drift_since_plan_mm": 25.6,
+ "ik_grasp": [
+  0.0885670241289456,
+  1.2695836823715296
+ ],
+ "left_servo": {
+  "steps": 9,
+  "first": [
+   [
+    16.05,
+    -18.48,
+    16.6
+   ]
+  ],
+  "last": [
+   [
+    7.61,
+    -11.06,
+    8.36
+   ]
+  ],
+  "cum_mm": [
+   7.1,
+   -1.2,
+   -11.8
+  ]
+ },
+ "between_before_close": 5,
+ "close": {
+  "gap_mm": 1.8,
+  "gap_empty_mm": 1.8,
+  "f_N": [
+   0.035,
+   -0.035
+  ],
+  "f_open_N": [
+   0.035,
+   -0.035
+  ],
+  "n_pinched": 2,
+  "cmax": {
+   "L": 0.0,
+   "R": 0.0
+  }
+ },
+ "left_follow_mm_of_3": -0.04,
+ "result": "left_no_follow"
+}
