@@ -1,0 +1,56 @@
+{
+ "cfg": {
+  "plate": "surface",
+  "thick_mm": 4.0,
+  "layers": 6,
+  "grid_mm": 7.0,
+  "young": 5000000.0,
+  "bend": 30.0,
+  "density": 25.0,
+  "fric": 0.8,
+  "artic": 0,
+  "maxforce": 20.0,
+  "ro": 0.002,
+  "co": 0.006,
+  "maxdepen": 20.0,
+  "maxvel": -1.0,
+  "iters": 64,
+  "hz": 240,
+  "close_s": 0.5,
+  "stiff": 3000.0,
+  "damp": 60.0,
+  "target_gap": 1.8,
+  "kin": 0.0,
+  "cim": 1,
+  "cpuf": 1,
+  "gmul": 1.0,
+  "bite_mm": 10.0,
+  "pad_y_mm": 30.0,
+  "tilt_deg": 40.0,
+  "out": "/isaac-sim/test_scripts/wyattsheu/bobble_warp/physgrip/unwrap/crease/runs/biterig/b10_y30_t40.json"
+ },
+ "P1_xspan_top_mm": [
+  -7.0,
+  0.2
+ ],
+ "P1_zmin_mm": 106.1,
+ "pad_x_open_mm": [
+  -112.42,
+  -67.42
+ ],
+ "pad_x_closed_mm": [
+  -93.51,
+  -86.34
+ ],
+ "pad_gap_closed_mm": 2.16,
+ "plate_thick_mm": 4.0,
+ "plate_mean_rise_mm": 72.0,
+ "plate_top_rise_mm": 77.0,
+ "pad_gap_end_mm": 2.14,
+ "nan": false,
+ "vmax_close": 1.484,
+ "bite_mm": 10.0,
+ "pad_y_mm": 30.0,
+ "tilt_deg": 40.0,
+ "held": true
+}
