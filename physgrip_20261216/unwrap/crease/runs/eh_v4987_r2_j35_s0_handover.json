@@ -1,0 +1,23 @@
+{
+ "rise_before_mm": 23.5,
+ "flap_cover_before": {
+  "j35": 43.6,
+  "j0": 56.4,
+  "i0": 0.0,
+  "i35": 0.0,
+  "middle": 0.0
+ },
+ "exposure_before": 0.0,
+ "edge_rise_profile_mm": {
+  "max": 27.7,
+  "n_ge15": 7,
+  "support": 23.5
+ },
+ "cmax": {
+  "L": 0.0,
+  "R": 81.95521781071244,
+  "LR": 0.0
+ },
+ "mug_move_mm": 24.2,
+ "result": "contact_during_left_ik"
+}

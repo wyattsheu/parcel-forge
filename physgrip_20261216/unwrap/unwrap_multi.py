@@ -319,11 +319,13 @@ def frame():
     VIS.GetPointsAttr().Set(Vt.Vec3fArray.FromNumpy(_skin(Pn).astype(np.float32)))
     world.render(); ims = [np.asarray(c.get_data()) for c in CAMS]
     if all(i.size for i in ims): RAW.append_data(np.hstack([i[:, :, :3] for i in ims]))
+STEP_CBS = []
 def step(n=1, Td=None):
     for _ in range(n):
         if Td is not None: ik_step(Td)
         if HOLD_L[0] is not None: ik_step_L(HOLD_L[0])
         push(); push_L(); world.step(render=False); NSTEP[0] += 1
+        for _cb in STEP_CBS: _cb()                                           # per-physics-step monitors (contact abort); a callback may raise StageEnd
         if CAMS and NSTEP[0] % 8 == 0: frame()
         if NSTEP[0] % 24 == 0:
             Pn = sheet_pts(); T = hand_T(); q = qpos()
@@ -764,7 +766,7 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
-DRIVER_VERSION = "multi-v5 (2026-12-21: v4 + handover uses the early plan of the same state, no hold in between)"
+DRIVER_VERSION = "multi-v6 (2026-12-21: v5 + per-physics-step contact abort with first-contact body/phase/joints)"
 class StageEnd(Exception):
     def __init__(self, reason, info): super().__init__(reason); self.reason, self.info = reason, info
 def flap_stage(flap, lift_v):
@@ -854,6 +856,9 @@ def flap_stage(flap, lift_v):
     if a.handover:
         HO = dict(rise_before_mm=HOLDTR[-1], flap_cover_before=flap_cover(), exposure_before=round(mug_vis(), 1))
         def ho_end(reason, **kw):
+            STEP_CBS.clear()
+            try: HO["contact_first"] = CFIRST
+            except NameError: pass
             HO.update(kw); HO["result"] = reason; P("HANDOVER_RESULT %s" % json.dumps(HO, default=float)); json.dump(HO, open(os.path.splitext(OUTP)[0] + TAG + "_handover.json", "w"), default=float, indent=1)
             np.savez_compressed(os.path.splitext(OUTP)[0] + TAG + "_handover.npz", P=sheet_pts(), TR=hand_T(), TL=hand_T_L(), mug=mug_T()); raise StageEnd(reason, HO)
         Pg_ = sheet_pts(); nbr_ = np.array([FG.idx(jl, k) for k in range(max(0, il - 24), min(Gl, il + 25))]); nrise_ = (Pg_[nbr_, 2] - _Pp[nbr_, 2])*1000
@@ -868,7 +873,21 @@ def flap_stage(flap, lift_v):
         except Exception as ex_: CVL = CVR = None; P("handover contact views unavailable: %s" % ex_)
         try: CVH = sv.create_rigid_contact_view([LF, RF, HAND], [[LB + "panda_leftfinger", LB + "panda_rightfinger", LB + "panda_hand"]]*3, 0)
         except Exception as ex_: CVH = None; P("hand-hand contact view unavailable: %s" % ex_)
-        CMAX = dict(L=0.0, R=0.0, LR=0.0)
+        CMAX = dict(L=0.0, R=0.0, LR=0.0); CFIRST = {}; HPHASE = ["start"]
+        def cstep():                                                     # every physics step: per body (finger L / finger R / palm) x (mug / carton), both hands
+            for k_, cv_ in (("L", CVL), ("R", CVR)):
+                if cv_ is None: continue
+                try: Fm_ = np.linalg.norm(tn(cv_.get_contact_force_matrix(DT)).reshape(3, 2, 3), axis=2)
+                except Exception: continue
+                fmx = float(Fm_.max()); CMAX[k_] = max(CMAX[k_], fmx)
+                if fmx > 1.0 and k_ not in CFIRST:
+                    b_, w_ = np.unravel_index(int(np.argmax(Fm_)), Fm_.shape)
+                    CFIRST[k_] = dict(t=round(NSTEP[0]*DT, 3), body=("left finger", "right finger", "palm")[b_], with_=("mug", "carton")[w_], F=round(fmx, 2), phase=HPHASE[0],
+                                      qR=(qpos()[IA]*1).round(3).tolist(), handR=hand_T()[:3, 3].round(4).tolist())
+                if fmx > 20.0:
+                    STEP_CBS.clear(); HO["contact_first"] = CFIRST
+                    ho_end("hard_contact_%s" % k_, cmax=dict(CMAX), phase=HPHASE[0], mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1))
+        STEP_CBS.append(cstep)
         def cpoll():
             if CVH is not None:
                 try: CMAX["LR"] = max(CMAX["LR"], float(np.linalg.norm(tn(CVH.get_contact_force_matrix(DT)).reshape(3, 3, 3), axis=2).max()))
@@ -901,10 +920,11 @@ def flap_stage(flap, lift_v):
             for f in FE[:30]:
                 d_ = np.array(f["approach"]); c_ = np.array(f["closing"]); Rh = np.c_[np.cross(c_, d_), c_, d_]; tip_ = np.array(f["tip"])
                 for sd_ in (None, 0.0, -1.5, 1.5):
-                    HOLD_L[0] = None; TGT_L[:] = QL_HOME; step(int(0.8/DT), TRh)
+                    HPHASE[0] = "left_ik_reset"; HOLD_L[0] = None; TGT_L[:] = QL_HOME; step(int(0.8/DT), TRh)
                     if sd_ is not None: TGT_L[IA_L[6]] = sd_; step(int(0.6/DT), TRh)
                     HOLD_L[0] = hand_T_L(); fingers_L(f["q_open_mm"], 0.4, Tr=TRh)
-                    lr0_ = CMAX["LR"]; go_L(hand_pose_for_tip(tip_ - d_*0.10 + np.array([0, 0, 0.12]), Rh), speed=0.2, settle=0.2, Tr=TRh); cpoll()     # high waypoint first
+                    HPHASE[0] = "left_ik_high"; lr0_ = CMAX["LR"]; go_L(hand_pose_for_tip(tip_ - d_*0.10 + np.array([0, 0, 0.12]), Rh), speed=0.2, settle=0.2, Tr=TRh); cpoll()     # high waypoint first
+                    HPHASE[0] = "left_ik_pre"
                     e1 = go_L(hand_pose_for_tip(tip_ - d_*0.10, Rh), speed=0.2, settle=0.4, Tr=TRh); cpoll()
                     if CMAX["R"] > 20.0 or CMAX["L"] > 20.0: ho_end("contact_during_left_ik", cmax=dict(CMAX), mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1))
                     if CMAX["LR"] > max(2.0, lr0_ + 2.0): tried.append(dict(v=f["v"], seed=sd_, rejected="left_hit_right_hand", lr_N=round(CMAX["LR"], 1))); continue
