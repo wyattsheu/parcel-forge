@@ -1032,18 +1032,21 @@ if a.multi:
     for k_st in range(a.max_stages):
         cov = flap_cover(); expo = mug_vis()
         if expo >= a.target_exposure: MULTI["stop"] = "exposure_reached"; break
-        order = [f for f in ("j35", "j0") if f not in opened and cov.get(f, 0) > 3.0] or [f for f in ("i0", "i35") if f not in opened and cov.get(f, 0) > 3.0]
+        top = [f for f in ("j35", "j0") if f not in opened and cov.get(f, 0) > 3.0]
+        order = top or [f for f in ("i0", "i35") if f not in opened and cov.get(f, 0) > 3.0]          # actual layer order: j-flaps over i-flaps
         order = [f for f in order if tries.get(f, 0) < a.tries_per_flap]
         if not order: MULTI["stop"] = "no_flap_left_to_try"; break
-        flap = max(order, key=lambda f: cov.get(f, 0)); tries[flap] = tries.get(flap, 0) + 1
         sn_ = os.path.splitext(OUTP)[0] + "_live_s%d.npz" % k_st; live_scene_npz(sn_); ls_ = sn_.replace(".npz", "_lift.json")
-        subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_here, "crease", "lift_plan.py"), sn_, ls_], env=dict(os.environ, FLAPS=flap),
+        subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_here, "crease", "lift_plan.py"), sn_, ls_], env=dict(os.environ, FLAPS=",".join(order)),
                        stdout=open(ls_ + ".log", "w"), stderr=subprocess.STDOUT)
-        try: sites = json.load(open(ls_))
-        except Exception: sites = []
-        sites.sort(key=lambda r: (r["orient"] != "close_outward", -r["below_mm"]))
-        rec = dict(stage=k_st, flap=flap, cover_before=cov, exposure_before=round(expo, 1), n_lift_sites=len(sites))
-        if not sites: rec["result"] = "no_lift_site_on_live_state"; MULTI["stages"].append(rec); P("STAGE %s" % json.dumps(rec)); continue
+        try: allsites = json.load(open(ls_))
+        except Exception: allsites = []
+        has = [f for f in order if any(r["flap"] == f for r in allsites)]
+        rec = dict(stage=k_st, candidates=order, cover_before=cov, exposure_before=round(expo, 1), sites_per_flap={f: sum(r["flap"] == f for r in allsites) for f in order})
+        if not has: rec["result"] = "no_lift_site_on_live_state"; MULTI["stages"].append(rec); P("STAGE %s" % json.dumps(rec)); MULTI["stop"] = "no_lift_site"; break
+        flap = max(has, key=lambda f: cov.get(f, 0)); tries[flap] = tries.get(flap, 0) + 1; rec["flap"] = flap
+        sites = sorted([r for r in allsites if r["flap"] == flap], key=lambda r: (r["orient"] != "close_outward", -r["below_mm"]))
+        if flap == "j35" and any(r["v"] == 5025 for r in sites): sites = sorted(sites, key=lambda r: r["v"] != 5025)     # the empirically best j35 site first
         site = sites[min(len(sites) - 1, tries[flap] - 1)]
         a.lift_orient = "out" if site["orient"] == "close_outward" else "edge"; a.lift_below = site["below_mm"]/1000.0
         _Pp = sheet_pts(); rec["site"] = dict(v=site["v"], orient=site["orient"], below_mm=site["below_mm"])

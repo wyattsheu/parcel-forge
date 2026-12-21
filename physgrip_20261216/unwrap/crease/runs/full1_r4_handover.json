@@ -1,0 +1,12 @@
+{
+ "rise_before_mm": -1.3,
+ "flap_cover_before": {
+  "j35": 48.6,
+  "j0": 51.4,
+  "i0": 0.0,
+  "i35": 0.0,
+  "middle": 0.0
+ },
+ "exposure_before": 0.0,
+ "result": "not_lifted"
+}
