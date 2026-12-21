@@ -764,7 +764,7 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
-DRIVER_VERSION = "multi-v4 (2026-12-21: slide purely along the edge, perpendicular to the outward direction; v3 slid partly OUTWARD)"
+DRIVER_VERSION = "multi-v5 (2026-12-21: v4 + handover uses the early plan of the same state, no hold in between)"
 class StageEnd(Exception):
     def __init__(self, reason, info): super().__init__(reason); self.reason, self.info = reason, info
 def flap_stage(flap, lift_v):
@@ -818,8 +818,9 @@ def flap_stage(flap, lift_v):
                        Q_CLOSE=str(a.ho_close if a.ho_close > 0 else a.g_close)), stdout=open(_qj + ".log", "w"), stderr=_sp.STDOUT)
         try: _d = json.load(open(_qj)); n_ = sum(1 for f in _d["feasible"] if f["bite_mm"] >= a.ho_bite - 0.1) if _d.get("planner_version") == 3 else -1
         except Exception: n_ = -1
+        if _rc.returncode == 0 and n_ > 0: EARLY_PLAN[0] = (_qj, _qn)                 # fresh plan on this exact state: the handover uses it directly (no re-plan after a hold)
         return n_ if _rc.returncode == 0 else -1
-    EARLY = []
+    EARLY = []; EARLY_PLAN[0] = None
     if a.lift_along > 0 or a.ho_early:
         _mid = _Pp[FG.idx(jl, Gl//2)] - _Pp[vl]; _mid[2] = 0.0
         ed_ = e_ if (_mid @ e_) >= 0 else -e_                              # purely along the edge (perpendicular to out_), signed toward the edge midpoint
@@ -842,7 +843,7 @@ def flap_stage(flap, lift_v):
         Th_ = hand_T(); TGT[IF] = max(0.0005, a.lift_q_final/1000.0); step(int(0.6/DT), Th_)
         P("LIFT_QFINAL rise after closing to %.1f mm: %.1f" % (a.lift_q_final, (sheet_pts()[vl, 2] - _Pp[vl, 2])*1000))
     HOLDTR = []; Th0_ = hand_T(); P_e4 = sheet_pts().copy()
-    for kk in range(9):                                                 # edge height at eL4 and every 0.25 s for 2 s (is the lifted state stable?)
+    for kk in range(1 if EARLY_PLAN[0] else 9):                         # early plan found: no 2 s hold (the state must not change before the handover uses that plan)                                                 # edge height at eL4 and every 0.25 s for 2 s (is the lifted state stable?)
         if kk: step(int(0.25/DT), Th0_)
         Pk_ = sheet_pts(); HOLDTR.append(round(float((Pk_[vl, 2] - _Pp[vl, 2])*1000), 1))
     P("LIFT_HOLD v rise mm at 0..2 s: %s" % HOLDTR); Pc = sheet_pts().copy()
@@ -880,10 +881,13 @@ def flap_stage(flap, lift_v):
         QL_HOME = TGT_L.copy(); tried = []; PLANS = []
         for rnd_ in range(3):
             _lsn = os.path.splitext(OUTP)[0] + TAG + "_liftstate_p%d.npz" % rnd_; _pl = os.path.splitext(OUTP)[0] + TAG + "_hplan_p%d.json" % rnd_
-            np.savez_compressed(_lsn, P=sheet_pts(), P_before=_Pp, tri=TRI, G=Gl, TR=hand_T(), TL=hand_T_L(), qR=qpos(), qL=qpos_L(), IF=np.array(IF), IF_L=np.array(IF_L), mug=mug_T(), mug0=_M0, v=vl, out=out_, t=NSTEP[0]*DT)
-            _env = dict(os.environ, RCLEAR="0.006", HD_STEP=os.environ.get("HO_HD_STEP", "15"), DI_MAX=str(a.ho_di_max), DI_SKIP=str(a.ho_di_skip), EL_LIST=os.environ.get("HO_EL_LIST", "45,55,65,75,90"), FLAP=flap, DI_BOTH="1", Q_CLOSE=str(a.ho_close if a.ho_close > 0 else a.g_close))
-            _rc = subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_here, "crease", "handover_plan3.py"), _lsn, os.path.join(_here, "crease", "runs", "d0_A_scene.npz"),
-                            os.path.join(_here, "crease", "runs", "d0_A.npz"), _pl], env=_env, stdout=open(_pl + ".log", "w"), stderr=subprocess.STDOUT)
+            if rnd_ == 0 and EARLY_PLAN[0] is not None:
+                _pl, _lsn = EARLY_PLAN[0]; _rc = type("R", (), {"returncode": 0})(); P("handover round 0 uses the early plan %s" % os.path.basename(_pl))
+            else:
+                np.savez_compressed(_lsn, P=sheet_pts(), P_before=_Pp, tri=TRI, G=Gl, TR=hand_T(), TL=hand_T_L(), qR=qpos(), qL=qpos_L(), IF=np.array(IF), IF_L=np.array(IF_L), mug=mug_T(), mug0=_M0, v=vl, out=out_, t=NSTEP[0]*DT)
+                _env = dict(os.environ, RCLEAR="0.006", HD_STEP=os.environ.get("HO_HD_STEP", "15"), DI_MAX=str(a.ho_di_max), DI_SKIP=str(a.ho_di_skip), EL_LIST=os.environ.get("HO_EL_LIST", "45,55,65,75,90"), FLAP=flap, DI_BOTH="1", Q_CLOSE=str(a.ho_close if a.ho_close > 0 else a.g_close))
+                _rc = subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_here, "crease", "handover_plan3.py"), _lsn, os.path.join(_here, "crease", "runs", "d0_A_scene.npz"),
+                                os.path.join(_here, "crease", "runs", "d0_A.npz"), _pl], env=_env, stdout=open(_pl + ".log", "w"), stderr=subprocess.STDOUT)
             if _rc.returncode != 0: ho_end("planner_error", error="handover_plan3 exit %d" % _rc.returncode)
             try:
                 _pj = json.load(open(_pl))
@@ -1069,7 +1073,7 @@ def flap_stage(flap, lift_v):
               mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1), exposure=round(mug_vis(Pc), 1))
     P("LIFT_RESULT %s" % json.dumps(LE)); json.dump(LE, open(os.path.splitext(OUTP)[0] + "_lift.json", "w"))
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_lift.npz", P_desc=Pa, P_before=_Pp, P_under=Pb, P_lifted=Pc, tri=TRI)
-STAGES = []; STAGE_NO = [0]
+STAGES = []; STAGE_NO = [0]; EARLY_PLAN = [None]
 def live_scene_npz(path):
     """current sheet + carton cubes + mug hulls at the current mug pose, in the scene-dump format used by the offline planners"""
     D0s = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "crease", "runs", "d0_A_scene.npz"), allow_pickle=True)
