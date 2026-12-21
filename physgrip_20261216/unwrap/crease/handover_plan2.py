@@ -29,7 +29,10 @@ def in_cubes(X):
         Lc = (np.linalg.inv(M) @ np.c_[X, np.ones(len(X))].T).T[:, :3]; h |= np.all(np.abs(Lc) <= 0.5, axis=1)
     return h
 RCL = float(os.environ.get("RCLEAR", "0.006"))
-j0, i0 = divmod(v0, G); rej = {}; ok = []; tmap = []
+FLAP = os.environ.get("FLAP", "j35"); AX = "row" if FLAP in ("j0", "j35") else "col"; INW = -1 if FLAP in ("j35", "i35") else 1
+def IX(line, along): return line*G + along if AX == "row" else along*G + line          # (line across the flap, position along the edge) -> vertex
+_r0, _c0 = divmod(v0, G); j0, i0 = (_r0, _c0) if AX == "row" else (_c0, _r0)
+rej = {}; ok = []; tmap = []
 _rc = None
 def R_(k): rej[k] = rej.get(k, 0) + 1
 DI = int(os.environ.get("DI_MAX", "24"))
@@ -37,9 +40,9 @@ for di in range(-DI, 1 - int(os.environ.get("DI_SKIP", "0"))):
     i = i0 + di
     if i < 1 or i > G - 2: continue
     for dj in (0, 1):                                    # edge row and the next row in
-        j = j0 - dj; pe = P[j*G + i]; rise = (pe[2] - P0[j*G + i][2])*1000
-        nb = np.array([P[(j - a_)*G + i + b_] for a_ in range(3) for b_ in (-1, 0, 1)]); n = np.linalg.svd(nb - nb.mean(0))[2][2]; n /= np.linalg.norm(n)
-        tilt = math.degrees(math.acos(min(1, abs(n[2])))); tmap.append((int(j*G + i), round(rise, 1), round(tilt)))
+        j = j0 + INW*dj; pe = P[IX(j, i)]; rise = (pe[2] - P0[IX(j, i)][2])*1000
+        nb = np.array([P[IX(j + INW*a_, i + b_)] for a_ in range(3) for b_ in (-1, 0, 1)]); n = np.linalg.svd(nb - nb.mean(0))[2][2]; n /= np.linalg.norm(n)
+        tilt = math.degrees(math.acos(min(1, abs(n[2])))); tmap.append((int(IX(j, i)), round(rise, 1), round(tilt)))
         if rise < 8.0: R_("not_raised"); continue
         for el in [int(x) for x in os.environ.get("EL_LIST", "45,55,65,75,90").split(",")]:
             for hd in range(0, 360, int(os.environ.get('HD_STEP', '15'))):
@@ -74,11 +77,11 @@ for di in range(-DI, 1 - int(os.environ.get("DI_SKIP", "0"))):
                             Lh = (P - H) @ Rh; box = (np.abs(Lh[:, 0]) <= 0.005) & (np.abs(Lh[:, 1]) <= face) & (Lh[:, 2] >= TIP - max(bite, 0.004) - 0.004) & (Lh[:, 2] <= TIP)
                             idx = np.where(box)[0]
                             if len(idx) == 0: R_("no_sheet_between_pads"); continue
-                            if any(abs(rc[k, 0] - j) > 3*kf or abs(rc[k, 1] - i) > 3*kf for k in idx): R_("other_layer_in_closing"); continue
+                            if any(abs((rc[k, 0] if AX == "row" else rc[k, 1]) - j) > 3*kf or abs((rc[k, 1] if AX == "row" else rc[k, 0]) - i) > 3*kf for k in idx): R_("other_layer_in_closing"); continue
                             Wc = (Rh @ body(0.0062).T).T + H
                             if kdr.query(Wc)[0].min() < RCL: R_("closed_hits_right_hand"); continue
                             if kdm.query(Wc)[0].min() < 0.004: R_("closed_hits_mug"); continue
-                            ok.append(dict(v=int(j*G + i), rise_mm=round(rise, 1), tilt=round(tilt), el=el, hd=hd, off_normal=round(off), bite_mm=bite*1000, q_open_mm=qo*1000, sign=sg,
+                            ok.append(dict(v=int(IX(j, i)), flap=FLAP, rise_mm=round(rise, 1), tilt=round(tilt), el=el, hd=hd, off_normal=round(off), bite_mm=bite*1000, q_open_mm=qo*1000, sign=sg,
                                            tip=tip.round(5).tolist(), approach=d.round(4).tolist(), closing=c.round(4).tolist(), n_between=int(len(idx)), right_clear_mm=round(float(kdr.query(Wc)[0].min())*1000, 1)))
 RIGHT_OK = (kdm.query(WR)[0].min() >= 0.004)
 print("right hand yaw %.0f lean %.0f (heading %.0f): mug clear %s" % (math.degrees(YAW), math.degrees(LEAN), math.degrees(LHD), RIGHT_OK))
