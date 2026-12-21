@@ -766,7 +766,7 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
-DRIVER_VERSION = "multi-v6 (2026-12-21: v5 + per-physics-step contact abort with first-contact body/phase/joints)"
+DRIVER_VERSION = "multi-v7 (2026-12-21: v6 + every left-arm link vs mug/carton monitored per step)"
 class StageEnd(Exception):
     def __init__(self, reason, info): super().__init__(reason); self.reason, self.info = reason, info
 def flap_stage(flap, lift_v):
@@ -873,7 +873,21 @@ def flap_stage(flap, lift_v):
         except Exception as ex_: CVL = CVR = None; P("handover contact views unavailable: %s" % ex_)
         try: CVH = sv.create_rigid_contact_view([LF, RF, HAND], [[LB + "panda_leftfinger", LB + "panda_rightfinger", LB + "panda_hand"]]*3, 0)
         except Exception as ex_: CVH = None; P("hand-hand contact view unavailable: %s" % ex_)
-        CMAX = dict(L=0.0, R=0.0, LR=0.0); CFIRST = {}; HPHASE = ["start"]
+        _lal = list(LNK_L)                                                   # every link of the left arm
+        try: CVLA = sv.create_rigid_contact_view(_lal, [["/World/mug", "/World/Box/base"]]*len(_lal), 0); P("left-arm-link contact view: %d links" % len(_lal))
+        except Exception as ex_: CVLA = None; P("left-arm-link contact view unavailable: %s" % ex_)
+        CMAX = dict(L=0.0, R=0.0, LR=0.0, LARM=0.0); CFIRST = {}; HPHASE = ["start"]
+        def cstep_arm():                                                 # every physics step: every LEFT-ARM link vs mug / carton (ho5 r1: the mug was pushed into the right finger with 0 N on the left hand)
+            if CVLA is None: return
+            try: Fa_ = np.linalg.norm(tn(CVLA.get_contact_force_matrix(DT)).reshape(len(_lal), 2, 3), axis=2)
+            except Exception: return
+            fmx = float(Fa_.max()); CMAX["LARM"] = max(CMAX["LARM"], fmx)
+            if fmx > 1.0 and "LARM" not in CFIRST:
+                b_, w_ = np.unravel_index(int(np.argmax(Fa_)), Fa_.shape)
+                CFIRST["LARM"] = dict(t=round(NSTEP[0]*DT, 3), link=_lal[b_].split("/")[-1], with_=("mug", "carton")[w_], F=round(fmx, 2), phase=HPHASE[0])
+            if fmx > 20.0:
+                STEP_CBS.clear(); ho_end("hard_contact_LARM", cmax=dict(CMAX), phase=HPHASE[0], mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1))
+        STEP_CBS.append(cstep_arm)
         def cstep():                                                     # every physics step: per body (finger L / finger R / palm) x (mug / carton), both hands
             for k_, cv_ in (("L", CVL), ("R", CVR)):
                 if cv_ is None: continue
