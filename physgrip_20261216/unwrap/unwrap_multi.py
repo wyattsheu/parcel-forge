@@ -766,7 +766,7 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
-DRIVER_VERSION = "multi-v9 (2026-12-21: v8 + 0.1 s trace of right-hand drift, mug move and left hand during the handover)"
+DRIVER_VERSION = "multi-v10 (2026-12-21: v9 + right-arm link poses dumped for the planner; the left path incl. the high waypoint is checked against the whole right arm)"
 class StageEnd(Exception):
     def __init__(self, reason, info): super().__init__(reason); self.reason, self.info = reason, info
 def flap_stage(flap, lift_v):
@@ -813,7 +813,8 @@ def flap_stage(flap, lift_v):
     import subprocess as _sp
     def quick_plan(k_):                                                  # early handover check on the live state (physics frozen while it runs)
         _qn = os.path.splitext(OUTP)[0] + TAG + "_qp%d.npz" % k_; _qj = _qn.replace(".npz", ".json")
-        np.savez_compressed(_qn, P=sheet_pts(), P_before=_Pp, tri=TRI, G=Gl, TR=hand_T(), TL=hand_T_L(), qR=qpos(), qL=qpos_L(), IF=np.array(IF), IF_L=np.array(IF_L), mug=mug_T(), mug0=_M0, v=vl)
+        np.savez_compressed(_qn, P=sheet_pts(), P_before=_Pp, tri=TRI, G=Gl, TR=hand_T(), TL=hand_T_L(), qR=qpos(), qL=qpos_L(), IF=np.array(IF), IF_L=np.array(IF_L), mug=mug_T(), mug0=_M0, v=vl,
+                            RL=tn(arm.get_link_transforms()).reshape(-1, 7), RL_names=np.array([l_.split("/")[-1] for l_ in LNK]))
         _h = os.path.dirname(os.path.abspath(__file__))
         _rc = _sp.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_h, "crease", "handover_plan3.py"), _qn, os.path.join(_h, "crease", "runs", "d0_A_scene.npz"),
                        os.path.join(_h, "crease", "runs", "d0_A.npz"), _qj], env=dict(os.environ, RCLEAR="0.006", HD_STEP="30", DI_MAX="16", DI_SKIP="1", DI_BOTH="1", EL_LIST="45,55,65", FLAP=flap,
@@ -936,7 +937,8 @@ def flap_stage(flap, lift_v):
             if rnd_ == 0 and EARLY_PLAN[0] is not None:
                 _pl, _lsn = EARLY_PLAN[0]; _rc = type("R", (), {"returncode": 0})(); P("handover round 0 uses the early plan %s" % os.path.basename(_pl))
             else:
-                np.savez_compressed(_lsn, P=sheet_pts(), P_before=_Pp, tri=TRI, G=Gl, TR=hand_T(), TL=hand_T_L(), qR=qpos(), qL=qpos_L(), IF=np.array(IF), IF_L=np.array(IF_L), mug=mug_T(), mug0=_M0, v=vl, out=out_, t=NSTEP[0]*DT)
+                np.savez_compressed(_lsn, P=sheet_pts(), P_before=_Pp, tri=TRI, G=Gl, TR=hand_T(), TL=hand_T_L(), qR=qpos(), qL=qpos_L(), IF=np.array(IF), IF_L=np.array(IF_L), mug=mug_T(), mug0=_M0, v=vl, out=out_, t=NSTEP[0]*DT,
+                                    RL=tn(arm.get_link_transforms()).reshape(-1, 7), RL_names=np.array([l_.split("/")[-1] for l_ in LNK]))
                 _env = dict(os.environ, RCLEAR="0.006", HD_STEP=os.environ.get("HO_HD_STEP", "15"), DI_MAX=str(a.ho_di_max), DI_SKIP=str(a.ho_di_skip), EL_LIST=os.environ.get("HO_EL_LIST", "45,55,65,75,90"), FLAP=flap, DI_BOTH="1", Q_CLOSE=str(a.ho_close if a.ho_close > 0 else a.g_close))
                 _rc = subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_here, "crease", "handover_plan3.py"), _lsn, os.path.join(_here, "crease", "runs", "d0_A_scene.npz"),
                                 os.path.join(_here, "crease", "runs", "d0_A.npz"), _pl], env=_env, stdout=open(_pl + ".log", "w"), stderr=subprocess.STDOUT)

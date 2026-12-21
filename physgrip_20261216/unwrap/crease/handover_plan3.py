@@ -23,7 +23,28 @@ def Rax(ax, a):
 YAW = math.radians(float(os.environ.get("RYAW", "0"))); LEAN = math.radians(float(os.environ.get("RLEAN", "0"))); LHD = math.radians(float(os.environ.get("RLEAN_HD", "0")))
 tipR = TR[:3, 3] + TR[:3, 2]*TIP                                     # right fingertip = support point; the right hand is rotated about it
 Rrot = Rax(np.array([-math.sin(LHD), math.cos(LHD), 0.0]), LEAN) @ Rz(YAW); TRm = np.eye(4); TRm[:3, :3] = Rrot @ TR[:3, :3]; TRm[:3, 3] = tipR - TRm[:3, 2]*TIP
-WR = (TRm[:3, :3] @ body(float(qR.mean())).T).T + TRm[:3, 3]; kdr = cKDTree(WR)
+WR = (TRm[:3, :3] @ body(float(qR.mean())).T).T + TRm[:3, 3]
+RARM_PTS = 0
+if "RL" in L.files and os.environ.get("RARM", "1") == "1":                 # whole right arm as an obstacle (eh5 v4987 r3: the left hand hit the right fr3v2_1_link6)
+    def _q2R(q):
+        x, y, z, w = q
+        return np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)], [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]])
+    _xc = UsdGeom.XformCache(); _Bp = "/World/FrankaDualARM_with_WorkTable/RightARM/Geometry/base/"; _extra = []
+    for _k, _nm in enumerate([str(x) for x in L["RL_names"]]):
+        if _nm in ("panda_leftfinger", "panda_rightfinger", "panda_hand", "fr3v2_1_link0", "fr3v2_1_link1"): continue      # hand+fingers already in WR (at the measured finger q); base links far away
+        _lp = st.GetPrimAtPath(_Bp + _nm)
+        if not _lp.IsValid(): continue
+        _Ml = np.array(_xc.GetLocalToWorldTransform(_lp), float).T; _pts = []
+        for _q in Usd.PrimRange(_lp):
+            if _q.IsA(UsdGeom.Mesh):
+                _M = np.array(_xc.GetLocalToWorldTransform(_q), float).T; _Q = np.array(UsdGeom.Mesh(_q).GetPointsAttr().Get(), float)
+                _pts.append((np.linalg.inv(_Ml) @ (_M @ np.c_[_Q, np.ones(len(_Q))].T)).T[:, :3])
+        if not _pts: continue
+        _pts = np.vstack(_pts); _pts = _pts[np.random.default_rng(_k).choice(len(_pts), min(len(_pts), 1500), replace=False)]
+        _T = L["RL"][_k]; _extra.append((_q2R(_T[3:]) @ _pts.T).T + _T[:3])
+    if _extra: WR = np.vstack([WR] + _extra); RARM_PTS = sum(len(e) for e in _extra)
+print("right-arm obstacle points (beyond the hand):", RARM_PTS)
+kdr = cKDTree(WR)
 def in_cubes(X):
     h = np.zeros(len(X), bool)
     for M in cubes:
@@ -63,6 +84,8 @@ for di in _DIS:
                             fa = tip + c*(face + 0.002); fb = tip - c*(face + 0.002)
                             if np.sign((fa - pe) @ n) == np.sign((fb - pe) @ n): R_("no_straddle"); continue
                             B = body(qo); bad = None
+                            HW = (Rh @ B.T).T + H - d*0.10 + np.array([0, 0, 0.12])                     # the high waypoint the driver goes through first
+                            if kdr.query(HW)[0].min() < RCL: R_("hits_right_arm_at_high_waypoint"); continue
                             for s in np.linspace(0.06, 0.0, 7):
                                 W = (Rh @ B.T).T + H - d*s
                                 dm_ = kdm.query(W)[0]

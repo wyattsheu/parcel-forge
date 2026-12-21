@@ -1,0 +1,35 @@
+{
+ "rise_before_mm": 8.5,
+ "flap_cover_before": {
+  "j35": 42.7,
+  "j0": 57.3,
+  "i0": 0.0,
+  "i35": 0.0,
+  "middle": 0.0
+ },
+ "exposure_before": 0.0,
+ "edge_rise_profile_mm": {
+  "max": 16.8,
+  "n_ge15": 1,
+  "support": 8.5
+ },
+ "contact_first": {
+  "ARMARM": {
+   "t": 32.054,
+   "left_link": "panda_hand",
+   "right_link": "fr3v2_1_link6",
+   "F": 115.84,
+   "phase": "left_ik_high"
+  }
+ },
+ "cmax": {
+  "L": 0.0,
+  "R": 0.0,
+  "LR": 0.0,
+  "LARM": 0.0,
+  "ARMARM": 115.84359558520153
+ },
+ "phase": "left_ik_high",
+ "mug_move_mm": 5.2,
+ "result": "arm_arm_contact"
+}
