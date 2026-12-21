@@ -383,6 +383,20 @@ def mug_vis(V=None):
     for qi, q in enumerate(Q):
         nb = kd.query_ball_point(q[:2], 0.6*SP_GRID); cov[qi] = bool(len(nb)) and bool((V[nb, 2] > q[2]).any())
     return 100.0*(1 - cov.mean())
+def flap_cover(V=None):
+    """per-flap share of the covered mug top-view bins (which flap's vertex is the highest one above each covered bin)."""
+    V = sheet_pts() if V is None else V; W = (mug_T() @ np.c_[MUG_LOC, np.ones(len(MUG_LOC))].T).T[:, :3]
+    key = np.floor(W[:, :2]/0.005).astype(int); top = {}
+    for k_, w_ in zip(map(tuple, key), W):
+        if k_ not in top or w_[2] > top[k_][2]: top[k_] = w_
+    Q = np.array(list(top.values())); from scipy.spatial import cKDTree as _K
+    Gc = int(round(math.sqrt(len(V)))); kfc = max(1, a.refine); rr_, cc_ = np.divmod(np.arange(len(V)), Gc)
+    lab = np.where(rr_ >= Gc - 10*kfc, 0, np.where(rr_ < 10*kfc, 1, np.where(cc_ < 10*kfc, 2, np.where(cc_ >= Gc - 10*kfc, 3, 4))))
+    names = ["j35", "j0", "i0", "i35", "middle"]; cnt = np.zeros(5, int); kd = _K(V[:, :2])
+    for q in Q:
+        nb = [j for j in kd.query_ball_point(q[:2], 0.6*SP_GRID) if V[j, 2] > q[2]]
+        if nb: cnt[lab[nb[int(np.argmax(V[nb, 2]))]]] += 1
+    return {names[k]: round(100.0*cnt[k]/len(Q), 1) for k in range(5)}
 if a.release_from:
     _f, _tag = a.release_from.rsplit(":", 1); _zz = np.load(_f); _Pi = _zz[_tag].astype(np.float32); _Pset = _zz["settled"]
     _x = sheet.get_simulation_nodal_positions(); _xt = tn(_x).reshape(1, -1, 3).copy(); _xt[0, :len(_Pi)] = _Pi
@@ -778,7 +792,7 @@ if a.lift_v >= 0:
     P("LIFTSTATE dumped: right fingers q %s mm, left fingers q %s mm" % ((qpos()[IF]*1000).round(2).tolist(), (qpos_L()[IF_L]*1000).round(2).tolist()))
     if a.lift_exit: LOG.close(); app.close(); sys.exit(0)
     if a.handover:
-        HO = dict(rise_before_mm=HOLDTR[-1])
+        HO = dict(rise_before_mm=HOLDTR[-1], flap_cover_before=flap_cover(), exposure_before=round(mug_vis(), 1))
         def ho_end(reason, **kw):
             HO.update(kw); HO["result"] = reason; P("HANDOVER_RESULT %s" % json.dumps(HO, default=float)); json.dump(HO, open(os.path.splitext(OUTP)[0] + "_handover.json", "w"), default=float, indent=1)
             np.savez_compressed(os.path.splitext(OUTP)[0] + "_handover.npz", P=sheet_pts(), TR=hand_T(), TL=hand_T_L(), mug=mug_T()); LOG.close(); app.close(); sys.exit(0)
@@ -921,17 +935,31 @@ if a.lift_v >= 0:
                 if CMAX["L"] > 20.0: ho_end("left_hard_contact_over_lip", lip=LIP, cmax=dict(CMAX))
             T_ = hand_T_L().copy(); tipz_ = T_[2, 3] + T_[2, 2]*TIP; T_[2, 3] += a.ho_lay_z - tipz_; go_L(T_, speed=0.02, settle=0.3); cpoll()
         HO["over_lip"] = LIP
+        Lp_ = (np.linalg.inv(hand_T_L()) @ np.c_[sheet_pts()[pin], np.ones(len(pin))].T).T[:, :3]
+        held_before_release = int(((np.abs(Lp_[:, 0]) <= 0.012) & (np.abs(Lp_[:, 1]) <= 0.006) & (Lp_[:, 2] >= TIP - 0.03) & (Lp_[:, 2] <= TIP + 0.003)).sum())
+        HO["held_before_release"] = held_before_release
+        if lost is not None or held_before_release == 0:
+            ho_end("lost_before_release", cmax=dict(CMAX))                 # slipped during the arc / over-lip / laying: a failure, not a springback measurement
         P_rel = sheet_pts().copy(); open_rel = np.linalg.norm(P_rel[flap_ids] - P_wrap[flap_ids], axis=1)
-        fingers_L(40.0, 0.6); T_ = hand_T_L().copy(); T_[2, 3] += 0.08; HOLD_L[0] = None; go_L(T_, speed=0.05, settle=0.0); t_rel = NSTEP[0]*DT
-        SB = []
-        for tt_ in (0.1, 0.5, 1.0, 3.0):
-            while NSTEP[0]*DT - t_rel < tt_: step(1, hand_T())
+        t_rel = NSTEP[0]*DT; SB = []; HOLD_L[0] = hand_T_L()               # release clock starts as the fingers start to open
+        TLr = hand_T_L(); TLu = TLr.copy(); TLu[2, 3] += 0.08; q0L = TGT_L[IF_L].copy()
+        def sb_sample(tt_):
             Pn_ = sheet_pts(); back = open_rel - np.linalg.norm(Pn_[flap_ids] - P_wrap[flap_ids], axis=1)
-            SB.append(dict(t=tt_, back_ratio=round(float(np.median(back)/max(1e-6, np.median(open_rel))), 3), exposure=round(mug_vis(Pn_), 1),
-                           mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1)))
-        HO["release"] = dict(open_at_release_mm=round(float(np.median(open_rel))*1000, 1), springback=SB, cmax=dict(CMAX))
+            return dict(t=round(tt_, 2), back_ratio=round(float(np.median(back)/max(1e-6, np.median(open_rel))), 3), exposure=round(mug_vis(Pn_), 1),
+                        mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1))
+        nT = int(3.0/DT)
+        for k_ in range(1, nT + 1):
+            tt_ = k_*DT
+            if tt_ <= 0.6: TGT_L[IF_L] = q0L + (0.040 - q0L)*min(1.0, tt_/0.6)                 # fingers open over 0.6 s
+            elif tt_ <= 2.2:                                                                      # then retreat up 80 mm over 1.6 s
+                u_ = (tt_ - 0.6)/1.6; Td_ = TLr.copy(); Td_[2, 3] += 0.08*u_; HOLD_L[0] = Td_
+            step(1, hand_T())
+            if k_ % int(0.05/DT) == 0: SB.append(sb_sample(tt_))
+        pick = lambda t_: min(SB, key=lambda r: abs(r["t"] - t_))
+        HO["release"] = dict(open_at_release_mm=round(float(np.median(open_rel))*1000, 1), back_at=dict(t0_1=pick(0.1), t0_5=pick(0.5), t1=pick(1.0), t3=pick(3.0)),
+                             peak_back_ratio=max(r["back_ratio"] for r in SB), trace=SB[::4], cmax=dict(CMAX), flap_cover_after=flap_cover())
         np.savez_compressed(os.path.splitext(OUTP)[0] + "_open.npz", P_wrap=P_wrap, P_rel=P_rel, P_end=sheet_pts(), tri=TRI)
-        ho_end("opened_and_released" if lost is None else "lost_during_arc", cmax=dict(CMAX))
+        ho_end("opened_and_released", cmax=dict(CMAX))
     if a.lift_post_in > 0:
         for kk in range(int(a.lift_post_in/0.005)):
             go(hand_pose_for_tip(p0 - out_*(a.lift_out + a.lift_in + 0.005*(kk + 1)) + np.array([0, 0, a.lift_up]), RdL), speed=0.01, settle=0.3)
