@@ -1,0 +1,17 @@
+right hand yaw 0 lean 0 (heading 0): mug clear True
+tilt map (v, rise mm, tilt deg) raised: [(4980, np.float64(10.8), 48), (4909, np.float64(10.7), 48), (4981, np.float64(15.5), 70), (4910, np.float64(15.5), 67), (4982, np.float64(19.8), 77), (4911, np.float64(19.7), 73), (4983, np.float64(24.7), 80), (4912, np.float64(22.8), 76), (4984, np.float64(25.1), 82), (4913, np.float64(23.3), 78), (4985, np.float64(25.6), 84), (4914, np.float64(23.8), 78), (4986, np.float64(26.1), 88), (4915, np.float64(24.2), 77), (4987, np.float64(26.7), 78), (4916, np.float64(24.8), 89), (4989, np.float64(28.0), 47), (4918, np.float64(26.9), 46), (4990, np.float64(29.4), 28), (4919, np.float64(27.6), 48), (4991, np.float64(30.5), 49), (4920, np.float64(26.4), 72), (4992, np.float64(29.4), 71), (4921, np.float64(23.1), 80), (4993, np.float64(24.0), 82), (4922, np.float64(17.3), 79), (4994, np.float64(19.6), 82), (4923, np.float64(12.5), 71), (4995, np.float64(15.9), 78), (4924, np.float64(9.4), 57), (4996, np.float64(12.5), 69)]
+rejections {"hits_right_hand": 64562, "carton_finger": 6684, "no_straddle": 2396, "off_normal_outside_rig_window": 1712, "carton_hand": 1084, "sheet_strike": 253, "not_raised": 51, "normal_along_approach": 19, "closed_hits_right_hand": 12}
+feasible 137
+{'v': 4996, 'rise_mm': np.float64(12.5), 'tilt': 69, 'el': 45, 'hd': 255, 'off_normal': 25, 'bite_mm': 3.0, 'q_open_mm': 15.0, 'sign': -1, 'n_between': 1, 'right_clear_mm': 21.4}
+{'v': 4996, 'rise_mm': np.float64(12.5), 'tilt': 69, 'el': 45, 'hd': 255, 'off_normal': 25, 'bite_mm': 3.0, 'q_open_mm': 19.0, 'sign': -1, 'n_between': 1, 'right_clear_mm': 21.4}
+{'v': 4996, 'rise_mm': np.float64(12.5), 'tilt': 69, 'el': 45, 'hd': 255, 'off_normal': 25, 'bite_mm': 3.0, 'q_open_mm': 20.6, 'sign': -1, 'n_between': 1, 'right_clear_mm': 21.4}
+{'v': 4996, 'rise_mm': np.float64(12.5), 'tilt': 69, 'el': 45, 'hd': 255, 'off_normal': 25, 'bite_mm': 5.0, 'q_open_mm': 10.0, 'sign': -1, 'n_between': 1, 'right_clear_mm': 20.8}
+{'v': 4996, 'rise_mm': np.float64(12.5), 'tilt': 69, 'el': 45, 'hd': 255, 'off_normal': 25, 'bite_mm': 5.0, 'q_open_mm': 15.0, 'sign': -1, 'n_between': 1, 'right_clear_mm': 20.8}
+{'v': 4996, 'rise_mm': np.float64(12.5), 'tilt': 69, 'el': 45, 'hd': 255, 'off_normal': 25, 'bite_mm': 5.0, 'q_open_mm': 19.0, 'sign': -1, 'n_between': 1, 'right_clear_mm': 20.8}
+{'v': 4996, 'rise_mm': np.float64(12.5), 'tilt': 69, 'el': 45, 'hd': 255, 'off_normal': 25, 'bite_mm': 5.0, 'q_open_mm': 20.6, 'sign': -1, 'n_between': 1, 'right_clear_mm': 20.8}
+{'v': 4996, 'rise_mm': np.float64(12.5), 'tilt': 69, 'el': 45, 'hd': 270, 'off_normal': 36, 'bite_mm': 5.0, 'q_open_mm': 10.0, 'sign': -1, 'n_between': 1, 'right_clear_mm': 18.6}
+{'v': 4996, 'rise_mm': np.float64(12.5), 'tilt': 69, 'el': 45, 'hd': 270, 'off_normal': 36, 'bite_mm': 5.0, 'q_open_mm': 15.0, 'sign': -1, 'n_between': 1, 'right_clear_mm': 18.6}
+{'v': 4996, 'rise_mm': np.float64(12.5), 'tilt': 69, 'el': 45, 'hd': 270, 'off_normal': 36, 'bite_mm': 5.0, 'q_open_mm': 19.0, 'sign': -1, 'n_between': 1, 'right_clear_mm': 18.6}
+{'v': 4996, 'rise_mm': np.float64(12.5), 'tilt': 69, 'el': 45, 'hd': 270, 'off_normal': 36, 'bite_mm': 5.0, 'q_open_mm': 20.6, 'sign': -1, 'n_between': 1, 'right_clear_mm': 18.6}
+{'v': 4996, 'rise_mm': np.float64(12.5), 'tilt': 69, 'el': 45, 'hd': 270, 'off_normal': 36, 'bite_mm': 10.0, 'q_open_mm': 19.0, 'sign': -1, 'n_between': 2, 'right_clear_mm': 18.3}
+exit 0
