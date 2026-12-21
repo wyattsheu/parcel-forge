@@ -764,7 +764,7 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
-DRIVER_VERSION = "multi-v3 (2026-12-21: planner v3 joint units, engaged gate, neighbourhood rise, per-stage files)"
+DRIVER_VERSION = "multi-v4 (2026-12-21: slide purely along the edge, perpendicular to the outward direction; v3 slid partly OUTWARD)"
 class StageEnd(Exception):
     def __init__(self, reason, info): super().__init__(reason); self.reason, self.info = reason, info
 def flap_stage(flap, lift_v):
@@ -821,8 +821,10 @@ def flap_stage(flap, lift_v):
         return n_ if _rc.returncode == 0 else -1
     EARLY = []
     if a.lift_along > 0 or a.ho_early:
-        _a1, _a2 = (il - 1, il + 1) if il > Gl//2 else (il + 1, il - 1)                  # toward the middle of this flap's edge (j35 at v5025: toward -y, away from the wall)
-        ed_ = _Pp[FG.idx(jl, max(0, min(Gl - 1, _a1)))] - _Pp[FG.idx(jl, max(0, min(Gl - 1, _a2)))]; ed_[2] = 0.0; ed_ /= np.linalg.norm(ed_); ALONG = []
+        _mid = _Pp[FG.idx(jl, Gl//2)] - _Pp[vl]; _mid[2] = 0.0
+        ed_ = e_ if (_mid @ e_) >= 0 else -e_                              # purely along the edge (perpendicular to out_), signed toward the edge midpoint
+        if np.linalg.norm(_mid) < 0.01: ed_ = e_ if e_[1] < 0 else -e_     # at the midpoint itself: the old rule (toward -y)
+        ALONG = []; P("SLIDE_DIR ed.out %.2f ed.e %.2f" % (float(ed_ @ out_), float(ed_ @ e_)))
         nsteps_ = int(round(a.lift_along/0.005))
         for kk in range(nsteps_ + 1):
             if a.ho_early:
