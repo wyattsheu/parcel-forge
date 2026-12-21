@@ -9,7 +9,7 @@ while true; do
     exec {fd}>"$L$s"
     if flock -n $fd; then
       "$@" 2>&1 | tee "$T"; rc=${PIPESTATUS[0]}; flock -u $fd
-      if grep -qE "PhysX ABORT|failed to allocate|Could not find CUDA|Scene state is corrupted|enable GPU dynamics" "$T"; then echo "### GPU_RUN_INVALID"; rm -f "$T"; exit 97; fi
+      if grep -qE "PhysX ABORT|failed to allocate|Could not find CUDA|Scene state is corrupted|enable GPU dynamics|CUDA error, code" "$T"; then echo "### GPU_RUN_INVALID"; rm -f "$T"; exit 97; fi
       rm -f "$T"; exit $rc
     fi
     exec {fd}>&-

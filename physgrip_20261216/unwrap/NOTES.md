@@ -786,3 +786,4 @@ PhysX surface deformable 的彎曲剛度是整片一致（可逐邊指定 rest �
 - ho10：用閉指卡住（10 mm 確認），通過後再把右指張到 12 mm 讓片緣架在兩個指尖上，再抬到 25 mm、滑 20 mm、接抓。×4。
 - **ho10（閉指卡住→開 12 mm）**：r1 沒卡住（−5.8 mm）；**r2 卡住並保持 20.4 mm**（25 mm 時 23.1、滑後 20.5），但 run 內規劃 0 可行。可能原因：右指開 12 mm 讓右手佔位變寬（規劃用實測指位），更多左手候選碰右指。
 - 加 `--lift_q_final 0`：滑完後把右指閉回去再保持／規劃（記錄閉回後片緣高度）。ho11 ×4 排在 ho10 之後。
+- **外部阻礙（GPU）**：ho10 r3 在 03:17 發生 PhysX「computeArticulationData: CUDA error, code 2」（GPU 記憶體不足；共用 GPU 被他人程序佔用約 28.5／32.6 GB、使用率 91%），之後場景損壞但程序沒退出、持續輸出（log 155 MB、影片 454 MB）。已停止這個我的程序、刪除影片／結果，log 截斷並改名 *.INVALID_cuda_oom*；gpu_run.sh 的無效判定加上 "CUDA error, code"。此 run 不計入結果。
