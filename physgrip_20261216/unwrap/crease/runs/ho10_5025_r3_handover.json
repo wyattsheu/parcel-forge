@@ -1,0 +1,107 @@
+{
+ "rise_before_mm": 20.9,
+ "plans": [
+  {
+   "round": 0,
+   "n_feasible": 21,
+   "rise_now_mm": 20.9,
+   "drift_mm": 0.2
+  }
+ ],
+ "tried": [
+  {
+   "round": 0,
+   "v": 5014,
+   "el": 45,
+   "hd": 135,
+   "seed": null,
+   "ik_pre": [
+    0.3,
+    4.7
+   ],
+   "closing_dev_deg": 4.8
+  }
+ ],
+ "n_tried": 1,
+ "n_feasible": 21,
+ "chosen": {
+  "v": 5014,
+  "rise_mm": 33.9,
+  "tilt": 53,
+  "el": 45,
+  "hd": 135,
+  "off_normal": 6,
+  "bite_mm": 10.0,
+  "q_open_mm": 15.0,
+  "sign": 1,
+  "right_clear_mm": 21.9
+ },
+ "v_drift_since_plan_mm": 0.2,
+ "ik_grasp": [
+  0.09583125248687309,
+  0.004973980755816093
+ ],
+ "left_servo": {
+  "steps": 1,
+  "first": [
+   [
+    0.15,
+    0.13,
+    -0.04
+   ]
+  ],
+  "last": [
+   [
+    0.15,
+    0.13,
+    -0.04
+   ]
+  ],
+  "cum_mm": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "between_before_close": 8,
+ "close": {
+  "gap_mm": 2.64,
+  "gap_empty_mm": 1.8,
+  "f_N": [
+   -0.381,
+   -0.808
+  ],
+  "f_open_N": [
+   0.19,
+   -0.19
+  ],
+  "n_pinched": 6,
+  "cmax": {
+   "L": 0.0,
+   "R": 0.0
+  }
+ },
+ "left_follow_mm_of_3": 2.43,
+ "right_release_follow_trace_mm": [
+  2.21,
+  1.39,
+  1.2
+ ],
+ "right_still_touching_sheet": 0,
+ "left_trial_lifts": [
+  {
+   "lift_mm": 5.0,
+   "follow_mm": 5.05
+  },
+  {
+   "lift_mm": 10.0,
+   "follow_mm": 9.66
+  }
+ ],
+ "mug_move_mm": 5.3,
+ "cmax": {
+  "L": 0.0,
+  "R": 0.0
+ },
+ "result": "left_holding_after_trial_lifts"
+}
