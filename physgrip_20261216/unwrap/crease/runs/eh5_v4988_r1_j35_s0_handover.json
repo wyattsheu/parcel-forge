@@ -1,0 +1,47 @@
+{
+ "rise_before_mm": 13.7,
+ "flap_cover_before": {
+  "j35": 42.3,
+  "j0": 57.7,
+  "i0": 0.0,
+  "i35": 0.0,
+  "middle": 0.0
+ },
+ "exposure_before": 0.0,
+ "edge_rise_profile_mm": {
+  "max": 21.2,
+  "n_ge15": 5,
+  "support": 13.7
+ },
+ "contact_first": {
+  "R": {
+   "t": 26.317,
+   "body": "left finger",
+   "with_": "mug",
+   "F": 121.22,
+   "phase": "left_ik_high",
+   "qR": [
+    2.138,
+    -1.696,
+    -2.325,
+    -1.26,
+    -0.427,
+    2.166,
+    -1.479
+   ],
+   "handR": [
+    0.2999,
+    -0.0544,
+    1.0385
+   ]
+  }
+ },
+ "cmax": {
+  "L": 0.0,
+  "R": 121.22034747999976,
+  "LR": 0.0
+ },
+ "phase": "left_ik_high",
+ "mug_move_mm": 8.1,
+ "result": "hard_contact_R"
+}
