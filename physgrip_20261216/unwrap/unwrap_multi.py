@@ -863,8 +863,13 @@ def flap_stage(flap, lift_v):
             CVL = sv.create_rigid_contact_view([LB + "panda_leftfinger", LB + "panda_rightfinger", LB + "panda_hand"], [["/World/mug", "/World/Box/base"]]*3, 0)
             CVR = sv.create_rigid_contact_view([LF, RF, HAND], [["/World/mug", "/World/Box/base"]]*3, 0)
         except Exception as ex_: CVL = CVR = None; P("handover contact views unavailable: %s" % ex_)
-        CMAX = dict(L=0.0, R=0.0)
+        try: CVH = sv.create_rigid_contact_view([LF, RF, HAND], [[LB + "panda_leftfinger", LB + "panda_rightfinger", LB + "panda_hand"]]*3, 0)
+        except Exception as ex_: CVH = None; P("hand-hand contact view unavailable: %s" % ex_)
+        CMAX = dict(L=0.0, R=0.0, LR=0.0)
         def cpoll():
+            if CVH is not None:
+                try: CMAX["LR"] = max(CMAX["LR"], float(np.linalg.norm(tn(CVH.get_contact_force_matrix(DT)).reshape(3, 3, 3), axis=2).max()))
+                except Exception: pass
             for k_, cv_ in (("L", CVL), ("R", CVR)):
                 if cv_ is None: continue
                 try: CMAX[k_] = max(CMAX[k_], float(np.linalg.norm(tn(cv_.get_contact_force_matrix(DT)).reshape(3, 2, 3), axis=2).max()))
@@ -893,7 +898,10 @@ def flap_stage(flap, lift_v):
                     HOLD_L[0] = None; TGT_L[:] = QL_HOME; step(int(0.8/DT), TRh)
                     if sd_ is not None: TGT_L[IA_L[6]] = sd_; step(int(0.6/DT), TRh)
                     HOLD_L[0] = hand_T_L(); fingers_L(f["q_open_mm"], 0.4, Tr=TRh)
+                    lr0_ = CMAX["LR"]; go_L(hand_pose_for_tip(tip_ - d_*0.10 + np.array([0, 0, 0.12]), Rh), speed=0.2, settle=0.2, Tr=TRh); cpoll()     # high waypoint first
                     e1 = go_L(hand_pose_for_tip(tip_ - d_*0.10, Rh), speed=0.2, settle=0.4, Tr=TRh); cpoll()
+                    if CMAX["R"] > 20.0 or CMAX["L"] > 20.0: ho_end("contact_during_left_ik", cmax=dict(CMAX), mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1))
+                    if CMAX["LR"] > max(2.0, lr0_ + 2.0): tried.append(dict(v=f["v"], seed=sd_, rejected="left_hit_right_hand", lr_N=round(CMAX["LR"], 1))); continue
                     ca_ = hand_T_L()[:3, 1]; offa = float(np.degrees(np.arccos(min(1.0, abs(ca_ @ c_)))))
                     tried.append(dict(round=rnd_, v=f["v"], el=f["el"], hd=f["hd"], seed=sd_, ik_pre=[round(e1[0], 1), round(e1[1], 1)], closing_dev_deg=round(offa, 1)))
                     if e1[0] < 10 and e1[1] < 15 and offa + f["off_normal"] <= (60 if f["bite_mm"] >= 10 else 40): done_ = True; break
@@ -1114,6 +1122,7 @@ if a.multi:
         rec["mug_move_unwrap_mm"] = round(float(np.linalg.norm(mug_T()[:3, 3] - _M_unwrap0[:3, 3])*1000), 1)
         MULTI["stages"].append(rec); P("STAGE %s" % json.dumps(rec, default=float))
         arms_home(TR0, TL0, Q0, QL0)
+        if rec["mug_move_unwrap_mm"] > 20.0: MULTI["stop"] = "D4_mug_moved_%.1f_mm" % rec["mug_move_unwrap_mm"]; break      # D4 violated: later stages would start from a displaced mug
         MULTI["cover_trace"].append(dict(t=round(NSTEP[0]*DT, 2), cover=flap_cover(), exposure=round(mug_vis(), 1)))
         json.dump(MULTI, open(os.path.splitext(OUTP)[0] + "_multi.json", "w"), default=float, indent=1)
     MULTI["opened"] = sorted(opened); MULTI["final_exposure"] = round(mug_vis(), 1)

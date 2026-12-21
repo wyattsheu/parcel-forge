@@ -1,0 +1,68 @@
+{
+ "rise_before_mm": 21.2,
+ "flap_cover_before": {
+  "j35": 46.5,
+  "j0": 53.5,
+  "i0": 0.0,
+  "i35": 0.0,
+  "middle": 0.0
+ },
+ "exposure_before": 0.0,
+ "edge_rise_profile_mm": {
+  "max": 37.9,
+  "n_ge15": 15,
+  "support": 21.2
+ },
+ "plans": [
+  {
+   "round": 0,
+   "n_feasible": 3,
+   "rise_now_mm": 21.2
+  }
+ ],
+ "tried": [
+  {
+   "round": 0,
+   "v": 4994,
+   "el": 45,
+   "hd": 225,
+   "seed": null,
+   "ik_pre": [
+    181.0,
+    14.5
+   ],
+   "closing_dev_deg": 12.5
+  },
+  {
+   "round": 0,
+   "v": 4993,
+   "el": 45,
+   "hd": 240,
+   "seed": null,
+   "ik_pre": [
+    217.5,
+    17.1
+   ],
+   "closing_dev_deg": 14.2
+  },
+  {
+   "round": 0,
+   "v": 4994,
+   "el": 45,
+   "hd": 225,
+   "seed": null,
+   "ik_pre": [
+    117.5,
+    1.5
+   ],
+   "closing_dev_deg": 1.4
+  }
+ ],
+ "n_tried": 3,
+ "n_feasible": 3,
+ "cmax": {
+  "L": 0.0,
+  "R": 294.3818925409949
+ },
+ "result": "left_ik_unreachable_or_drift"
+}
