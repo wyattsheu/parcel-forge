@@ -850,3 +850,10 @@ PhysX surface deformable 的彎曲剛度是整片一致（可逐邊指定 rest �
 - multi1 r2（新選片邏輯）：正確跳過 j0（0 挑起點）、j35 先用 v5025，兩個階段都沒卡住。
 - **multi1 r2：0 片**（j35 三次：v5025／4988 沒卡住、v5026 沒卡住；j0 無挑起點 → 停；杯 1.2 mm）。r3 進行中（同樣三次都沒托起）。
 - 瓶頸仍是指尖挑起卡住率。j35 在 r1 的 v4987／v4988 卡得好（10 mm 時 23.7／19.6 mm）。改：每片最多 8 次；每次優先試**沒試過的挑起點**（j35 依實證 v5025 → v4988 → v4987），同點不同深度放最後；接抓兩側搜尋預設開。multi2 ×3 排在 multi1 之後。
+
+## 2026-12-21 接手 Codex 實驗（CODEX_TO_CLAUDE_20261221.md、CODEX_PEEL.md 已讀）
+- **1. 交接開度單位錯位（已修，planner v3）**：handover_plan2 把 qo 當單側淨空（face = qo、body(qo + QOFF)），卻輸出 q_open_mm = qo，unwrap_multi 直接當關節位移送 fingers_L → 規劃以為指面間距 20／30 mm，實際只開 8.8／18.8 mm（差 11.2 mm；ho10 r3 的「開 15」實際 18.8 mm）。新 `crease/handover_plan3.py`：q_open_mm 一律是**指關節位移**，face = q − QOFF，body(q)，候選 q = 10／15／19／20.6 mm（淨空 8.8／18.8／26.8／30 mm），閉指用實際 Q_CLOSE（傳入 ho_close 或 g_close），輸出帶 planner_version = 3、q_open_unit = finger_joint_mm、pad_clear_mm。舊的 plan2 保留不動（正在跑的 multi1 r3 仍呼叫它）。
+  - 單位測試 `crease/test_q_units.py`（真 FR3 指網格）：q 10／15／19／20.6 → 實測淨空 8.83／18.83／26.83／30.03 mm，PASS。
+- **2. 撤回後仍走提起流程（已修，driver multi-v3）**：挑起確認改為每次插入都以「本次插入前」為基準量支撐點與同片沿邊 ±12 欄的最大上升（另記相對階段開始的絕對值）；任一次 >= 6 mm 才算 engaged；全部失敗 → 抬離 50 mm、StageEnd("not_engaged")，不再開指往 20／25 mm 走。檔名加 `_<flap>_s<stage>`，不再互相覆蓋。規劃子程序非零退出或 JSON 版本不符 → `planner_error`（不當零候選）。`DRIVER_VERSION` 印在每個階段開頭。
+- **3. 交接門檻不只看支撐點（已改）**：改用沿邊 ±24 欄的最大上升（>= 15 mm）作門檻，並記錄整條上升剖面；planner v3 對 Codex 的 multi1_r3 s2 v4988 快照、multi1_r1、full1_r2 與對照 ho10 r3 的回歸測試在 CPU 上跑（regr_v3/）。
+- **4. 抓持誤判（已改）**：`crease/hold_monitor.py` 以**當下**片子在手座標的位置判斷：有效指墊體積內的三角形面積（每三角形細分取樣）、指間頂點、間距；跟隨只算「仍在指間」的頂點每步位移。**負例驗證**：Codex C 在 t 9.50 s 判定失去（舊指標在 lift10 還報跟隨 12.12 mm），F 在 t 10.85 s 判定失去（舊指標 lift20 報 12.61 mm，F 每步跟隨只有手上升的約 37%，lift10 時已在滑）。整合到 driver：試提改 2 mm 一步、每步檢查面積（< 10 mm² 即失去）與步跟隨（連 3 步 < 50% 即失去）→ 先開指卸載再結束階段，不算翻開／回彈；弧線、越壁、放手前都改用這個判斷；arms_home 先開兩手再上撤。

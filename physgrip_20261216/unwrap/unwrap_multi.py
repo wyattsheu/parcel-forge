@@ -383,6 +383,7 @@ def mug_vis(V=None):
     for qi, q in enumerate(Q):
         nb = kd.query_ball_point(q[:2], 0.6*SP_GRID); cov[qi] = bool(len(nb)) and bool((V[nb, 2] > q[2]).any())
     return 100.0*(1 - cov.mean())
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "crease")); from hold_monitor import pad_state as _pad_state
 class FlapGeom:
     """index helpers for one flap on the (refined) G x G grid: edge line (outermost row/col), inward step, fold line, flap vertices."""
     def __init__(self, name, G_, kf_):
@@ -763,29 +764,37 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
+DRIVER_VERSION = "multi-v3 (2026-12-21: planner v3 joint units, engaged gate, neighbourhood rise, per-stage files)"
 class StageEnd(Exception):
     def __init__(self, reason, info): super().__init__(reason); self.reason, self.info = reason, info
 def flap_stage(flap, lift_v):
     """one flap: fingertip lift (right) -> live handover plan -> left pinch -> trial lift -> open over the wall -> release; raises StageEnd."""
     global _Pp
+    TAG = "_%s_s%d" % (flap, STAGE_NO[0]); P("STAGE_BEGIN %s flap %s v %d driver %s" % (TAG, flap, lift_v, DRIVER_VERSION))
     Gl = int(round(math.sqrt(len(_Pp)))); vl = int(lift_v); FG = FlapGeom(flap, Gl, max(1, a.refine)); jl, il = FG.split(vl); fl_ = flap; vin_ = FG.idx(jl + 2*FG.inw, il)
     out_ = _Pp[vl] - _Pp[vin_]; out_[2] = 0.0; out_ /= np.linalg.norm(out_); e_ = np.cross([0, 0, 1.0], out_)
     cl_ = e_ if a.lift_orient == "edge" else out_; RdL = np.c_[np.cross(cl_, [0, 0, -1.0]), cl_, [0, 0, -1.0]]      # approach straight down
     TGT[IF] = max(0.0005, a.lift_q/1000.0); step(int(0.5/DT), hand_T()); _Ml = mug_T()          # lift_q > 0: fingers slightly open, the edge may rest on both tips
     p0 = _Pp[vl] + out_*a.lift_out + np.array([0, 0, -a.lift_below])
     LE = {}
-    ENG = []; p0_base = p0.copy()
+    ENG = []; p0_base = p0.copy(); ENGAGED = [False]
     VARS = [(0.0, a.lift_in, 0.0), (0.002, a.lift_in, 0.0), (0.0, 0.004, 0.0), (0.0, 0.008, 0.0), (0.0, a.lift_in, 0.005), (0.0, a.lift_in, -0.005)][:max(1, a.lift_tries)]
     for k_, (db_, li_, de_) in enumerate(VARS):                        # engagement check with contact-only retries (advisor): lift 10 mm, the edge must rise >= 6 mm
         p0 = p0_base + np.array([0, 0, -db_]) + e_*de_; lin_ = li_
         eL1 = go(hand_pose_for_tip(p0 + np.array([0, 0, 0.08]), RdL), speed=0.2, settle=0.4); eL2 = go(hand_pose_for_tip(p0, RdL), speed=0.02, settle=0.4)
         Pa = sheet_pts().copy(); eL3 = go(hand_pose_for_tip(p0 - out_*(a.lift_out + lin_), RdL), speed=0.01, settle=0.4); Pb = sheet_pts().copy()
         go(hand_pose_for_tip(p0 - out_*(a.lift_out + lin_) + np.array([0, 0, 0.010]), RdL), speed=0.01, settle=0.5)
-        r10 = float((sheet_pts()[vl, 2] - _Pp[vl, 2])*1000); ENG.append(dict(try_=k_, below_extra_mm=db_*1000, insert_mm=lin_*1000, along_mm=de_*1000, rise_at_10mm=round(r10, 1)))
-        if r10 >= 6.0: break
+        Pk_ = sheet_pts(); nbr_ = np.array([FG.idx(jl, k) for k in range(max(0, il - 12), min(Gl, il + 13))])
+        r10 = float((Pk_[vl, 2] - Pa[vl, 2])*1000); r10n = float(np.max(Pk_[nbr_, 2] - Pa[nbr_, 2])*1000)       # relative to this try's own start (no carry-over from earlier tries)
+        ENG.append(dict(try_=k_, below_extra_mm=db_*1000, insert_mm=lin_*1000, along_mm=de_*1000, rise_at_10mm=round(r10, 1), nbr_max_rise_at_10mm=round(r10n, 1),
+                        abs_rise_vs_stage_start=round(float((Pk_[vl, 2] - _Pp[vl, 2])*1000), 1)))
+        if max(r10, r10n) >= 6.0: ENGAGED[0] = True; break
         go(hand_pose_for_tip(p0 - out_*(a.lift_out + lin_), RdL), speed=0.01, settle=0.2); go(hand_pose_for_tip(p0, RdL), speed=0.01, settle=0.2)      # back down and out
         go(hand_pose_for_tip(p0 + np.array([0, 0, 0.04]), RdL), speed=0.05, settle=0.3); step(int(1.0/DT), hand_T())
     P("LIFT_ENGAGE %s" % json.dumps(ENG))
+    if not ENGAGED[0]:                                                 # no try engaged: the hand is already backed out 40 mm above the start point -> safe exit, do NOT continue the lift
+        T_ = hand_T(); T_[2, 3] += 0.05; go(T_, speed=0.05, settle=0.2)
+        raise StageEnd("not_engaged", dict(engage=ENG))
     if a.lift_q_after > 0:                                             # engaged with closed fingers; now open to cradle the edge on both tips
         Th_ = hand_T(); TGT[IF] = a.lift_q_after/1000.0; step(int(0.6/DT), Th_)
         ENG.append(dict(opened_to_mm=a.lift_q_after, rise_after_open=round(float((sheet_pts()[vl, 2] - _Pp[vl, 2])*1000), 1)))
@@ -809,16 +818,18 @@ def flap_stage(flap, lift_v):
         if kk: step(int(0.25/DT), Th0_)
         Pk_ = sheet_pts(); HOLDTR.append(round(float((Pk_[vl, 2] - _Pp[vl, 2])*1000), 1))
     P("LIFT_HOLD v rise mm at 0..2 s: %s" % HOLDTR); Pc = sheet_pts().copy()
-    np.savez_compressed(os.path.splitext(OUTP)[0] + "_liftstate.npz", P=Pc, P_before=_Pp, tri=TRI, G=Gl, TR=hand_T(), TL=hand_T_L(), qR=qpos(), qL=qpos_L(),
+    np.savez_compressed(os.path.splitext(OUTP)[0] + TAG + "_liftstate.npz", P=Pc, P_before=_Pp, tri=TRI, G=Gl, TR=hand_T(), TL=hand_T_L(), qR=qpos(), qL=qpos_L(),
                         IF=np.array(IF), IF_L=np.array(IF_L), mug=mug_T(), mug0=_M0, v=vl, out=out_, t=NSTEP[0]*DT, P_e4=P_e4, hold_trace=np.array(HOLDTR))
     P("LIFTSTATE dumped: right fingers q %s mm, left fingers q %s mm" % ((qpos()[IF]*1000).round(2).tolist(), (qpos_L()[IF_L]*1000).round(2).tolist()))
     if a.lift_exit: raise StageEnd("diag_exit", {})
     if a.handover:
         HO = dict(rise_before_mm=HOLDTR[-1], flap_cover_before=flap_cover(), exposure_before=round(mug_vis(), 1))
         def ho_end(reason, **kw):
-            HO.update(kw); HO["result"] = reason; P("HANDOVER_RESULT %s" % json.dumps(HO, default=float)); json.dump(HO, open(os.path.splitext(OUTP)[0] + "_%s_handover.json" % flap, "w"), default=float, indent=1)
-            np.savez_compressed(os.path.splitext(OUTP)[0] + "_%s_handover.npz" % flap, P=sheet_pts(), TR=hand_T(), TL=hand_T_L(), mug=mug_T()); raise StageEnd(reason, HO)
-        if HOLDTR[-1] < 15.0: ho_end("not_lifted")
+            HO.update(kw); HO["result"] = reason; P("HANDOVER_RESULT %s" % json.dumps(HO, default=float)); json.dump(HO, open(os.path.splitext(OUTP)[0] + TAG + "_handover.json", "w"), default=float, indent=1)
+            np.savez_compressed(os.path.splitext(OUTP)[0] + TAG + "_handover.npz", P=sheet_pts(), TR=hand_T(), TL=hand_T_L(), mug=mug_T()); raise StageEnd(reason, HO)
+        Pg_ = sheet_pts(); nbr_ = np.array([FG.idx(jl, k) for k in range(max(0, il - 24), min(Gl, il + 25))]); nrise_ = (Pg_[nbr_, 2] - _Pp[nbr_, 2])*1000
+        HO["edge_rise_profile_mm"] = dict(max=round(float(nrise_.max()), 1), n_ge15=int((nrise_ >= 15).sum()), support=round(HOLDTR[-1], 1))
+        if nrise_.max() < 15.0: ho_end("not_lifted")                  # gate on the raised neighbourhood, not on the support vertex alone
         import subprocess
         _here = os.path.dirname(os.path.abspath(__file__))
         TRh = hand_T(); LB = LA + "/Geometry/base/"
@@ -835,13 +846,17 @@ def flap_stage(flap, lift_v):
             return CMAX
         QL_HOME = TGT_L.copy(); tried = []; PLANS = []
         for rnd_ in range(3):
-            _lsn = os.path.splitext(OUTP)[0] + "_liftstate_p%d.npz" % rnd_; _pl = os.path.splitext(OUTP)[0] + "_hplan_p%d.json" % rnd_
+            _lsn = os.path.splitext(OUTP)[0] + TAG + "_liftstate_p%d.npz" % rnd_; _pl = os.path.splitext(OUTP)[0] + TAG + "_hplan_p%d.json" % rnd_
             np.savez_compressed(_lsn, P=sheet_pts(), P_before=_Pp, tri=TRI, G=Gl, TR=hand_T(), TL=hand_T_L(), qR=qpos(), qL=qpos_L(), IF=np.array(IF), IF_L=np.array(IF_L), mug=mug_T(), mug0=_M0, v=vl, out=out_, t=NSTEP[0]*DT)
-            _env = dict(os.environ, RCLEAR="0.006", HD_STEP=os.environ.get("HO_HD_STEP", "15"), DI_MAX=str(a.ho_di_max), DI_SKIP=str(a.ho_di_skip), EL_LIST=os.environ.get("HO_EL_LIST", "45,55,65,75,90"), FLAP=flap, DI_BOTH="1")
-            subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_here, "crease", "handover_plan2.py"), _lsn, os.path.join(_here, "crease", "runs", "d0_A_scene.npz"),
+            _env = dict(os.environ, RCLEAR="0.006", HD_STEP=os.environ.get("HO_HD_STEP", "15"), DI_MAX=str(a.ho_di_max), DI_SKIP=str(a.ho_di_skip), EL_LIST=os.environ.get("HO_EL_LIST", "45,55,65,75,90"), FLAP=flap, DI_BOTH="1", Q_CLOSE=str(a.ho_close if a.ho_close > 0 else a.g_close))
+            _rc = subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_here, "crease", "handover_plan3.py"), _lsn, os.path.join(_here, "crease", "runs", "d0_A_scene.npz"),
                             os.path.join(_here, "crease", "runs", "d0_A.npz"), _pl], env=_env, stdout=open(_pl + ".log", "w"), stderr=subprocess.STDOUT)
-            try: FE = [f for f in json.load(open(_pl))["feasible"] if f["bite_mm"] >= a.ho_bite - 0.1]
-            except Exception as ex_: FE = []; P("handover plan failed: %s" % ex_)
+            if _rc.returncode != 0: ho_end("planner_error", error="handover_plan3 exit %d" % _rc.returncode)
+            try:
+                _pj = json.load(open(_pl))
+                if _pj.get("planner_version") != 3: raise RuntimeError("planner version %s != 3" % _pj.get("planner_version"))
+                FE = [f for f in _pj["feasible"] if f["bite_mm"] >= a.ho_bite - 0.1]
+            except Exception as ex_: ho_end("planner_error", error=str(ex_)[:200])
             FE.sort(key=lambda f: (f["right_clear_mm"] < 15, -f["bite_mm"], f["off_normal"] > 20, -f["q_open_mm"], f["off_normal"], -f["right_clear_mm"]))     # ho13 r1: 7.9 mm from the right hand -> grasp blocked 24 mm
             PLANS.append(dict(round=rnd_, n_feasible=len(FE), rise_now_mm=round(float((sheet_pts()[vl, 2] - _Pp[vl, 2])*1000), 1)))
             if not FE: break
@@ -918,13 +933,25 @@ def flap_stage(flap, lift_v):
         Lr = (np.linalg.inv(hand_T()) @ np.c_[sheet_pts(), np.ones(len(Ps_))].T).T[:, :3]
         HO["right_still_touching_sheet"] = int(((np.abs(Lr[:, 0]) <= 0.02) & (np.abs(Lr[:, 1]) <= 0.03) & (Lr[:, 2] >= TIP - 0.03) & (Lr[:, 2] <= TIP + 0.004)).sum())
         # left trial lifts 5 / 10 mm, hold 1 s each
-        TL0 = hand_T_L(); Pp0 = sheet_pts()[pin].copy(); TLF = []
-        for h_ in (0.005, 0.010):
-            T_ = TL0.copy(); T_[2, 3] += h_; go_L(T_, speed=0.01, settle=1.0); cpoll()
-            TLF.append(dict(lift_mm=h_*1000, follow_mm=round(float(np.median(sheet_pts()[pin, 2] - Pp0[:, 2])*1000), 2)))
-        HO["left_trial_lifts"] = TLF; HO["mug_move_mm"] = round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1)
-        ok_ = all(t["follow_mm"] >= 0.6*t["lift_mm"] for t in TLF)
-        if not ok_: ho_end("left_lost_on_trial_lift", cmax=dict(CMAX))
+        def lpad():                                                     # current sheet between the LEFT pads (area of subdivided triangles), not the vertices pinched at close
+            qL_ = qpos_L()[IF_L]; return _pad_state(sheet_pts(), TRI, hand_T_L(), float(qL_[0]), float(qL_[1]))
+        MON = dict(slow=0)
+        def lstep(dz_, dxy_=None, tag_=""):                             # move the left hand a small step, re-read the pad and the step follow; returns False on loss
+            s0 = lpad(); P0_ = sheet_pts().copy(); T_ = hand_T_L().copy(); T_[2, 3] += dz_
+            if dxy_ is not None: T_[:3, 3] += dxy_
+            go_L(T_, speed=0.01, settle=0.15); cpoll(); s1 = lpad()
+            com = [v for v in s1["vin"] if v in s0["vin"]]; hand_dz = dz_*1000
+            fol = float(np.median(sheet_pts()[com, 2] - P0_[com, 2])*1000) if com else 0.0
+            MON.setdefault("trace", []).append(dict(tag=tag_, area_mm2=s1["area_mm2"], n_vert=s1["n_vert"], gap_mm=s1["gap_mm"], step_follow_mm=round(fol, 2), hand_dz_mm=round(hand_dz, 2)))
+            MON["slow"] = MON["slow"] + 1 if (hand_dz > 0.5 and fol < 0.5*hand_dz) else 0
+            return s1["area_mm2"] >= 10.0 and MON["slow"] < 3
+        TLF = []; TL0 = hand_T_L()
+        for k_ in range(5):                                             # 2 mm steps to 10 mm, monitored
+            if not lstep(0.002, tag_="trial"):
+                TLF.append(dict(lost_at_mm=2*(k_ + 1))); HO["left_trial_lifts"] = TLF; HO["hold_monitor"] = MON["trace"][-6:]
+                fingers_L(40.0, 0.5, Tr=hand_T()); ho_end("left_lost_on_trial_lift", cmax=dict(CMAX))      # unload first, then end the stage (never counted as an opening)
+            if k_ in (1, 4): step(int(1.0/DT), hand_T()); s_ = lpad(); TLF.append(dict(lift_mm=2*(k_ + 1), area_mm2=s_["area_mm2"], gap_mm=s_["gap_mm"]))
+        HO["left_trial_lifts"] = TLF; HO["hold_monitor"] = MON["trace"]; HO["mug_move_mm"] = round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1)
         if not a.ho_open: ho_end("left_holding_after_trial_lifts", cmax=dict(CMAX))
         # ---- open the flap: carry the pinch on an arc about the j35 hinge (top of the -x wall), lay it over the wall, release
         Gq_ = Gl; kfq = max(1, a.refine); flap_ids = FG.flap_ids()
@@ -942,10 +969,9 @@ def flap_stage(flap, lift_v):
             if math.degrees(th) > a.ho_arc_deg: break
             tgt = piv - uo_*R0*math.cos(th) + np.array([0, 0, R0*math.sin(th)]); T_ = hand_T_L().copy(); T_[:3, 3] = tgt - T_[:3, 2]*TIP
             e_ = go_L(T_, speed=0.02, settle=0.2); cpoll()
-            Lp_ = (np.linalg.inv(hand_T_L()) @ np.c_[sheet_pts()[pin], np.ones(len(pin))].T).T[:, :3]
-            held_ = int(((np.abs(Lp_[:, 0]) <= 0.012) & (np.abs(Lp_[:, 1]) <= 0.006) & (Lp_[:, 2] >= TIP - 0.03) & (Lp_[:, 2] <= TIP + 0.003)).sum())
-            ARC.append(dict(deg=round(math.degrees(th), 1), ik=[round(e_[0], 1), round(e_[1], 1)], held=held_, exposure=round(mug_vis(sheet_pts()), 1)))
-            if held_ == 0: lost = ARC[-1]; break
+            s_ = lpad(); held_ = s_["area_mm2"]
+            ARC.append(dict(deg=round(math.degrees(th), 1), ik=[round(e_[0], 1), round(e_[1], 1)], pad_area_mm2=held_, gap_mm=s_["gap_mm"], exposure=round(mug_vis(sheet_pts()), 1)))
+            if held_ < 10.0: lost = ARC[-1]; break
             if e_[0] > 15: lost = dict(ik_fail=ARC[-1]); break
             if CMAX["L"] > 20.0: ho_end("left_hard_contact_on_arc", arc=ARC, cmax=dict(CMAX))
         HO["arc"] = ARC[::3] + ARC[-1:]; HO["arc_lost"] = lost
@@ -954,16 +980,14 @@ def flap_stage(flap, lift_v):
         if lost is None:
             for dp_ in (np.array([0, 0, 0.04]), uo_*0.06):
                 T_ = hand_T_L().copy(); T_[:3, 3] += dp_; e_ = go_L(T_, speed=0.02, settle=0.3); cpoll()
-                Lp_ = (np.linalg.inv(hand_T_L()) @ np.c_[sheet_pts()[pin], np.ones(len(pin))].T).T[:, :3]
-                held_ = int(((np.abs(Lp_[:, 0]) <= 0.012) & (np.abs(Lp_[:, 1]) <= 0.006) & (Lp_[:, 2] >= TIP - 0.03) & (Lp_[:, 2] <= TIP + 0.003)).sum())
-                LIP.append(dict(step=dp_.round(3).tolist(), ik=[round(e_[0], 1), round(e_[1], 1)], held=held_, exposure=round(mug_vis(sheet_pts()), 1)))
+                held_ = lpad()["area_mm2"]
+                LIP.append(dict(step=dp_.round(3).tolist(), ik=[round(e_[0], 1), round(e_[1], 1)], pad_area_mm2=held_, exposure=round(mug_vis(sheet_pts()), 1)))
+                if held_ < 10.0: lost = LIP[-1]; break
                 if CMAX["L"] > 20.0: ho_end("left_hard_contact_over_lip", lip=LIP, cmax=dict(CMAX))
             T_ = hand_T_L().copy(); tipz_ = T_[2, 3] + T_[2, 2]*TIP; T_[2, 3] += a.ho_lay_z - tipz_; go_L(T_, speed=0.02, settle=0.3); cpoll()
         HO["over_lip"] = LIP
-        Lp_ = (np.linalg.inv(hand_T_L()) @ np.c_[sheet_pts()[pin], np.ones(len(pin))].T).T[:, :3]
-        held_before_release = int(((np.abs(Lp_[:, 0]) <= 0.012) & (np.abs(Lp_[:, 1]) <= 0.006) & (Lp_[:, 2] >= TIP - 0.03) & (Lp_[:, 2] <= TIP + 0.003)).sum())
-        HO["held_before_release"] = held_before_release
-        if lost is not None or held_before_release == 0:
+        held_before_release = lpad()["area_mm2"]; HO["pad_area_before_release_mm2"] = held_before_release
+        if lost is not None or held_before_release < 10.0:
             ho_end("lost_before_release", cmax=dict(CMAX))                 # slipped during the arc / over-lip / laying: a failure, not a springback measurement
         P_rel = sheet_pts().copy(); open_rel = np.linalg.norm(P_rel[flap_ids] - P_wrap[flap_ids], axis=1)
         t_rel = NSTEP[0]*DT; SB = []; HOLD_L[0] = hand_T_L()               # release clock starts as the fingers start to open
@@ -983,7 +1007,7 @@ def flap_stage(flap, lift_v):
         pick = lambda t_: min(SB, key=lambda r: abs(r["t"] - t_))
         HO["release"] = dict(open_at_release_mm=round(float(np.median(open_rel))*1000, 1), back_at=dict(t0_1=pick(0.1), t0_5=pick(0.5), t1=pick(1.0), t3=pick(3.0)),
                              peak_back_ratio=max(r["back_ratio"] for r in SB), trace=SB[::4], cmax=dict(CMAX), flap_cover_after=flap_cover())
-        np.savez_compressed(os.path.splitext(OUTP)[0] + "_open.npz", P_wrap=P_wrap, P_rel=P_rel, P_end=sheet_pts(), tri=TRI)
+        np.savez_compressed(os.path.splitext(OUTP)[0] + TAG + "_open.npz", P_wrap=P_wrap, P_rel=P_rel, P_end=sheet_pts(), tri=TRI)
         ho_end("opened_and_released", cmax=dict(CMAX))
     if a.lift_post_in > 0:
         for kk in range(int(a.lift_post_in/0.005)):
@@ -1009,7 +1033,7 @@ def flap_stage(flap, lift_v):
               mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1), exposure=round(mug_vis(Pc), 1))
     P("LIFT_RESULT %s" % json.dumps(LE)); json.dump(LE, open(os.path.splitext(OUTP)[0] + "_lift.json", "w"))
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_lift.npz", P_desc=Pa, P_before=_Pp, P_under=Pb, P_lifted=Pc, tri=TRI)
-STAGES = []
+STAGES = []; STAGE_NO = [0]
 def live_scene_npz(path):
     """current sheet + carton cubes + mug hulls at the current mug pose, in the scene-dump format used by the offline planners"""
     D0s = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "crease", "runs", "d0_A_scene.npz"), allow_pickle=True)
@@ -1019,6 +1043,7 @@ def live_scene_npz(path):
                                           box_min=BOX_MIN, box_max=BOX_MAX, floor=float(Pn[:, 2].min()))
 def arms_home(TR0, TL0, Q0, QL0):
     """both hands up 100 mm, then a slow joint-space return to the start configuration (right hand held while the left moves and vice versa)"""
+    HOLD_L[0] = hand_T_L(); fingers_L(40.0, 0.4, Tr=hand_T()); fingers(40.0, 0.4)          # unload first: open both hands in place so nothing is dragged on the way up
     T_ = hand_T(); T_[2, 3] += 0.10; go(T_, speed=0.05, settle=0.2)
     HOLD_L[0] = None; T_ = hand_T_L(); T_[2, 3] += 0.10; go_L(T_, speed=0.05, settle=0.2, Tr=hand_T())
     HOLD_L[0] = None; q0 = TGT.copy(); q0L = TGT_L.copy(); n_ = int(2.0/DT)
@@ -1052,6 +1077,7 @@ if a.multi:
         site = sites[0]; tried_v.append((site["v"], site["below_mm"]))
         a.lift_orient = "out" if site["orient"] == "close_outward" else "edge"; a.lift_below = site["below_mm"]/1000.0
         _Pp = sheet_pts(); rec["site"] = dict(v=site["v"], orient=site["orient"], below_mm=site["below_mm"])
+        STAGE_NO[0] = k_st
         try: flap_stage(flap, site["v"]); rec["result"] = "returned_without_result"
         except StageEnd as se_:
             rec["result"] = se_.reason; inf = se_.info or {}
