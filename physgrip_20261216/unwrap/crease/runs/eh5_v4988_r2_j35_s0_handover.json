@@ -1,0 +1,17 @@
+{
+ "rise_before_mm": -3.5,
+ "flap_cover_before": {
+  "j35": 48.4,
+  "j0": 51.6,
+  "i0": 0.0,
+  "i35": 0.0,
+  "middle": 0.0
+ },
+ "exposure_before": 0.0,
+ "edge_rise_profile_mm": {
+  "max": 7.2,
+  "n_ge15": 0,
+  "support": -3.5
+ },
+ "result": "not_lifted"
+}

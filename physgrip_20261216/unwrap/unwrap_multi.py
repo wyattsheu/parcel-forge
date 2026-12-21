@@ -766,7 +766,7 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
-DRIVER_VERSION = "multi-v8 (2026-12-21: v7 + every left-arm link vs every right-arm link monitored per step)"
+DRIVER_VERSION = "multi-v9 (2026-12-21: v8 + 0.1 s trace of right-hand drift, mug move and left hand during the handover)"
 class StageEnd(Exception):
     def __init__(self, reason, info): super().__init__(reason); self.reason, self.info = reason, info
 def flap_stage(flap, lift_v):
@@ -859,6 +859,8 @@ def flap_stage(flap, lift_v):
             STEP_CBS.clear()
             try: HO["contact_first"] = CFIRST
             except NameError: pass
+            try: HO["trace_cols"] = "t, phase, right hand xyz mm, right-hand drift mm, mug move mm, left hand xyz mm, max right contact N, max arm-arm N"; HO["trace"] = HTR
+            except NameError: pass
             HO.update(kw); HO["result"] = reason; P("HANDOVER_RESULT %s" % json.dumps(HO, default=float)); json.dump(HO, open(os.path.splitext(OUTP)[0] + TAG + "_handover.json", "w"), default=float, indent=1)
             np.savez_compressed(os.path.splitext(OUTP)[0] + TAG + "_handover.npz", P=sheet_pts(), TR=hand_T(), TL=hand_T_L(), mug=mug_T()); raise StageEnd(reason, HO)
         Pg_ = sheet_pts(); nbr_ = np.array([FG.idx(jl, k) for k in range(max(0, il - 24), min(Gl, il + 25))]); nrise_ = (Pg_[nbr_, 2] - _Pp[nbr_, 2])*1000
@@ -899,7 +901,12 @@ def flap_stage(flap, lift_v):
                 CFIRST["ARMARM"] = dict(t=round(NSTEP[0]*DT, 3), left_link=_lal[b_].split("/")[-1], right_link=LNK[w_].split("/")[-1], F=round(fmx, 2), phase=HPHASE[0])
             if fmx > 20.0:
                 STEP_CBS.clear(); ho_end("arm_arm_contact", cmax=dict(CMAX), phase=HPHASE[0], mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1))
-        STEP_CBS.append(cstep_arm); STEP_CBS.append(cstep_aa)
+        HTR = []; _hr0 = hand_T()[:3, 3].copy()
+        def ctrace():                                                    # every 0.1 s: right-hand drift from its held pose, mug displacement, left-hand position, contact maxima
+            if NSTEP[0] % max(1, int(0.1/DT)) == 0 and len(HTR) < 3000:
+                HTR.append([round(NSTEP[0]*DT, 2), HPHASE[0]] + (hand_T()[:3, 3]*1000).round(1).tolist() + [round(float(np.linalg.norm(hand_T()[:3, 3] - _hr0))*1000, 2),
+                           round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3]))*1000, 2)] + (hand_T_L()[:3, 3]*1000).round(1).tolist() + [round(CMAX["R"], 1), round(CMAX.get("ARMARM", 0.0), 1)])
+        STEP_CBS.append(cstep_arm); STEP_CBS.append(cstep_aa); STEP_CBS.append(ctrace)
         def cstep():                                                     # every physics step: per body (finger L / finger R / palm) x (mug / carton), both hands
             for k_, cv_ in (("L", CVL), ("R", CVR)):
                 if cv_ is None: continue
