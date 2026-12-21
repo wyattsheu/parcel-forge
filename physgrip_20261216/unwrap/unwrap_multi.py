@@ -1028,7 +1028,7 @@ if a.multi:
     import subprocess
     _here = os.path.dirname(os.path.abspath(__file__)); TR0, TL0, Q0, QL0 = hand_T(), hand_T_L(), TGT.copy(), TGT_L.copy()
     _M_unwrap0 = mug_T(); MULTI = dict(stages=[], cover_trace=[dict(t=round(NSTEP[0]*DT, 2), cover=flap_cover(), exposure=round(mug_vis(), 1))])
-    opened = set(); tries = {}
+    opened = set(); tries = {}; TRIED = {}
     for k_st in range(a.max_stages):
         cov = flap_cover(); expo = mug_vis()
         if expo >= a.target_exposure: MULTI["stop"] = "exposure_reached"; break
@@ -1046,8 +1046,10 @@ if a.multi:
         if not has: rec["result"] = "no_lift_site_on_live_state"; MULTI["stages"].append(rec); P("STAGE %s" % json.dumps(rec)); MULTI["stop"] = "no_lift_site"; break
         flap = max(has, key=lambda f: cov.get(f, 0)); tries[flap] = tries.get(flap, 0) + 1; rec["flap"] = flap
         sites = sorted([r for r in allsites if r["flap"] == flap], key=lambda r: (r["orient"] != "close_outward", -r["below_mm"]))
-        if flap == "j35" and any(r["v"] == 5025 for r in sites): sites = sorted(sites, key=lambda r: r["v"] != 5025)     # the empirically best j35 site first
-        site = sites[min(len(sites) - 1, tries[flap] - 1)]
+        pref = {5025: 0, 4988: 1, 4987: 2} if flap == "j35" else {}
+        tried_v = TRIED.setdefault(flap, [])
+        sites = sorted(sites, key=lambda r: ((r["v"], r["below_mm"]) in tried_v, r["v"] in [t[0] for t in tried_v], pref.get(r["v"], 9)))   # untried edge points first; empirically good j35 points first
+        site = sites[0]; tried_v.append((site["v"], site["below_mm"]))
         a.lift_orient = "out" if site["orient"] == "close_outward" else "edge"; a.lift_below = site["below_mm"]/1000.0
         _Pp = sheet_pts(); rec["site"] = dict(v=site["v"], orient=site["orient"], below_mm=site["below_mm"])
         try: flap_stage(flap, site["v"]); rec["result"] = "returned_without_result"
