@@ -36,7 +36,8 @@ rej = {}; ok = []; tmap = []
 _rc = None
 def R_(k): rej[k] = rej.get(k, 0) + 1
 DI = int(os.environ.get("DI_MAX", "24"))
-for di in range(-DI, 1 - int(os.environ.get("DI_SKIP", "0"))):
+_SK = int(os.environ.get("DI_SKIP", "0")); _DIS = list(range(-DI, 1 - _SK)) + (list(range(max(1, _SK), DI + 1)) if os.environ.get("DI_BOTH", "0") == "1" else [])
+for di in _DIS:
     i = i0 + di
     if i < 1 or i > G - 2: continue
     for dj in (0, 1):                                    # edge row and the next row in

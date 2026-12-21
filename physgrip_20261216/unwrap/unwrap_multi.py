@@ -837,7 +837,7 @@ def flap_stage(flap, lift_v):
         for rnd_ in range(3):
             _lsn = os.path.splitext(OUTP)[0] + "_liftstate_p%d.npz" % rnd_; _pl = os.path.splitext(OUTP)[0] + "_hplan_p%d.json" % rnd_
             np.savez_compressed(_lsn, P=sheet_pts(), P_before=_Pp, tri=TRI, G=Gl, TR=hand_T(), TL=hand_T_L(), qR=qpos(), qL=qpos_L(), IF=np.array(IF), IF_L=np.array(IF_L), mug=mug_T(), mug0=_M0, v=vl, out=out_, t=NSTEP[0]*DT)
-            _env = dict(os.environ, RCLEAR="0.006", HD_STEP=os.environ.get("HO_HD_STEP", "15"), DI_MAX=str(a.ho_di_max), DI_SKIP=str(a.ho_di_skip), EL_LIST=os.environ.get("HO_EL_LIST", "45,55,65,75,90"), FLAP=flap)
+            _env = dict(os.environ, RCLEAR="0.006", HD_STEP=os.environ.get("HO_HD_STEP", "15"), DI_MAX=str(a.ho_di_max), DI_SKIP=str(a.ho_di_skip), EL_LIST=os.environ.get("HO_EL_LIST", "45,55,65,75,90"), FLAP=flap, DI_BOTH="1")
             subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_here, "crease", "handover_plan2.py"), _lsn, os.path.join(_here, "crease", "runs", "d0_A_scene.npz"),
                             os.path.join(_here, "crease", "runs", "d0_A.npz"), _pl], env=_env, stdout=open(_pl + ".log", "w"), stderr=subprocess.STDOUT)
             try: FE = [f for f in json.load(open(_pl))["feasible"] if f["bite_mm"] >= a.ho_bite - 0.1]
