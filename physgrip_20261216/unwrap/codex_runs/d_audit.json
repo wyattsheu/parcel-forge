@@ -1,0 +1,27 @@
+{
+ "panda_leftfinger": {
+  "watertight": true,
+  "max_depth_mm": 0,
+  "frames_inside": 0,
+  "samples": []
+ },
+ "panda_rightfinger": {
+  "watertight": true,
+  "max_depth_mm": 0.355,
+  "frames_inside": 3,
+  "samples": [
+   [
+    8.15,
+    0.312
+   ],
+   [
+    8.2,
+    0.355
+   ],
+   [
+    8.25,
+    0.112
+   ]
+  ]
+ }
+}
