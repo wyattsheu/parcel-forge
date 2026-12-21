@@ -1,0 +1,22 @@
+{
+ "rise_before_mm": 19.8,
+ "flap_cover_before": {
+  "j35": 42.0,
+  "j0": 56.6,
+  "i0": 0.0,
+  "i35": 1.4,
+  "middle": 0.0
+ },
+ "exposure_before": 0.0,
+ "plans": [
+  {
+   "round": 0,
+   "n_feasible": 0,
+   "rise_now_mm": 19.8
+  }
+ ],
+ "tried": [],
+ "n_tried": 0,
+ "n_feasible": 0,
+ "result": "no_feasible_pinch_on_live_state"
+}
