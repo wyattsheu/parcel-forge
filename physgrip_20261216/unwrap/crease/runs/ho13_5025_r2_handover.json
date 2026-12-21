@@ -1,0 +1,14 @@
+{
+ "rise_before_mm": 16.6,
+ "plans": [
+  {
+   "round": 0,
+   "n_feasible": 0,
+   "rise_now_mm": 16.6
+  }
+ ],
+ "tried": [],
+ "n_tried": 0,
+ "n_feasible": 0,
+ "result": "no_feasible_pinch_on_live_state"
+}

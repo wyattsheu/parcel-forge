@@ -1,0 +1,49 @@
+{
+ "rise_before_mm": 16.1,
+ "plans": [
+  {
+   "round": 0,
+   "n_feasible": 9,
+   "rise_now_mm": 16.1,
+   "drift_mm": 1.6
+  }
+ ],
+ "tried": [
+  {
+   "round": 0,
+   "v": 5015,
+   "el": 45,
+   "hd": 135,
+   "seed": null,
+   "ik_pre": [
+    0.0,
+    0.0
+   ],
+   "closing_dev_deg": 0.0
+  }
+ ],
+ "n_tried": 1,
+ "n_feasible": 9,
+ "chosen": {
+  "v": 5015,
+  "rise_mm": 34.8,
+  "tilt": 62,
+  "el": 45,
+  "hd": 135,
+  "off_normal": 13,
+  "bite_mm": 10.0,
+  "q_open_mm": 15.0,
+  "sign": 1,
+  "right_clear_mm": 7.9
+ },
+ "v_drift_since_plan_mm": 1.6,
+ "ik_grasp": [
+  24.373721549861017,
+  2.0534284731910812
+ ],
+ "cmax": {
+  "L": 0.0,
+  "R": 0.0
+ },
+ "result": "left_ik_grasp_error"
+}

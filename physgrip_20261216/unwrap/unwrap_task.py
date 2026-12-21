@@ -805,7 +805,7 @@ if a.lift_v >= 0:
                             os.path.join(_here, "crease", "runs", "d0_A.npz"), _pl], env=_env, stdout=open(_pl + ".log", "w"), stderr=subprocess.STDOUT)
             try: FE = [f for f in json.load(open(_pl))["feasible"] if f["bite_mm"] >= a.ho_bite - 0.1]
             except Exception as ex_: FE = []; P("handover plan failed: %s" % ex_)
-            FE.sort(key=lambda f: (-f["bite_mm"], f["off_normal"] > 20, -f["q_open_mm"], f["off_normal"], -f["right_clear_mm"]))
+            FE.sort(key=lambda f: (f["right_clear_mm"] < 15, -f["bite_mm"], f["off_normal"] > 20, -f["q_open_mm"], f["off_normal"], -f["right_clear_mm"]))     # ho13 r1: 7.9 mm from the right hand -> grasp blocked 24 mm
             PLANS.append(dict(round=rnd_, n_feasible=len(FE), rise_now_mm=round(float((sheet_pts()[vl, 2] - _Pp[vl, 2])*1000), 1)))
             if not FE: break
             done_ = False
