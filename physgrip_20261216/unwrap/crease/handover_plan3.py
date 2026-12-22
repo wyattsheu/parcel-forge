@@ -44,6 +44,16 @@ if "RL" in L.files and os.environ.get("RARM", "1") == "1":                 # who
         _T = L["RL"][_k]; _extra.append((_q2R(_T[3:]) @ _pts.T).T + _T[:3])
     if _extra: WR = np.vstack([WR] + _extra); RARM_PTS = sum(len(e) for e in _extra)
 print("right-arm obstacle points (beyond the hand):", RARM_PTS)
+LSW = None
+if "TL" in L.files and "qL" in L.files and os.environ.get("LARM", "1") == "1":                      # replay the driver's left DLS moves on the FR3 model; every left link vs the whole right arm (eh11_t25_r1: left link6 hit right link4)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import left_sweep as LSmod
+    LSW = dict(B=LSmod.base_from(L["TL"], L["qL"]), C=LSmod.link_clouds(st, "/World/FrankaDualARM_with_WorkTable/LeftARM/Geometry/base/", 600))
+    def _lchk(Fw):
+        for k_, nm_ in enumerate(LSmod.LINKS):
+            if k_ < 1 or nm_ not in LSW["C"]: continue
+            if kdr.query((Fw[k_][:3, :3] @ LSW["C"][nm_].T).T + Fw[k_][:3, 3])[0].min() < RCL: return True
+        return False
+    print("left-arm sweep on: base", LSW["B"][:3, 3].round(3).tolist())
 kdr = cKDTree(WR)
 def in_cubes(X):
     h = np.zeros(len(X), bool)
@@ -106,7 +116,7 @@ for di in _DIS:
                             if kdr.query(Wc)[0].min() < RCL: R_("closed_hits_right_hand"); continue
                             if kdm.query(Wc)[0].min() < 0.004: R_("closed_hits_mug"); continue
                             Bs = B[np.random.default_rng(0).choice(len(B), min(len(B), 1500), replace=False)]
-                            Hpre = H - d*0.10; VIA = None                                                   # choose a via point whose two straight legs (live left pose -> via -> pre) clear the whole right arm
+                            Hpre = H - d*0.10; VIA = None; SEEDS = []                                                   # choose a via point whose two straight legs (live left pose -> via -> pre) clear the whole right arm
                             if "TL" in L.files:
                                 from scipy.spatial.transform import Rotation as _Rot, Slerp as _Slerp
                                 TLh = L["TL"]; _sl = _Slerp([0, 1], _Rot.from_matrix(np.stack([TLh[:3, :3], Rh])))
@@ -121,10 +131,21 @@ for di in _DIS:
                                             if kdr.query((Ru_ @ Bs.T).T + Hu_)[0].min() < RCL: ok_ = False; break
                                         if not ok_: break
                                         prev_ = tgt_
+                                    if ok_ and LSW is not None:                                               # whole left arm, same DLS law as the driver, for the q7 seeds the driver tries
+                                        Tg_ = np.eye(4); Tg_[:3, :3] = Rh; legs_ = []
+                                        if vo_ is not None: Tg_[:3, 3] = Hpre + vo_; legs_.append((Tg_.copy(), 0.2, 0.2))
+                                        Tg_[:3, 3] = Hpre; legs_.append((Tg_.copy(), 0.2, 0.4)); Tg_[:3, 3] = H; legs_.append((Tg_.copy(), 0.05, 0.3))
+                                        SEEDS = []
+                                        for sd_ in (None, 0.0, -1.5, 1.5):
+                                            q0_ = np.array(L["qL"][:7], float).copy()
+                                            if sd_ is not None: q0_[6] = sd_
+                                            okq_, _, err_, _ = LSmod.replay(LSW["B"], q0_, legs_, _lchk, every=8)
+                                            if okq_ and err_ is not None and err_ < 10: SEEDS.append(sd_); break
+                                        if not SEEDS: ok_ = False
                                     if ok_: VIA = "direct" if vo_ is None else (Hpre + vo_).round(5).tolist(); break
-                                if VIA is None: R_("hits_right_arm_on_transit"); continue
+                                if VIA is None: R_("left_arm_or_hand_hits_right_arm_on_transit"); continue
                             ok.append(dict(v=int(IX(j, i)), flap=FLAP, rise_mm=round(rise, 1), tilt=round(tilt), el=el, hd=hd, off_normal=round(off), bite_mm=bite*1000, q_open_mm=round(qo*1000, 2), pad_clear_mm=round(2*(qo - QOFF)*1000, 2), sign=sg,
-                                           tip=tip.round(5).tolist(), approach=d.round(4).tolist(), closing=c.round(4).tolist(), n_between=int(len(idx)), right_clear_mm=round(float(kdr.query(Wc)[0].min())*1000, 1), via=VIA))
+                                           tip=tip.round(5).tolist(), approach=d.round(4).tolist(), closing=c.round(4).tolist(), n_between=int(len(idx)), right_clear_mm=round(float(kdr.query(Wc)[0].min())*1000, 1), via=VIA, seeds_ok=(SEEDS if LSW is not None else None)))
 RIGHT_OK = (kdm.query(WR)[0].min() >= 0.004)
 print("right hand yaw %.0f lean %.0f (heading %.0f): mug clear %s" % (math.degrees(YAW), math.degrees(LEAN), math.degrees(LHD), RIGHT_OK))
 print("tilt map (v, rise mm, tilt deg) raised:", [t for t in tmap if t[1] >= 8])

@@ -1,0 +1,18 @@
+{
+ "rise_before_mm": -1.9,
+ "flap_cover_before": {
+  "j35": 47.5,
+  "j0": 52.5,
+  "i0": 0.0,
+  "i35": 0.0,
+  "middle": 0.0
+ },
+ "exposure_before": 0.0,
+ "edge_rise_profile_mm": {
+  "max": 8.7,
+  "n_ge15": 0,
+  "support": -1.9
+ },
+ "trace_cols": "t, phase, right hand xyz mm, right-hand drift mm, mug move mm, left hand xyz mm, max right contact N, max arm-arm N",
+ "result": "not_lifted"
+}

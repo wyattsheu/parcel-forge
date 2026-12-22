@@ -36,7 +36,7 @@ ap.add_argument("--bend", type=float, default=12000.0, help="omniphysics:surface
 ap.add_argument("--density", type=float, default=25.0, help="kg/m3; x 4 mm = 0.1 kg/m2 (volwrap)"); ap.add_argument("--fric", type=float, default=0.8)
 ap.add_argument("--ro", type=float, default=0.002, help="restOffset = half thickness"); ap.add_argument("--co", type=float, default=0.006)
 ap.add_argument("--maxvel", type=float, default=-1.0, help="maxLinearVelocity; <0 = contactOffset*hz (NVIDIA SurfaceDeformableDemo rule)")
-ap.add_argument("--iters", type=int, default=64); ap.add_argument("--selfcol", type=int, default=1); ap.add_argument("--selfcol_filt", type=float, default=0.006)
+ap.add_argument("--iters", type=int, default=64); ap.add_argument("--pen_trace", type=int, default=0, help="1 = every 0.05 s: signed distance of every sheet vertex/triangle centroid to the convex hull of each RIGHT finger mesh at its live link pose (negative = mid-surface inside the finger)"); ap.add_argument("--selfcol", type=int, default=1); ap.add_argument("--selfcol_filt", type=float, default=0.006)
 ap.add_argument("--lin_damp", type=float, default=0.6)
 # task
 ap.add_argument("--bite", type=float, default=0.030, help="fingertip goes this far in from the sheet edge (m)")
@@ -320,12 +320,33 @@ def frame():
     world.render(); ims = [np.asarray(c.get_data()) for c in CAMS]
     if all(i.size for i in ims): RAW.append_data(np.hstack([i[:, :, :3] for i in ims]))
 STEP_CBS = []
+PEN = []; PEN_H = {}
+if a.pen_trace:                                                              # finger meshes in their own link frames -> convex hull planes (upper bound of the convexDecomposition collider)
+    from scipy.spatial import ConvexHull as _CH
+    _xcp = UsdGeom.XformCache(); _LN = [l_.split("/")[-1] for l_ in LNK]
+    for _fn in ("panda_leftfinger", "panda_rightfinger"):
+        _lp = st.GetPrimAtPath(B + "/" + _fn); _Ml = np.array(_xcp.GetLocalToWorldTransform(_lp), float).T; _pts = []
+        for _q in Usd.PrimRange(_lp):
+            if _q.IsA(UsdGeom.Mesh):
+                _M = np.array(_xcp.GetLocalToWorldTransform(_q), float).T; _Q = np.array(UsdGeom.Mesh(_q).GetPointsAttr().Get(), float)
+                _pts.append((np.linalg.inv(_Ml) @ (_M @ np.c_[_Q, np.ones(len(_Q))].T)).T[:, :3])
+        PEN_H[_fn] = (_LN.index(_fn), _CH(np.vstack(_pts)).equations)
+    P("pen_trace: finger hulls %s" % {k: len(v[1]) for k, v in PEN_H.items()})
+def pen_sample():
+    Pn = sheet_pts(); X = np.vstack([Pn, Pn[TRI].mean(1)]); LT = tn(arm.get_link_transforms()).reshape(-1, 7); row = [round(NSTEP[0]*DT, 3), STATE.get("phase"), round(float(qpos()[IF].mean())*1000, 2)]
+    for _fn, (_k, _E) in PEN_H.items():
+        R_ = quat_to_R(LT[_k][3:]); Xl = (X - LT[_k][:3]) @ R_                 # world -> finger frame
+        near = np.linalg.norm(Xl - Xl.mean(0)*0, axis=1) < 0.15
+        sd = (Xl[near] @ _E[:, :3].T + _E[:, 3]).max(1) if near.any() else np.array([1.0])
+        row += [round(float(sd.min())*1000, 2), int((sd < 0).sum()), int((sd < 0.002).sum())]
+    PEN.append(row)
 def step(n=1, Td=None):
     for _ in range(n):
         if Td is not None: ik_step(Td)
         if HOLD_L[0] is not None: ik_step_L(HOLD_L[0])
         push(); push_L(); world.step(render=False); NSTEP[0] += 1
         for _cb in STEP_CBS: _cb()                                           # per-physics-step monitors (contact abort); a callback may raise StageEnd
+        if PEN_H and NSTEP[0] % max(1, int(round(0.05/DT))) == 0: pen_sample()
         if CAMS and NSTEP[0] % 8 == 0: frame()
         if NSTEP[0] % 24 == 0:
             Pn = sheet_pts(); T = hand_T(); q = qpos()
@@ -766,7 +787,7 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
-DRIVER_VERSION = "multi-v11 (2026-12-22: v10 + planner-chosen via point instead of the fixed +120 mm high waypoint)"
+DRIVER_VERSION = "multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)"
 class StageEnd(Exception):
     def __init__(self, reason, info): super().__init__(reason); self.reason, self.info = reason, info
 def flap_stage(flap, lift_v):
@@ -955,7 +976,7 @@ def flap_stage(flap, lift_v):
             done_ = False
             for f in FE[:30]:
                 d_ = np.array(f["approach"]); c_ = np.array(f["closing"]); Rh = np.c_[np.cross(c_, d_), c_, d_]; tip_ = np.array(f["tip"])
-                for sd_ in (None, 0.0, -1.5, 1.5):
+                for sd_ in (f["seeds_ok"] if f.get("seeds_ok") else (None, 0.0, -1.5, 1.5)):          # planner-validated q7 seeds (whole-left-arm replay) first
                     HPHASE[0] = "left_ik_reset"; HOLD_L[0] = None; TGT_L[:] = QL_HOME; step(int(0.8/DT), TRh)
                     if sd_ is not None: TGT_L[IA_L[6]] = sd_; step(int(0.6/DT), TRh)
                     HOLD_L[0] = hand_T_L(); fingers_L(f["q_open_mm"], 0.4, Tr=TRh)
@@ -1801,7 +1822,7 @@ if a.robot:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_snaps.npz", tri=TRI, **SNAPS)
     P("ROBOT_RESULT", json.dumps(dict(open_mm=ROB["flap_open_at_release_mm"], springback_ratio=ROB["springback_ratio"], exposure_post=EV["post"]["exposure"], contact=EV["post"]["contact_max_N"])))
     _Pp = Pn
-REC_U = dict(args=vars(a), trace=TR, robot=ROB, start_exposure=TR[0]["exposure"] if TR else None, end_exposure=TR[-1]["exposure"] if TR else None,
+REC_U = dict(args=vars(a), pen_cols="t, phase, finger q mm, [per finger L,R: min signed distance mm (neg = mid-surface inside the finger hull), n inside, n within 2 mm (= inside the 4 mm sheet's half thickness)]", pen=PEN, trace=TR, robot=ROB, start_exposure=TR[0]["exposure"] if TR else None, end_exposure=TR[-1]["exposure"] if TR else None,
              stretch_vs_solver_rest=edge_ratios(_Pp)[0], stretch_vs_wrap_geometry=edge_ratios(_Pp)[1], rest_kind="flat grid" if a.rest_flat else ("file " + a.rest_npy if a.rest_npy else "authored wrap"),
              stretch_vs_solver_rest_peak_settle=max([r.get("stretch_rest", 0.0) for r in TR] or [0.0]))
 P("RESULT", json.dumps(dict(end_exposure=REC_U["end_exposure"], end_vmax=TR[-1]["vmax_mm_s"] if TR else None, mug_move=TR[-1]["mug_move_mm"] if TR else None,
