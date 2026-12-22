@@ -101,7 +101,7 @@ for di in _DIS:
                                 if dm_.min() < 0.004: bad = "mug_" + ("finger" if dm_[:NF].min() < 0.004 else "hand"); break
                                 ic = in_cubes(W)
                                 if ic.any(): bad = "carton_" + ("finger" if ic[:NF].any() else "hand"); break
-                                if kdr.query(W)[0].min() < RCL: bad = "hits_right_hand"; break
+                                if s <= 0.0601 and kdr.query(W)[0].min() < RCL: bad = "hits_right_hand"; break      # support hand/arm: last 60 mm (60-100 mm ran with 0 N in swt45 r2 / swt60 r1; the 100 mm extension rejected all of them); mug/carton: whole 100 mm
                                 dd, ii = kds.query(W, distance_upper_bound=0.004); hit = np.isfinite(dd)
                                 if hit.any():
                                     pts = SP[np.unique(ii[hit])]; Lh = (pts - (H - d*s)) @ Rh
