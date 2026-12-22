@@ -795,7 +795,7 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
-DRIVER_VERSION = "multi-v20 (2026-12-22: --slide_sign; whole-pose exclusion on path rejects) <- multi-v19 (2026-12-22: light arm-arm contact / pinch-arm runaway while moving in rejects the candidate (support kept) instead of ending; phase labels; clearance-first sort) <- multi-v18 (2026-12-22: --sup_release open_back for a support arm near its joint limit) <- multi-v17 (2026-12-22: candidates sorted by off-normal on every attempt; result label after exhausted retries; support links in the lift-only dump) <- multi-v16 (2026-12-22: full grip verification inside the attempt loop; any failed grip -> open, back out with the support kept, next candidate from the same snapshot) <- multi-v15 (2026-12-22: support-arm runaway guard during the handover; support joint margins logged after the climb) <- multi-v14 (2026-12-22: --ho_attempts: empty close -> back out, re-plan without the failed candidate) <- multi-v13 (2026-12-22: v12 + --swap_arms role swap + --pen_trace finger-mesh penetration trace) <- multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)"
+DRIVER_VERSION = "multi-v21 (2026-12-23: open_back retreats along the direction that lowers joint 2 most) <- multi-v20 (2026-12-22: --slide_sign; whole-pose exclusion on path rejects) <- multi-v19 (2026-12-22: light arm-arm contact / pinch-arm runaway while moving in rejects the candidate (support kept) instead of ending; phase labels; clearance-first sort) <- multi-v18 (2026-12-22: --sup_release open_back for a support arm near its joint limit) <- multi-v17 (2026-12-22: candidates sorted by off-normal on every attempt; result label after exhausted retries; support links in the lift-only dump) <- multi-v16 (2026-12-22: full grip verification inside the attempt loop; any failed grip -> open, back out with the support kept, next candidate from the same snapshot) <- multi-v15 (2026-12-22: support-arm runaway guard during the handover; support joint margins logged after the climb) <- multi-v14 (2026-12-22: --ho_attempts: empty close -> back out, re-plan without the failed candidate) <- multi-v13 (2026-12-22: v12 + --swap_arms role swap + --pen_trace finger-mesh penetration trace) <- multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)"
 class CandReject(Exception): pass
 RJ = [False]
 class StageEnd(Exception):
@@ -1109,13 +1109,22 @@ def flap_stage(flap, lift_v):
         REL = []
         if a.sup_release == "open_back":                                 # support arm near a joint limit (ss_t50: joint-2 margin 0.022 rad): no lowering; open in place, then back out along the hand's own -z (shorter reach)
             fingers(15.0, 0.8); step(int(0.5/DT), hand_T()); REL.append(round(float(np.median(sheet_pts()[pin, 2] - P3[:, 2])*1000), 2))
-            T_ = hand_T(); T_[:3, 3] -= T_[:3, 2]*0.030; go(T_, speed=0.01, settle=0.3); cpoll()
+            # retreat direction the near-limit arm can actually track (swrev r1: -z_hand needed +q2 at a 0.038 rad margin -> 21 mm tracking error): pick the candidate whose
+            # least-squares joint motion DEcreases joint 2 the most (away from its limit)
+            Th_ = hand_T(); Jv_ = jac()[:3]; _b = tn(arm.get_link_transforms()).reshape(-1, 7)[0][:3]; _tb = _b - Th_[:3, 3]; _tb[2] = 0; _tb /= max(1e-9, np.linalg.norm(_tb))
+            _cands = {"-z_hand": -Th_[:3, 2], "up": np.array([0, 0, 1.0]), "up_back": (np.array([0, 0, 1.0]) - Th_[:3, 2])/np.linalg.norm(np.array([0, 0, 1.0]) - Th_[:3, 2]), "to_base": _tb, "out": out_/max(1e-9, np.linalg.norm(out_))}
+            _dq2 = {k_: float((np.linalg.pinv(Jv_) @ v_)[1]) for k_, v_ in _cands.items()}
+            _kb = min(_dq2, key=_dq2.get); REL.append(dict(retreat=_kb, dq2_per_m={k_: round(v_, 2) for k_, v_ in _dq2.items()}))
+            T_ = hand_T(); T_[:3, 3] += _cands[_kb]*0.030; go(T_, speed=0.005, settle=0.5); cpoll()
         else:
             for k_ in range(6):                                          # hand the load over gently: 1 mm steps, 0.5 s settle
                 T_ = hand_T(); T_[2, 3] -= 0.001; go(T_, speed=0.005, settle=0.5); cpoll(); REL.append(round(float(np.median(sheet_pts()[pin, 2] - P3[:, 2])*1000), 2))
             fingers(15.0, 0.5); T_ = hand_T(); T_[:3, 3] += out_*0.020; go(T_, speed=0.01, settle=0.3); cpoll()      # back out the way the tip went in (outward), then up slowly
         REL.append(dict(after_out_mm=round(float(np.median(sheet_pts()[pin, 2] - P3[:, 2])*1000), 2)))
-        T_ = hand_T(); T_[2, 3] += 0.06; go(T_, speed=0.02, settle=0.5); cpoll()
+        if a.sup_release == "open_back":                                 # continue along the trackable retreat direction instead of straight up
+            for _k in range(2): T_ = hand_T(); T_[:3, 3] += _cands[_kb]*0.030; go(T_, speed=0.01, settle=0.3); cpoll()
+        else:
+            T_ = hand_T(); T_[2, 3] += 0.06; go(T_, speed=0.02, settle=0.5); cpoll()
         HO["right_release_follow_trace_mm"] = REL
         Lr = (np.linalg.inv(hand_T()) @ np.c_[sheet_pts(), np.ones(len(Ps_))].T).T[:, :3]
         HO["right_still_touching_sheet"] = int(((np.abs(Lr[:, 0]) <= 0.02) & (np.abs(Lr[:, 1]) <= 0.03) & (Lr[:, 2] >= TIP - 0.03) & (Lr[:, 2] <= TIP + 0.004)).sum())
