@@ -95,7 +95,7 @@ for di in _DIS:
                             if np.sign((fa - pe) @ n) == np.sign((fb - pe) @ n): R_("no_straddle"); continue
                             B = body(qo); bad = None
 
-                            for s in np.linspace(0.06, 0.0, 7):
+                            for s in np.linspace(0.10, 0.0, 11):                                   # the driver starts this straight line at the pre-pose 100 mm back (was checked from 60 mm only; sw_v4987_r1 finger hit the mug at 271 N before reaching the checked part)
                                 W = (Rh @ B.T).T + H - d*s
                                 dm_ = kdm.query(W)[0]
                                 if dm_.min() < 0.004: bad = "mug_" + ("finger" if dm_[:NF].min() < 0.004 else "hand"); break
@@ -128,7 +128,8 @@ for di in _DIS:
                                         for u_ in np.linspace(0.1, 1.0, 10):
                                             n_ += 1; uu_ = min(1.0, n_/(10.0*len(pts_)))
                                             Ru_ = _sl([uu_]).as_matrix()[0]; Hu_ = (1 - u_)*prev_ + u_*tgt_
-                                            if kdr.query((Ru_ @ Bs.T).T + Hu_)[0].min() < RCL: ok_ = False; break
+                                            Wu_ = (Ru_ @ Bs.T).T + Hu_
+                                            if kdr.query(Wu_)[0].min() < RCL or kdm.query(Wu_)[0].min() < 0.004 or in_cubes(Wu_).any(): ok_ = False; break
                                         if not ok_: break
                                         prev_ = tgt_
                                     if ok_ and LSW is not None:                                               # whole left arm, same DLS law as the driver, for the q7 seeds the driver tries
