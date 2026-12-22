@@ -998,7 +998,7 @@ def flap_stage(flap, lift_v):
                     try:
                         _pj = json.load(open(_pl))
                         if _pj.get("planner_version") != 3: raise RuntimeError("planner version %s != 3" % _pj.get("planner_version"))
-                        FE = [f for f in _pj["feasible"] if f["bite_mm"] >= a.ho_bite - 0.1 and (f["v"], f["el"], f["hd"], f["bite_mm"]) not in FAILED_C]
+                        FE = [f for f in _pj["feasible"] if f["bite_mm"] >= a.ho_bite - 0.1 and (f["v"], f["el"], f["hd"], f["bite_mm"]) not in FAILED_C and (f["v"], f["el"], f["hd"], None) not in FAILED_C]
                     except Exception as ex_: ho_end("planner_error", error=str(ex_)[:200])
                     FE.sort(key=lambda f: (f["right_clear_mm"] < 15, -f["bite_mm"], f["off_normal"] > 20, -f["q_open_mm"], f["off_normal"], -f["right_clear_mm"]))     # ho13 r1: 7.9 mm from the right hand -> grasp blocked 24 mm
                     FE.sort(key=lambda f: (f["right_clear_mm"] < 12, f["off_normal"], -f["bite_mm"], -f["right_clear_mm"]))     # >= 12 mm from the support hand first (sw50 r3: 8.7 mm candidate touched the support palm on approach)     # smallest off-normal first on every attempt (verified grips: off 0-6 deg; bite-10-first always picked the 50-deg ones)     # after a failed grip: smaller off-normal first, then the other bite depths
@@ -1095,7 +1095,7 @@ def flap_stage(flap, lift_v):
                 TGT_L[:] = qpos_L(); HOLD_L[0] = None; step(int(0.3/DT), TRh)
                 try: fcur_ = f
                 except NameError: fcur_ = None
-                if fcur_ is not None: FAILED_C.add((fcur_["v"], fcur_["el"], fcur_["hd"], fcur_["bite_mm"]))
+                if fcur_ is not None: FAILED_C.add((fcur_["v"], fcur_["el"], fcur_["hd"], None))     # path/collision failure: exclude the whole pose (all bites / openings)
                 HO.setdefault("candidate_rejects", []).append(dict(attempt=att_, why=str(cr_), phase=rph_, t=round(NSTEP[0]*DT, 3), v=(fcur_ or {}).get("v")))
                 P("handover: candidate rejected during %s (%s) -> frozen, next candidate" % (rph_, cr_))
                 if fcur_ is not None:
