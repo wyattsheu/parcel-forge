@@ -795,7 +795,7 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
-DRIVER_VERSION = "multi-v15 (2026-12-22: support-arm runaway guard during the handover; support joint margins logged after the climb) <- multi-v14 (2026-12-22: --ho_attempts: empty close -> back out, re-plan without the failed candidate) <- multi-v13 (2026-12-22: v12 + --swap_arms role swap + --pen_trace finger-mesh penetration trace) <- multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)"
+DRIVER_VERSION = "multi-v16 (2026-12-22: full grip verification inside the attempt loop; any failed grip -> open, back out with the support kept, next candidate from the same snapshot) <- multi-v15 (2026-12-22: support-arm runaway guard during the handover; support joint margins logged after the climb) <- multi-v14 (2026-12-22: --ho_attempts: empty close -> back out, re-plan without the failed candidate) <- multi-v13 (2026-12-22: v12 + --swap_arms role swap + --pen_trace finger-mesh penetration trace) <- multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)"
 class StageEnd(Exception):
     def __init__(self, reason, info): super().__init__(reason); self.reason, self.info = reason, info
 def flap_stage(flap, lift_v):
@@ -968,11 +968,13 @@ def flap_stage(flap, lift_v):
                 try: CMAX[k_] = max(CMAX[k_], float(np.linalg.norm(tn(cv_.get_contact_force_matrix(DT)).reshape(3, 2, 3), axis=2).max()))
                 except Exception: pass
             return CMAX
-        QL_HOME = TGT_L.copy(); tried = []; PLANS = []; FAILED_C = set()
+        QL_HOME = TGT_L.copy(); tried = []; PLANS = []; FAILED_C = set(); LAST_PL = [None]
         for att_ in range(max(1, a.ho_attempts)):                                # empty close -> open, back out, re-plan on the live state without the failed candidate (swt45 r1: 8 pts between pads, 0 pinched at off_normal 59)
             for rnd_ in range(3):
                 _lsn = os.path.splitext(OUTP)[0] + TAG + "_liftstate_p%d.npz" % rnd_; _pl = os.path.splitext(OUTP)[0] + TAG + "_hplan_p%d.json" % rnd_
-                if rnd_ == 0 and att_ == 0 and EARLY_PLAN[0] is not None:
+                if att_ > 0 and LAST_PL[0] is not None:                         # retry on the SAME snapshot plan (no new full search): remaining candidates, failed ones excluded
+                    _pl, _lsn = LAST_PL[0]; _rc = type("R", (), {"returncode": 0})(); P("handover attempt %d reuses %s" % (att_, os.path.basename(_pl)))
+                elif rnd_ == 0 and att_ == 0 and EARLY_PLAN[0] is not None:
                     _pl, _lsn = EARLY_PLAN[0]; _rc = type("R", (), {"returncode": 0})(); P("handover round 0 uses the early plan %s" % os.path.basename(_pl))
                 else:
                     np.savez_compressed(_lsn, P=sheet_pts(), P_before=_Pp, tri=TRI, G=Gl, TR=hand_T(), TL=hand_T_L(), qR=qpos(), qL=qpos_L(), IF=np.array(IF), IF_L=np.array(IF_L), mug=mug_T(), mug0=_M0, v=vl, out=out_, t=NSTEP[0]*DT,
@@ -985,9 +987,11 @@ def flap_stage(flap, lift_v):
                 try:
                     _pj = json.load(open(_pl))
                     if _pj.get("planner_version") != 3: raise RuntimeError("planner version %s != 3" % _pj.get("planner_version"))
-                    FE = [f for f in _pj["feasible"] if f["bite_mm"] >= a.ho_bite - 0.1 and (f["v"], f["el"], f["hd"], f["sign"], f["bite_mm"]) not in FAILED_C]
+                    FE = [f for f in _pj["feasible"] if f["bite_mm"] >= a.ho_bite - 0.1 and (f["v"], f["el"], f["hd"], f["bite_mm"]) not in FAILED_C]
                 except Exception as ex_: ho_end("planner_error", error=str(ex_)[:200])
                 FE.sort(key=lambda f: (f["right_clear_mm"] < 15, -f["bite_mm"], f["off_normal"] > 20, -f["q_open_mm"], f["off_normal"], -f["right_clear_mm"]))     # ho13 r1: 7.9 mm from the right hand -> grasp blocked 24 mm
+                if att_ > 0: FE.sort(key=lambda f: (f["off_normal"], -f["bite_mm"], f["right_clear_mm"] < 15, -f["right_clear_mm"]))     # after a failed grip: smaller off-normal first, then the other bite depths
+                LAST_PL[0] = (_pl, _lsn)
                 PLANS.append(dict(round=rnd_, n_feasible=len(FE), rise_now_mm=round(float((sheet_pts()[vl, 2] - _Pp[vl, 2])*1000), 1)))
                 if not FE: break
                 done_ = False
@@ -1011,7 +1015,7 @@ def flap_stage(flap, lift_v):
                     if done_: break
                 if not done_: break
                 vt = int(f["v"]); drift_ = float(np.linalg.norm(sheet_pts()[vt] - np.load(_lsn)["P"][vt]))*1000; PLANS[-1]["drift_mm"] = round(drift_, 1)
-                if drift_ <= 5.0: break
+                if drift_ <= 5.0 or att_ > 0: break                       # retries follow the vertex (tip += drift) instead of a new full search
                 P("handover: target drifted %.1f mm since the plan -> re-plan on the live state" % drift_); done_ = False
             HO["plans"] = PLANS; HO["tried"] = tried[-8:]; HO["n_tried"] = len(tried); HO["n_feasible"] = PLANS[-1]["n_feasible"] if PLANS else 0
             if not PLANS or PLANS[-1]["n_feasible"] == 0: ho_end("no_feasible_pinch_on_live_state")
@@ -1053,16 +1057,26 @@ def flap_stage(flap, lift_v):
             pin = np.where((np.abs(Li[:, 0]) <= 0.010) & (np.abs(Li[:, 1]) <= (qL[0] - QOFF) + 0.003) & (Li[:, 2] >= TIP - 0.02) & (Li[:, 2] <= TIP + 0.001))[0]
             HO["close"] = dict(gap_mm=round(gapL, 2), gap_empty_mm=round(gapE, 2), f_N=fL.round(3).tolist(), f_open_N=fL0.round(3).tolist(), n_pinched=int(len(pin)), cmax=dict(CMAX))
             P("HANDOVER_CLOSE %s" % json.dumps(HO["close"]))
-            if len(pin) > 0: break
-            HO.setdefault("empty_closes", []).append(dict(attempt=att_, v=f["v"], bite_mm=f["bite_mm"], off_normal=f["off_normal"], between_before=HO["between_before_close"]))
-            FAILED_C.add((f["v"], f["el"], f["hd"], f["sign"], f["bite_mm"]))
-            fingers_L(f["q_open_mm"], 0.6, Tr=TRh); Tb_ = hand_T_L(); Tb_[:3, 3] -= Tb_[:3, 2]*0.10; go_L(Tb_, speed=0.05, settle=0.3, Tr=TRh); cpoll()
-            P("handover: empty close on v %d (bite %.0f, off %d) -> back out and re-plan" % (f["v"], f["bite_mm"], f["off_normal"]))
-        if len(pin) == 0: ho_end("left_empty_close")
-        # follow test with the left hand: +3 mm along +z, pinched vertices must follow
-        P3 = sheet_pts()[pin].copy(); T3 = hand_T_L(); T3[2, 3] += 0.003; go_L(T3, speed=0.01, settle=0.3, Tr=TRh)
-        fol = float(np.median(sheet_pts()[pin, 2] - P3[:, 2])*1000); HO["left_follow_mm_of_3"] = round(fol, 2)
-        if fol < 1.8: ho_end("left_no_follow")
+            # full grip verification before leaving the attempt loop (Codex 12:28 swt60 r2: 1 pt, gap 1.99 vs 1.80, 3 mm follow -7.08 mm ended the run after one try)
+            # thresholds as already written in NOTES (>= 2 pts, both finger forces >= 0.3 N, gap >= empty + 0.3 mm, 3 mm follow >= 1.8 mm) plus the hold monitor's pad area >= 10 mm2 and in-hand slip <= 1.2 mm
+            qLc_ = qpos_L()[IF_L]; ps0_ = _pad_state(sheet_pts(), TRI, hand_T_L(), float(qLc_[0]), float(qLc_[1]))
+            GV = dict(attempt=att_, v=f["v"], bite_mm=f["bite_mm"], off_normal=f["off_normal"], el=f["el"], hd=f["hd"], between_before=HO["between_before_close"], n_pinched=int(len(pin)),
+                      gap_mm=round(gapL, 2), gap_empty_mm=round(gapE, 2), f_N=fL.round(3).tolist(), pad_area_mm2=round(float(ps0_["area_mm2"]), 1))
+            ok_g = len(pin) >= 2 and min(abs(float(fL[0])), abs(float(fL[1]))) >= 0.3 and gapL >= gapE + 0.3 and ps0_["area_mm2"] >= 10.0
+            if ok_g:                                                     # 3 mm follow with the pinch hand; the support hand stays where it is
+                P3 = sheet_pts()[pin].copy(); T3 = hand_T_L(); T3[2, 3] += 0.003; go_L(T3, speed=0.01, settle=0.3, Tr=TRh)
+                Pn3_ = sheet_pts()[pin]; fol = float(np.median(Pn3_[:, 2] - P3[:, 2])*1000)
+                Lb_ = (np.linalg.inv(T3) @ np.c_[Pn3_, np.ones(len(pin))].T).T[:, :3]; La_ = (np.linalg.inv(TLg) @ np.c_[P3, np.ones(len(pin))].T).T[:, :3]
+                slip_ = float(np.median(np.linalg.norm(Lb_ - La_, axis=1))*1000)
+                qLc_ = qpos_L()[IF_L]; ps1_ = _pad_state(sheet_pts(), TRI, hand_T_L(), float(qLc_[0]), float(qLc_[1]))
+                GV.update(follow_mm_of_3=round(fol, 2), slip_in_hand_mm=round(slip_, 2), pad_area_after_mm2=round(float(ps1_["area_mm2"]), 1))
+                ok_g = fol >= 1.8 and slip_ <= 1.2 and ps1_["area_mm2"] >= 10.0
+            GV["ok"] = bool(ok_g); HO.setdefault("grip_checks", []).append(GV); P("GRIP_CHECK %s" % json.dumps(GV))
+            if ok_g: HO["left_follow_mm_of_3"] = GV["follow_mm_of_3"]; break
+            FAILED_C.add((f["v"], f["el"], f["hd"], f["bite_mm"]))
+            fingers_L(f["q_open_mm"], 0.6, Tr=TRh); Tb_ = hand_T_L(); Tb_[:3, 3] -= Tb_[:3, 2]*0.10; go_L(Tb_, speed=0.05, settle=0.3, Tr=TRh); cpoll()     # open, back out; the support hand keeps holding (TRh)
+            P("handover: grip check failed on v %d (bite %.0f, off %d) -> opened, backed out, next candidate on the same snapshot" % (f["v"], f["bite_mm"], f["off_normal"]))
+        if not HO.get("grip_checks") or not HO["grip_checks"][-1]["ok"]: ho_end("no_verified_grip_after_attempts", attempts=len(HO.get("grip_checks", [])))
         # right hand lets go: lower 2 mm steps (x3), then open fingers, then retreat up 60 mm
         REL = []
         for k_ in range(6):                                              # hand the load over gently: 1 mm steps, 0.5 s settle
