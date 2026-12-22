@@ -84,6 +84,7 @@ for di in _DIS:
                 c0 = n - d*(n @ d)
                 if np.linalg.norm(c0) < 0.2: R_("normal_along_approach"); continue
                 c0 /= np.linalg.norm(c0); off = math.degrees(math.acos(min(1, abs(c0 @ n))))
+                if off > float(os.environ.get("OFF_MAX", "90")): R_("off_normal_above_cap"); continue        # optional cap before any collision query (verified grips ho10/11/12 r: off 0-6 deg)
                 for bite in (0.003, 0.005, 0.010):
                     if off > (60 if bite >= 0.010 else 40): R_("off_normal_outside_rig_window"); continue
                     for qo in [float(x)/1000.0 for x in os.environ.get("Q_OPEN_LIST", "10,15,19,20.6").split(",")]:      # joint positions (mm); clearance 8.8/18.8/26.8/30 mm
