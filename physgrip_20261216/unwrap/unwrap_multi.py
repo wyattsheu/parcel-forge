@@ -36,7 +36,7 @@ ap.add_argument("--bend", type=float, default=12000.0, help="omniphysics:surface
 ap.add_argument("--density", type=float, default=25.0, help="kg/m3; x 4 mm = 0.1 kg/m2 (volwrap)"); ap.add_argument("--fric", type=float, default=0.8)
 ap.add_argument("--ro", type=float, default=0.002, help="restOffset = half thickness"); ap.add_argument("--co", type=float, default=0.006)
 ap.add_argument("--maxvel", type=float, default=-1.0, help="maxLinearVelocity; <0 = contactOffset*hz (NVIDIA SurfaceDeformableDemo rule)")
-ap.add_argument("--iters", type=int, default=64); ap.add_argument("--pen_trace", type=int, default=0, help="1 = every 0.05 s: signed distance of every sheet vertex/triangle centroid to the convex hull of each RIGHT finger mesh at its live link pose (negative = mid-surface inside the finger)"); ap.add_argument("--selfcol", type=int, default=1); ap.add_argument("--selfcol_filt", type=float, default=0.006)
+ap.add_argument("--iters", type=int, default=64); ap.add_argument("--swap_arms", type=int, default=0, help="1 = LEFT arm lifts/supports, RIGHT arm pinches (role swap)"); ap.add_argument("--pen_trace", type=int, default=0, help="1 = every 0.05 s: signed distance of every sheet vertex/triangle centroid to the convex hull of each RIGHT finger mesh at its live link pose (negative = mid-surface inside the finger)"); ap.add_argument("--selfcol", type=int, default=1); ap.add_argument("--selfcol_filt", type=float, default=0.006)
 ap.add_argument("--lin_damp", type=float, default=0.6)
 # task
 ap.add_argument("--bite", type=float, default=0.030, help="fingertip goes this far in from the sheet edge (m)")
@@ -311,6 +311,12 @@ def ik_step_L(Td, lam=0.03, gain=0.3, dqmax=0.01):
     TGT_L[IA_L] = np.clip(TGT_L[IA_L] + np.clip(gain*dq, -dqmax, dqmax), QLO_L + 0.02, QHI_L - 0.02); return e
 def push_L(): armL.set_dof_position_targets(tt(TGT_L[None]), I0)
 P("left arm: dofs %d, hand at %s" % (len(DOF_L), hand_T_L()[:3, 3].round(3).tolist()))
+if a.swap_arms:                                                              # role swap (advisor 2026-12-22): the LEFT FR3 lifts/supports the edge, the RIGHT FR3 pinches, lays and releases.
+    # every arm helper looks these names up at call time, so swapping the data swaps the roles; contact views below are built from RA/LA/LF/RF/HAND after this point
+    arm, armL = armL, arm; DOF, DOF_L = DOF_L, DOF; LNK, LNK_L = LNK_L, LNK; IA, IA_L = IA_L, IA; IF, IF_L = IF_L, IF; IH, IH_L = IH_L, IH
+    TGT, TGT_L = TGT_L, TGT; QLO, QLO_L = QLO_L, QLO; QHI, QHI_L = QHI_L, QHI; J_SHAPE, J_SHAPE_L = J_SHAPE_L, J_SHAPE
+    RA, LA = LA, RA; B = RA + "/Geometry/base"; HAND = B + "/panda_hand"; LF, RF = B + "/panda_leftfinger", B + "/panda_rightfinger"
+    P("SWAP_ARMS: support/lift arm = %s, pinch arm = %s; support hand at %s" % (RA.split("/")[-1], LA.split("/")[-1], hand_T()[:3, 3].round(3).tolist()))
 # ---------------------------------------------------------------- stepping, recording
 GRIP = {}
 NSTEP = [0]; REC = dict(args=vars(a), events={}, samples=[]); STATE = dict(phase="init")
@@ -787,7 +793,7 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
-DRIVER_VERSION = "multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)"
+DRIVER_VERSION = "multi-v13 (2026-12-22: v12 + --swap_arms role swap + --pen_trace finger-mesh penetration trace) <- multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)"
 class StageEnd(Exception):
     def __init__(self, reason, info): super().__init__(reason); self.reason, self.info = reason, info
 def flap_stage(flap, lift_v):
