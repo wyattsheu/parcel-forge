@@ -1224,6 +1224,9 @@ if a.multi:
 if a.lift_v >= 0 and not a.multi:
     try: flap_stage(a.lift_flap, a.lift_v)
     except StageEnd as se_: STAGES.append(dict(flap=a.lift_flap, result=se_.reason))
+    try: json.dump(dict(args=vars(a), driver=DRIVER_VERSION, stages=STAGES, mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 2),
+                        pen_cols="t, phase, finger q mm, [per finger L,R: min signed distance mm (neg = mid-surface inside the finger hull), n inside, n within 2 mm]", pen=PEN), open(OUTP, "w"), default=float)   # lift-only runs used to exit without a json (pc_* r1 lost their trace)
+    except Exception as ex_: P("lift-only json dump failed: %s" % ex_)
     LOG.close(); app.close(); sys.exit(0)
 if a.drag_flap:
     Gd = int(round(math.sqrt(len(_Pp)))); kfd = max(1, a.refine); Pg_ = _Pp.reshape(Gd, Gd, 3)

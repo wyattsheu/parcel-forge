@@ -1,0 +1,20 @@
+argv: unwrap/unwrap_multi.py --young 5e6 --bend 30 --fold_memory 0 --init_npz unwrap/crease/runs/d0_A.npz --refine 2 --settle 1 --maxdepen 20 --maxvel 1.44 --lift_flap j35 --lift_orient out --lift_below 0.010 --lift_out 0.018 --lift_in 0.006 --lift_up 0.025 --lift_speed 0.003 --lift_q 0 --lift_q_after 12 --lift_tries 2 --lift_v 4987 --lift_along 0.010 --lift_dwell 2 --lift_exit 1 --pen_trace 1 --hz 240 --iters 64 --out unwrap/crease/runs/pc_h240_i64_r1.json
+carton walls bbox [0.185, -0.135, 0.834] [0.415, 0.135, 0.9605]
+initial sheet points from unwrap/crease/runs/d0_A.npz (refined grid, 5041 pts)
+membrane rest shape: authored wrap (authored metric)
+wrap -> surface deformable at /World/plate: 5041 pts, spacing 7.0 mm, sheet 487 mm, 23.7 g, E 5000000, bend 30, thick 4.0 mm, ro/co 2.0/6.0 mm, maxvel 1.44, selfcol 1 (flat filter pose, 6.0 mm)
+arm dofs 9 links 11; arm idx [0, 1, 2, 3, 4, 5, 6] finger idx [7, 8] hand link 8; jacobian shape (1, 10, 6, 9)
+arm gains (stiffness, damping) on arm dofs: [20000.0, 20000.0, 20000.0, 20000.0, 20000.0, 20000.0, 20000.0] [848.5, 848.5, 848.5, 848.5, 848.5, 848.5, 848.5] finger: [3000.0, 0.0] max force finger [20.0, 0.0]
+arm joint limits (deg): [[-166.2, 166.2], [-105.2, 105.2], [-166.2, 166.2], [-176.3, -6.7], [-164.8, 164.8], [25.2, 264.8], [-174.8, 174.8]]
+left arm: dofs 9, hand at [0.21, -0.3, 1.299]
+pen_trace: finger hulls {'panda_leftfinger': 236, 'panda_rightfinger': 236}
+STAGE_BEGIN _j35_s0 flap j35 v 4987 driver multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)
+LIFT_ENGAGE [{"try_": 0, "below_extra_mm": 0.0, "insert_mm": 6.0, "along_mm": 0.0, "rise_at_10mm": 20.4, "nbr_max_rise_at_10mm": 26.8, "abs_rise_vs_stage_start": 18.5}]
+LIFT_OPEN {"opened_to_mm": 12.0, "rise_after_open": 18.0}
+LIFT_RISE_TRACE [{"at_mm": 20.0, "rise": 29.0}, {"at_mm": 25.0, "rise": 31.6}]
+LIFT_TILT climb 0.0 deg, slide upright
+SLIDE_DIR ed.out 0.00 ed.e 1.00
+LIFT_ALONG v rise mm per 5 mm step: [31.6, 30.1]
+LIFT_DWELL until 2.0 s after the lift: rise 30.1
+LIFT_HOLD v rise mm at 0..2 s: [30.1, 30.0, 29.9, 29.8, 29.8, 29.8, 29.8, 29.8, 29.8]
+LIFTSTATE dumped: right fingers q [11.99, 11.99] mm, left fingers q [40.0, 40.0] mm
