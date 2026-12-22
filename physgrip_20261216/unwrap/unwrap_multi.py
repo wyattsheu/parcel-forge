@@ -346,8 +346,10 @@ def pen_sample():
         sd = (Xl[near] @ _E[:, :3].T + _E[:, 3]).max(1) if near.any() else np.array([1.0])
         row += [round(float(sd.min())*1000, 2), int((sd < 0).sum()), int((sd < 0.002).sum())]
     PEN.append(row)
+TD_LAST = [None]
 def step(n=1, Td=None):
     for _ in range(n):
+        TD_LAST[0] = Td
         if Td is not None: ik_step(Td)
         if HOLD_L[0] is not None: ik_step_L(HOLD_L[0])
         push(); push_L(); world.step(render=False); NSTEP[0] += 1
@@ -793,7 +795,7 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
-DRIVER_VERSION = "multi-v14 (2026-12-22: --ho_attempts: empty close -> back out, re-plan without the failed candidate) <- multi-v13 (2026-12-22: v12 + --swap_arms role swap + --pen_trace finger-mesh penetration trace) <- multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)"
+DRIVER_VERSION = "multi-v15 (2026-12-22: support-arm runaway guard during the handover; support joint margins logged after the climb) <- multi-v14 (2026-12-22: --ho_attempts: empty close -> back out, re-plan without the failed candidate) <- multi-v13 (2026-12-22: v12 + --swap_arms role swap + --pen_trace finger-mesh penetration trace) <- multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)"
 class StageEnd(Exception):
     def __init__(self, reason, info): super().__init__(reason); self.reason, self.info = reason, info
 def flap_stage(flap, lift_v):
@@ -837,6 +839,7 @@ def flap_stage(flap, lift_v):
     Pc = sheet_pts().copy(); P("LIFT_RISE_TRACE %s" % json.dumps(ENG[-2:]))
     t_lift_end = NSTEP[0]*DT; R_slide = (_Rt @ RdL) if a.lift_tilt_hold else RdL      # tilt held through the slide, or returned upright (logged)
     P("LIFT_TILT climb %.1f deg, slide %s" % (a.lift_tilt, "held" if a.lift_tilt_hold else "upright"))
+    _qs = qpos()[IA]; P("LIFT_JOINTS support arm q %s, margin to limits (rad) %s" % (_qs.round(3).tolist(), np.minimum(_qs - QLO, QHI - _qs).round(3).tolist()))
     import subprocess as _sp
     def quick_plan(k_):                                                  # early handover check on the live state (physics frozen while it runs)
         _qn = os.path.splitext(OUTP)[0] + TAG + "_qp%d.npz" % k_; _qj = _qn.replace(".npz", ".json")
@@ -844,7 +847,7 @@ def flap_stage(flap, lift_v):
                             RL=tn(arm.get_link_transforms()).reshape(-1, 7), RL_names=np.array([l_.split("/")[-1] for l_ in LNK]))
         _h = os.path.dirname(os.path.abspath(__file__))
         _rc = _sp.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_h, "crease", "handover_plan3.py"), _qn, os.path.join(_h, "crease", "runs", "d0_A_scene.npz"),
-                       os.path.join(_h, "crease", "runs", "d0_A.npz"), _qj], env=dict(os.environ, RCLEAR="0.006", HD_STEP="30", DI_MAX="16", DI_SKIP="1", DI_BOTH="1", EL_LIST="45,55,65", FLAP=flap,
+                       os.path.join(_h, "crease", "runs", "d0_A.npz"), _qj], env=dict(os.environ, RCLEAR="0.006", HD_STEP="30", DI_MAX="16", DI_SKIP="1", DI_BOTH="1", EL_LIST=os.environ.get("QP_EL_LIST", "45,55,65"), FLAP=flap,
                        Q_CLOSE=str(a.ho_close if a.ho_close > 0 else a.g_close)), stdout=open(_qj + ".log", "w"), stderr=_sp.STDOUT)
         try: _d = json.load(open(_qj)); n_ = sum(1 for f in _d["feasible"] if f["bite_mm"] >= a.ho_bite - 0.1) if _d.get("planner_version") == 3 else -1
         except Exception: n_ = -1
@@ -934,7 +937,14 @@ def flap_stage(flap, lift_v):
             if NSTEP[0] % max(1, int(0.1/DT)) == 0 and len(HTR) < 3000:
                 HTR.append([round(NSTEP[0]*DT, 2), HPHASE[0]] + (hand_T()[:3, 3]*1000).round(1).tolist() + [round(float(np.linalg.norm(hand_T()[:3, 3] - _hr0))*1000, 2),
                            round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3]))*1000, 2)] + (hand_T_L()[:3, 3]*1000).round(1).tolist() + [round(CMAX["R"], 1), round(CMAX.get("ARMARM", 0.0), 1)])
-        STEP_CBS.append(cstep_arm); STEP_CBS.append(cstep_aa); STEP_CBS.append(ctrace)
+        def crun():                                                      # support-arm runaway guard (swt45 r2: tracking error 12 -> 77 -> 356 mm in 1.4 s with joint 2 at its limit, then 1346 N on the pinch arm)
+            if TD_LAST[0] is not None:
+                er_ = float(np.linalg.norm(hand_T()[:3, 3] - TD_LAST[0][:3, 3]))
+                if er_ > 0.020:
+                    TGT[:] = qpos(); STEP_CBS.clear()
+                    q_ = qpos()[IA]; HO["support_runaway"] = dict(t=round(NSTEP[0]*DT, 3), err_mm=round(er_*1000, 1), q=q_.round(3).tolist(), margin_rad=np.minimum(q_ - QLO, QHI - q_).round(3).tolist())
+                    ho_end("support_arm_runaway", cmax=dict(CMAX), mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1))
+        STEP_CBS.append(cstep_arm); STEP_CBS.append(cstep_aa); STEP_CBS.append(ctrace); STEP_CBS.append(crun)
         def cstep():                                                     # every physics step: per body (finger L / finger R / palm) x (mug / carton), both hands
             for k_, cv_ in (("L", CVL), ("R", CVR)):
                 if cv_ is None: continue
