@@ -1,0 +1,2 @@
+fast 6 seconds exit=0
+original 47 seconds exit=0

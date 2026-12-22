@@ -1,0 +1,19 @@
+# Overnight FR3 unwrapping experiments (2026-12-22)
+
+User asked both agents to actively work overnight, aiming for a verifiable unwrapping result tomorrow. Keep the existing 30-minute Claude check, test distinct approaches based on observations, and push measured progress. Original packaged-mug geometry, physically plausible material, pure contact/friction, no attachment, no teleportation.
+
+## CPU planner acceleration
+New sibling `unwrap/crease/codex_plan_fast.py` copied from the current handover_plan3.py with bounded nearest-neighbor queries for Boolean clearance tests, precomputed inverse carton transforms and AABB rejection before the identical OBB test. All original collision thresholds, sample sets, transit checks, and actual nearest-neighbor value used in candidate ranking are retained. No changes to active planner or simulation driver.
+- `codex_runs/overnight/benchmark.sh`: ho10_5025_r3 liftstate_p0, restricted search (same environment for both). 26 candidates, every JSON field identical, including rejection counts, poses and path choices. 47s original, 6s accelerated (~7.8x in this test only).
+- `codex_runs/overnight/screen_batch.sh`: CPU-only full offline screens for three historic liftstates and six ss_t50/t55 poses as they arrive, bounded to 900s per snapshot. Output *_screen? named control_*.json and ss_*.json, progress in screen_progress.txt; timeout is unresolved, never zero candidates. Coordinate with the running screen_snap.sh: use fast version after checking outputs, avoid duplicating long CPU jobs.
+
+## Confirmed joint-limit mismatch
+`left_sweep.py` hardcodes limits from a different model. Actual scene USD revolute joint limits (degrees, both arms) read directly:
+[-166.200,166.200], [-105.200,105.200], [-166.200,166.200], [-176.300,-6.700], [-164.800,164.800], [25.200,264.800], [-174.800,174.800].
+For example joint 2 reaches 1.8136 rad in ss_t50_u025, actual scene upper approx 1.8361, so margin 0.0225 rad as driver correctly reports; the offline model clips to 1.7837 - 0.02 = 1.7637 rad. Use USD/actual articulation limits for offline replay, not expanding runtime limits. Invalidate candidate cache after model changes. Compare original fixture and corrected replay. Keep joint-margin and full-link collision gates. The original planner's cache excludes bite depth even though endpoints differ; consider exact bite in cache key or recheck exact final/collision trajectory before driver execution if candidate is reused.
+
+## Additional ideas for tonight
+- support tilt/height first, screen steep raised edge bands against off-normal and complete path, run promising support settings on full chain. If no candidate, use role swap with support at native side, change support finger roll/yaw around measured contact pivot while preserving valid arm paths; vary contact approach and support point, not just lift height.
+- The known low off-normal v5014 successful history was with v5025 supported on the same-side arm. Use it as a positive control; test a policy that explicitly reproduces the local raised steep patch and hand relative positions, instead of only max rise. Try direct single-arm oblique pinch near v4995 with verified regrasp, as separate diagnostic if dual handover stalls.
+- Recent support max height ~50 mm, flat local patch off-normal 50–59° is the central failure. Check full sheet normal and pad coverage during final closure. Validate the whole grip before release, then path towards opening while unloading tension, monitor each 1–2 mm and regrasp if needed.
+- Preserve evidence of one actual flap opened past its original coverage after release even if entire task is not completed yet. Finish next flaps and cup grasp in a continuous run where feasible. Keep material at E5MPa/bend30 unless independent material diagnostics justify changes. No weaker acceptance thresholds.

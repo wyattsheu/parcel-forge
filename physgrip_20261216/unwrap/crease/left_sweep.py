@@ -12,8 +12,18 @@ import numpy as np
 DT = 1.0/240
 DH = [(0, 0.333, 0), (-np.pi/2, 0, 0), (np.pi/2, 0.316, 0), (np.pi/2, 0, 0.0825), (-np.pi/2, 0.384, -0.0825), (np.pi/2, 0, 0), (np.pi/2, 0, 0.088)]
 RZ45 = np.array([[0.7071068, 0.7071068, 0, 0], [-0.7071068, 0.7071068, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]])   # flange -> panda_hand
-QLO = np.array([-2.7437, -1.7837, -2.9007, -3.0421, -2.8065, 0.5445, -3.0159])
-QHI = np.array([2.7437, 1.7837, 2.9007, -0.1518, 2.8065, 4.5169, 3.0159])
+QLO = np.radians([-166.2002, -105.2002, -166.2002, -176.3003, -164.8000, 25.2000, -174.7999])   # scene USD revolute limits (both arms; Codex 2026-12-22: the old values were another FR3 model)
+QHI = np.radians([166.2002, 105.2002, 166.2002, -6.7000, 164.8000, 264.8001, 174.7999])
+
+
+def limits_from_usd(stage, arm_root):
+    """read fr3v2_1_joint1..7 limits (rad) from the scene; arm_root e.g. /World/FrankaDualARM_with_WorkTable/LeftARM"""
+    from pxr import UsdPhysics
+    lo, hi = [], []
+    for k in range(1, 8):
+        j = UsdPhysics.RevoluteJoint(stage.GetPrimAtPath(arm_root + "/Physics/fr3v2_1_joint%d" % k))
+        lo.append(j.GetLowerLimitAttr().Get()); hi.append(j.GetUpperLimitAttr().Get())
+    return np.radians(lo), np.radians(hi)
 LINKS = ["fr3v2_1_link1", "fr3v2_1_link2", "fr3v2_1_link3", "fr3v2_1_link4", "fr3v2_1_link5", "fr3v2_1_link6", "fr3v2_1_link7", "panda_hand"]
 
 

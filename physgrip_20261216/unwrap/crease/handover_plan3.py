@@ -48,18 +48,29 @@ LSW = None
 if "TL" in L.files and "qL" in L.files and os.environ.get("LARM", "1") == "1":                      # replay the driver's left DLS moves on the FR3 model; every left link vs the whole right arm (eh11_t25_r1: left link6 hit right link4)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import left_sweep as LSmod
     LSW = dict(B=LSmod.base_from(L["TL"], L["qL"]), C=LSmod.link_clouds(st, "/World/FrankaDualARM_with_WorkTable/LeftARM/Geometry/base/", 600))
+    LSmod.QLO, LSmod.QHI = LSmod.limits_from_usd(st, "/World/FrankaDualARM_with_WorkTable/LeftARM")      # actual scene limits for the replay clamp (same values for both arms)
     def _lchk(Fw):
         for k_, nm_ in enumerate(LSmod.LINKS):
             if k_ < 1 or nm_ not in LSW["C"]: continue
-            if kdr.query((Fw[k_][:3, :3] @ LSW["C"][nm_].T).T + Fw[k_][:3, 3])[0].min() < RCL: return True
+            if kdr.query((Fw[k_][:3, :3] @ LSW["C"][nm_].T).T + Fw[k_][:3, 3], distance_upper_bound=RCL)[0].min() < RCL: return True
         return False
     print("left-arm sweep on: base", LSW["B"][:3, 3].round(3).tolist())
 kdr = cKDTree(WR)
+# Precompute the inverse transforms and world-space bounding boxes. Only
+# transform samples whose AABB overlaps the box; the OBB test is unchanged.
+_BOX_INV = np.linalg.inv(cubes)
+_CORNERS = np.array([[x, y, z] for x in (-.5,.5) for y in (-.5,.5) for z in (-.5,.5)])
+_BOX_EXTENTS = np.asarray([_CORNERS @ m[:3,:3].T + m[:3,3] for m in cubes])
+_BOX_MIN = _BOX_EXTENTS.min(axis=1) - 1e-9
+_BOX_MAX = _BOX_EXTENTS.max(axis=1) + 1e-9
 def in_cubes(X):
-    h = np.zeros(len(X), bool)
-    for M in cubes:
-        Lc = (np.linalg.inv(M) @ np.c_[X, np.ones(len(X))].T).T[:, :3]; h |= np.all(np.abs(Lc) <= 0.5, axis=1)
-    return h
+    hit = np.zeros(len(X), bool)
+    for i, inv in enumerate(_BOX_INV):
+        ids = np.flatnonzero(((X >= _BOX_MIN[i]) & (X <= _BOX_MAX[i])).all(axis=1))
+        if ids.size:
+            local = (inv @ np.c_[X[ids], np.ones(len(ids))].T).T[:, :3]
+            hit[ids] |= np.all(np.abs(local) <= .5, axis=1)
+    return hit
 RCL = float(os.environ.get("RCLEAR", "0.006"))
 FLAP = os.environ.get("FLAP", "j35"); AX = "row" if FLAP in ("j0", "j35") else "col"; INW = -1 if FLAP in ("j35", "i35") else 1
 def IX(line, along): return line*G + along if AX == "row" else along*G + line          # (line across the flap, position along the edge) -> vertex
@@ -99,11 +110,11 @@ for di in _DIS:
 
                             for s in np.linspace(0.10, 0.0, 11):                                   # the driver starts this straight line at the pre-pose 100 mm back (was checked from 60 mm only; sw_v4987_r1 finger hit the mug at 271 N before reaching the checked part)
                                 W = (Rh @ B.T).T + H - d*s
-                                dm_ = kdm.query(W)[0]
+                                dm_ = kdm.query(W, distance_upper_bound=0.004)[0]
                                 if dm_.min() < 0.004: bad = "mug_" + ("finger" if dm_[:NF].min() < 0.004 else "hand"); break
                                 ic = in_cubes(W)
                                 if ic.any(): bad = "carton_" + ("finger" if ic[:NF].any() else "hand"); break
-                                if s <= 0.0601 and kdr.query(W)[0].min() < RCL: bad = "hits_right_hand"; break      # support hand/arm: last 60 mm (60-100 mm ran with 0 N in swt45 r2 / swt60 r1; the 100 mm extension rejected all of them); mug/carton: whole 100 mm
+                                if s <= 0.0601 and kdr.query(W, distance_upper_bound=RCL)[0].min() < RCL: bad = "hits_right_hand"; break      # support hand/arm: last 60 mm (60-100 mm ran with 0 N in swt45 r2 / swt60 r1; the 100 mm extension rejected all of them); mug/carton: whole 100 mm
                                 dd, ii = kds.query(W, distance_upper_bound=0.004); hit = np.isfinite(dd)
                                 if hit.any():
                                     pts = SP[np.unique(ii[hit])]; Lh = (pts - (H - d*s)) @ Rh
@@ -115,9 +126,9 @@ for di in _DIS:
                             if len(idx) == 0: R_("no_sheet_between_pads"); continue
                             if any(abs((rc[k, 0] if AX == "row" else rc[k, 1]) - j) > 3*kf or abs((rc[k, 1] if AX == "row" else rc[k, 0]) - i) > 3*kf for k in idx): R_("other_layer_in_closing"); continue
                             Wc = (Rh @ body(float(os.environ.get("Q_CLOSE", "6.5"))/1000.0).T).T + H
-                            if kdr.query(Wc)[0].min() < RCL: R_("closed_hits_right_hand"); continue
-                            if kdm.query(Wc)[0].min() < 0.004: R_("closed_hits_mug"); continue
-                            _ck = (int(j), int(i), el, hd, sg, round(qo*1000, 1))                   # bite depth (<= 7 mm along the approach) does not change the transit -> cache the via / whole-arm replay result
+                            if kdr.query(Wc, distance_upper_bound=RCL)[0].min() < RCL: R_("closed_hits_right_hand"); continue
+                            if kdm.query(Wc, distance_upper_bound=0.004)[0].min() < 0.004: R_("closed_hits_mug"); continue
+                            _ck = (int(j), int(i), el, hd, sg, round(qo*1000, 1), round(bite*1000, 1))   # exact bite in the key (Codex: endpoints differ by bite)                   # bite depth (<= 7 mm along the approach) does not change the transit -> cache the via / whole-arm replay result
                             if _ck in VCACHE: VIA, SEEDS = VCACHE[_ck]
                             else:
                                 Bs = B[np.random.default_rng(0).choice(len(B), min(len(B), 1500), replace=False)]
@@ -134,7 +145,7 @@ for di in _DIS:
                                                 n_ += 1; uu_ = min(1.0, n_/(10.0*len(pts_)))
                                                 Ru_ = _sl([uu_]).as_matrix()[0]; Hu_ = (1 - u_)*prev_ + u_*tgt_
                                                 Wu_ = (Ru_ @ Bs.T).T + Hu_
-                                                if kdr.query(Wu_)[0].min() < RCL or kdm.query(Wu_)[0].min() < 0.004 or in_cubes(Wu_).any(): ok_ = False; break
+                                                if kdr.query(Wu_, distance_upper_bound=RCL)[0].min() < RCL or kdm.query(Wu_, distance_upper_bound=0.004)[0].min() < 0.004 or in_cubes(Wu_).any(): ok_ = False; break
                                             if not ok_: break
                                             prev_ = tgt_
                                         if ok_ and LSW is not None:                                               # whole left arm, same DLS law as the driver, for the q7 seeds the driver tries
@@ -153,7 +164,7 @@ for di in _DIS:
                             if VIA is None: R_("left_arm_or_hand_hits_right_arm_on_transit"); continue
                             ok.append(dict(v=int(IX(j, i)), flap=FLAP, rise_mm=round(rise, 1), tilt=round(tilt), el=el, hd=hd, off_normal=round(off), bite_mm=bite*1000, q_open_mm=round(qo*1000, 2), pad_clear_mm=round(2*(qo - QOFF)*1000, 2), sign=sg,
                                            tip=tip.round(5).tolist(), approach=d.round(4).tolist(), closing=c.round(4).tolist(), n_between=int(len(idx)), right_clear_mm=round(float(kdr.query(Wc)[0].min())*1000, 1), via=VIA, seeds_ok=(SEEDS if LSW is not None else None)))
-RIGHT_OK = (kdm.query(WR)[0].min() >= 0.004)
+RIGHT_OK = (kdm.query(WR, distance_upper_bound=0.004)[0].min() >= 0.004)
 print("right hand yaw %.0f lean %.0f (heading %.0f): mug clear %s" % (math.degrees(YAW), math.degrees(LEAN), math.degrees(LHD), RIGHT_OK))
 print("tilt map (v, rise mm, tilt deg) raised:", [t for t in tmap if t[1] >= 8])
 print("rejections", json.dumps(dict(sorted(rej.items(), key=lambda t: -t[1])))); print("feasible", len(ok))
