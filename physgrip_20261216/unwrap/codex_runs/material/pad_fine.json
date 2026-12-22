@@ -1,0 +1,57 @@
+{
+  "cfg": {
+    "plate": "surface",
+    "thick_mm": 4.0,
+    "layers": 6,
+    "grid_mm": 3.5,
+    "young": 5000000.0,
+    "bend": 30.0,
+    "density": 25.0,
+    "fric": 0.8,
+    "artic": 0,
+    "maxforce": 20.0,
+    "ro": 0.002,
+    "co": 0.006,
+    "maxdepen": 20.0,
+    "maxvel": 1.44,
+    "iters": 64,
+    "hz": 240,
+    "close_s": 0.5,
+    "stiff": 3000.0,
+    "damp": 60.0,
+    "target_gap": 1.8,
+    "kin": 0.0,
+    "cim": 1,
+    "cpuf": 1,
+    "gmul": 1.0,
+    "bite_mm": 10.0,
+    "pad_y_mm": 0.0,
+    "tilt_deg": 0.0,
+    "finger_mesh": 1,
+    "out": "pad_fine.json"
+  },
+  "P1_xspan_top_mm": [
+    -1.8,
+    4.0
+  ],
+  "P1_zmin_mm": 102.0,
+  "pad_x_open_mm": [
+    -22.5,
+    22.5
+  ],
+  "pad_x_closed_mm": [
+    -3.49,
+    3.49
+  ],
+  "pad_gap_closed_mm": 1.98,
+  "plate_thick_mm": 4.0,
+  "plate_mean_rise_mm": 79.0,
+  "plate_top_rise_mm": 80.3,
+  "pad_gap_end_mm": 1.96,
+  "nan": false,
+  "vmax_close": 0.685,
+  "bite_mm": 10.0,
+  "pad_y_mm": 0.0,
+  "tilt_deg": 0.0,
+  "held": true
+}
