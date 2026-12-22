@@ -84,8 +84,23 @@ for di in _DIS:
                             fa = tip + c*(face + 0.002); fb = tip - c*(face + 0.002)
                             if np.sign((fa - pe) @ n) == np.sign((fb - pe) @ n): R_("no_straddle"); continue
                             B = body(qo); bad = None
-                            HW = (Rh @ B.T).T + H - d*0.10 + np.array([0, 0, 0.12])                     # the high waypoint the driver goes through first
-                            if kdr.query(HW)[0].min() < RCL: R_("hits_right_arm_at_high_waypoint"); continue
+                            Hpre = H - d*0.10; VIA = None                                                   # choose a via point whose two straight legs (live left pose -> via -> pre) clear the whole right arm
+                            if "TL" in L.files:
+                                from scipy.spatial.transform import Rotation as _Rot, Slerp as _Slerp
+                                TLh = L["TL"]; _sl = _Slerp([0, 1], _Rot.from_matrix(np.stack([TLh[:3, :3], Rh])))
+                                lat = np.cross([0, 0, 1.0], d); lat = lat/max(1e-9, np.linalg.norm(lat))
+                                for vo_ in (None, np.array([0, 0, 0.06]), lat*0.08 + np.array([0, 0, 0.04]), -lat*0.08 + np.array([0, 0, 0.04])):
+                                    pts_ = [Hpre] if vo_ is None else [Hpre + vo_, Hpre]
+                                    ok_ = True; prev_ = TLh[:3, 3]; n_ = 0
+                                    for q_, tgt_ in enumerate(pts_):
+                                        for u_ in np.linspace(0.1, 1.0, 10):
+                                            n_ += 1; uu_ = min(1.0, n_/(10.0*len(pts_)))
+                                            Ru_ = _sl([uu_]).as_matrix()[0]; Hu_ = (1 - u_)*prev_ + u_*tgt_
+                                            if kdr.query((Ru_ @ B.T).T + Hu_)[0].min() < RCL: ok_ = False; break
+                                        if not ok_: break
+                                        prev_ = tgt_
+                                    if ok_: VIA = "direct" if vo_ is None else (Hpre + vo_).round(5).tolist(); break
+                                if VIA is None: R_("hits_right_arm_on_transit"); continue
                             for s in np.linspace(0.06, 0.0, 7):
                                 W = (Rh @ B.T).T + H - d*s
                                 dm_ = kdm.query(W)[0]
@@ -107,7 +122,7 @@ for di in _DIS:
                             if kdr.query(Wc)[0].min() < RCL: R_("closed_hits_right_hand"); continue
                             if kdm.query(Wc)[0].min() < 0.004: R_("closed_hits_mug"); continue
                             ok.append(dict(v=int(IX(j, i)), flap=FLAP, rise_mm=round(rise, 1), tilt=round(tilt), el=el, hd=hd, off_normal=round(off), bite_mm=bite*1000, q_open_mm=round(qo*1000, 2), pad_clear_mm=round(2*(qo - QOFF)*1000, 2), sign=sg,
-                                           tip=tip.round(5).tolist(), approach=d.round(4).tolist(), closing=c.round(4).tolist(), n_between=int(len(idx)), right_clear_mm=round(float(kdr.query(Wc)[0].min())*1000, 1)))
+                                           tip=tip.round(5).tolist(), approach=d.round(4).tolist(), closing=c.round(4).tolist(), n_between=int(len(idx)), right_clear_mm=round(float(kdr.query(Wc)[0].min())*1000, 1), via=VIA))
 RIGHT_OK = (kdm.query(WR)[0].min() >= 0.004)
 print("right hand yaw %.0f lean %.0f (heading %.0f): mug clear %s" % (math.degrees(YAW), math.degrees(LEAN), math.degrees(LHD), RIGHT_OK))
 print("tilt map (v, rise mm, tilt deg) raised:", [t for t in tmap if t[1] >= 8])

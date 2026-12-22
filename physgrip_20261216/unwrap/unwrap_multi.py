@@ -766,7 +766,7 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
-DRIVER_VERSION = "multi-v10 (2026-12-21: v9 + right-arm link poses dumped for the planner; the left path incl. the high waypoint is checked against the whole right arm)"
+DRIVER_VERSION = "multi-v11 (2026-12-22: v10 + planner-chosen via point instead of the fixed +120 mm high waypoint)"
 class StageEnd(Exception):
     def __init__(self, reason, info): super().__init__(reason); self.reason, self.info = reason, info
 def flap_stage(flap, lift_v):
@@ -958,7 +958,9 @@ def flap_stage(flap, lift_v):
                     HPHASE[0] = "left_ik_reset"; HOLD_L[0] = None; TGT_L[:] = QL_HOME; step(int(0.8/DT), TRh)
                     if sd_ is not None: TGT_L[IA_L[6]] = sd_; step(int(0.6/DT), TRh)
                     HOLD_L[0] = hand_T_L(); fingers_L(f["q_open_mm"], 0.4, Tr=TRh)
-                    HPHASE[0] = "left_ik_high"; lr0_ = CMAX["LR"]; go_L(hand_pose_for_tip(tip_ - d_*0.10 + np.array([0, 0, 0.12]), Rh), speed=0.2, settle=0.2, Tr=TRh); cpoll()     # high waypoint first
+                    HPHASE[0] = "left_ik_via"; lr0_ = CMAX["LR"]; via_ = f.get("via", "direct")                    # planner-chosen via (legs checked against the whole right arm); "direct" = straight to the pre-pose
+                    if isinstance(via_, list):
+                        Tv_ = np.eye(4); Tv_[:3, :3] = Rh; Tv_[:3, 3] = np.array(via_); go_L(Tv_, speed=0.2, settle=0.2, Tr=TRh); cpoll()
                     HPHASE[0] = "left_ik_pre"
                     e1 = go_L(hand_pose_for_tip(tip_ - d_*0.10, Rh), speed=0.2, settle=0.4, Tr=TRh); cpoll()
                     if CMAX["R"] > 20.0 or CMAX["L"] > 20.0: ho_end("contact_during_left_ik", cmax=dict(CMAX), mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1))
