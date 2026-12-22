@@ -939,7 +939,8 @@ def flap_stage(flap, lift_v):
             else:
                 np.savez_compressed(_lsn, P=sheet_pts(), P_before=_Pp, tri=TRI, G=Gl, TR=hand_T(), TL=hand_T_L(), qR=qpos(), qL=qpos_L(), IF=np.array(IF), IF_L=np.array(IF_L), mug=mug_T(), mug0=_M0, v=vl, out=out_, t=NSTEP[0]*DT,
                                     RL=tn(arm.get_link_transforms()).reshape(-1, 7), RL_names=np.array([l_.split("/")[-1] for l_ in LNK]))
-                _env = dict(os.environ, RCLEAR="0.006", HD_STEP=os.environ.get("HO_HD_STEP", "15"), DI_MAX=str(a.ho_di_max), DI_SKIP=str(a.ho_di_skip), EL_LIST=os.environ.get("HO_EL_LIST", "45,55,65,75,90"), FLAP=flap, DI_BOTH="1", Q_CLOSE=str(a.ho_close if a.ho_close > 0 else a.g_close))
+                _env = dict(os.environ, RCLEAR="0.006", HD_STEP=os.environ.get("HO_HD_STEP", "30"), DI_MAX=str(min(16, a.ho_di_max)), DI_SKIP=str(a.ho_di_skip), EL_LIST=os.environ.get("HO_EL_LIST", "45,55,65,75"), FLAP=flap, DI_BOTH="1",
+                            Q_OPEN_LIST="15,19,20.6", Q_CLOSE=str(a.ho_close if a.ho_close > 0 else a.g_close))      # trimmed: the full v3 search with the whole right arm ran > 2 h (eh9 r1)
                 _rc = subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_here, "crease", "handover_plan3.py"), _lsn, os.path.join(_here, "crease", "runs", "d0_A_scene.npz"),
                                 os.path.join(_here, "crease", "runs", "d0_A.npz"), _pl], env=_env, stdout=open(_pl + ".log", "w"), stderr=subprocess.STDOUT)
             if _rc.returncode != 0: ho_end("planner_error", error="handover_plan3 exit %d" % _rc.returncode)
