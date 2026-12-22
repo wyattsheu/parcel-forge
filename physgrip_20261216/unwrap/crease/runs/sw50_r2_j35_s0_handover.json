@@ -1,0 +1,31 @@
+{
+ "rise_before_mm": 46.7,
+ "flap_cover_before": {
+  "j35": 43.5,
+  "j0": 56.5,
+  "i0": 0.0,
+  "i35": 0.0,
+  "middle": 0.0
+ },
+ "exposure_before": 0.0,
+ "edge_rise_profile_mm": {
+  "max": 51.4,
+  "n_ge15": 20,
+  "support": 46.7
+ },
+ "plans": [
+  {
+   "round": 0,
+   "n_feasible": 0,
+   "rise_now_mm": 46.7
+  }
+ ],
+ "tried": [],
+ "n_tried": 0,
+ "n_feasible": 0,
+ "contact_first": {},
+ "trace_cols": "t, phase, right hand xyz mm, right-hand drift mm, mug move mm, left hand xyz mm, max right contact N, max arm-arm N",
+ "trace": [],
+ "attempts": 0,
+ "result": "no_feasible_pinch_on_live_state"
+}
