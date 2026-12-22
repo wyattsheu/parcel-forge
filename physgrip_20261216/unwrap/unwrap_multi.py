@@ -36,7 +36,7 @@ ap.add_argument("--bend", type=float, default=12000.0, help="omniphysics:surface
 ap.add_argument("--density", type=float, default=25.0, help="kg/m3; x 4 mm = 0.1 kg/m2 (volwrap)"); ap.add_argument("--fric", type=float, default=0.8)
 ap.add_argument("--ro", type=float, default=0.002, help="restOffset = half thickness"); ap.add_argument("--co", type=float, default=0.006)
 ap.add_argument("--maxvel", type=float, default=-1.0, help="maxLinearVelocity; <0 = contactOffset*hz (NVIDIA SurfaceDeformableDemo rule)")
-ap.add_argument("--iters", type=int, default=64); ap.add_argument("--ho_attempts", type=int, default=1, help="pinch attempts: after an empty close, back out and re-plan on the live state"); ap.add_argument("--swap_arms", type=int, default=0, help="1 = LEFT arm lifts/supports, RIGHT arm pinches (role swap)"); ap.add_argument("--pen_trace", type=int, default=0, help="1 = every 0.05 s: signed distance of every sheet vertex/triangle centroid to the convex hull of each RIGHT finger mesh at its live link pose (negative = mid-surface inside the finger)"); ap.add_argument("--selfcol", type=int, default=1); ap.add_argument("--selfcol_filt", type=float, default=0.006)
+ap.add_argument("--iters", type=int, default=64); ap.add_argument("--sup_release", default="lower", choices=["lower", "open_back"], help="how the support hand lets go after a verified pinch"); ap.add_argument("--ho_attempts", type=int, default=1, help="pinch attempts: after an empty close, back out and re-plan on the live state"); ap.add_argument("--swap_arms", type=int, default=0, help="1 = LEFT arm lifts/supports, RIGHT arm pinches (role swap)"); ap.add_argument("--pen_trace", type=int, default=0, help="1 = every 0.05 s: signed distance of every sheet vertex/triangle centroid to the convex hull of each RIGHT finger mesh at its live link pose (negative = mid-surface inside the finger)"); ap.add_argument("--selfcol", type=int, default=1); ap.add_argument("--selfcol_filt", type=float, default=0.006)
 ap.add_argument("--lin_damp", type=float, default=0.6)
 # task
 ap.add_argument("--bite", type=float, default=0.030, help="fingertip goes this far in from the sheet edge (m)")
@@ -795,7 +795,7 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
-DRIVER_VERSION = "multi-v17 (2026-12-22: candidates sorted by off-normal on every attempt; result label after exhausted retries; support links in the lift-only dump) <- multi-v16 (2026-12-22: full grip verification inside the attempt loop; any failed grip -> open, back out with the support kept, next candidate from the same snapshot) <- multi-v15 (2026-12-22: support-arm runaway guard during the handover; support joint margins logged after the climb) <- multi-v14 (2026-12-22: --ho_attempts: empty close -> back out, re-plan without the failed candidate) <- multi-v13 (2026-12-22: v12 + --swap_arms role swap + --pen_trace finger-mesh penetration trace) <- multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)"
+DRIVER_VERSION = "multi-v18 (2026-12-22: --sup_release open_back for a support arm near its joint limit) <- multi-v17 (2026-12-22: candidates sorted by off-normal on every attempt; result label after exhausted retries; support links in the lift-only dump) <- multi-v16 (2026-12-22: full grip verification inside the attempt loop; any failed grip -> open, back out with the support kept, next candidate from the same snapshot) <- multi-v15 (2026-12-22: support-arm runaway guard during the handover; support joint margins logged after the climb) <- multi-v14 (2026-12-22: --ho_attempts: empty close -> back out, re-plan without the failed candidate) <- multi-v13 (2026-12-22: v12 + --swap_arms role swap + --pen_trace finger-mesh penetration trace) <- multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)"
 class StageEnd(Exception):
     def __init__(self, reason, info): super().__init__(reason); self.reason, self.info = reason, info
 def flap_stage(flap, lift_v):
@@ -1080,9 +1080,13 @@ def flap_stage(flap, lift_v):
         if not HO.get("grip_checks") or not HO["grip_checks"][-1]["ok"]: ho_end("no_verified_grip_after_attempts", attempts=len(HO.get("grip_checks", [])))
         # right hand lets go: lower 2 mm steps (x3), then open fingers, then retreat up 60 mm
         REL = []
-        for k_ in range(6):                                              # hand the load over gently: 1 mm steps, 0.5 s settle
-            T_ = hand_T(); T_[2, 3] -= 0.001; go(T_, speed=0.005, settle=0.5); cpoll(); REL.append(round(float(np.median(sheet_pts()[pin, 2] - P3[:, 2])*1000), 2))
-        fingers(15.0, 0.5); T_ = hand_T(); T_[:3, 3] += out_*0.020; go(T_, speed=0.01, settle=0.3); cpoll()          # back out the way the tip went in (outward), then up slowly
+        if a.sup_release == "open_back":                                 # support arm near a joint limit (ss_t50: joint-2 margin 0.022 rad): no lowering; open in place, then back out along the hand's own -z (shorter reach)
+            fingers(15.0, 0.8); step(int(0.5/DT), hand_T()); REL.append(round(float(np.median(sheet_pts()[pin, 2] - P3[:, 2])*1000), 2))
+            T_ = hand_T(); T_[:3, 3] -= T_[:3, 2]*0.030; go(T_, speed=0.01, settle=0.3); cpoll()
+        else:
+            for k_ in range(6):                                          # hand the load over gently: 1 mm steps, 0.5 s settle
+                T_ = hand_T(); T_[2, 3] -= 0.001; go(T_, speed=0.005, settle=0.5); cpoll(); REL.append(round(float(np.median(sheet_pts()[pin, 2] - P3[:, 2])*1000), 2))
+            fingers(15.0, 0.5); T_ = hand_T(); T_[:3, 3] += out_*0.020; go(T_, speed=0.01, settle=0.3); cpoll()      # back out the way the tip went in (outward), then up slowly
         REL.append(dict(after_out_mm=round(float(np.median(sheet_pts()[pin, 2] - P3[:, 2])*1000), 2)))
         T_ = hand_T(); T_[2, 3] += 0.06; go(T_, speed=0.02, settle=0.5); cpoll()
         HO["right_release_follow_trace_mm"] = REL
