@@ -69,6 +69,7 @@ _rc = None
 def R_(k): rej[k] = rej.get(k, 0) + 1
 DI = int(os.environ.get("DI_MAX", "24"))
 _SK = int(os.environ.get("DI_SKIP", "0")); _DIS = list(range(-DI, 1 - _SK)) + (list(range(max(1, _SK), DI + 1)) if os.environ.get("DI_BOTH", "0") == "1" else [])
+VCACHE = {}
 for di in _DIS:
     i = i0 + di
     if i < 1 or i > G - 2: continue
@@ -115,36 +116,40 @@ for di in _DIS:
                             Wc = (Rh @ body(float(os.environ.get("Q_CLOSE", "6.5"))/1000.0).T).T + H
                             if kdr.query(Wc)[0].min() < RCL: R_("closed_hits_right_hand"); continue
                             if kdm.query(Wc)[0].min() < 0.004: R_("closed_hits_mug"); continue
-                            Bs = B[np.random.default_rng(0).choice(len(B), min(len(B), 1500), replace=False)]
-                            Hpre = H - d*0.10; VIA = None; SEEDS = []                                                   # choose a via point whose two straight legs (live left pose -> via -> pre) clear the whole right arm
-                            if "TL" in L.files:
-                                from scipy.spatial.transform import Rotation as _Rot, Slerp as _Slerp
-                                TLh = L["TL"]; _sl = _Slerp([0, 1], _Rot.from_matrix(np.stack([TLh[:3, :3], Rh])))
-                                lat = np.cross([0, 0, 1.0], d); lat = lat/max(1e-9, np.linalg.norm(lat))
-                                for vo_ in (None, np.array([0, 0, 0.06]), lat*0.08 + np.array([0, 0, 0.04]), -lat*0.08 + np.array([0, 0, 0.04])):
-                                    pts_ = [Hpre] if vo_ is None else [Hpre + vo_, Hpre]
-                                    ok_ = True; prev_ = TLh[:3, 3]; n_ = 0
-                                    for q_, tgt_ in enumerate(pts_):
-                                        for u_ in np.linspace(0.1, 1.0, 10):
-                                            n_ += 1; uu_ = min(1.0, n_/(10.0*len(pts_)))
-                                            Ru_ = _sl([uu_]).as_matrix()[0]; Hu_ = (1 - u_)*prev_ + u_*tgt_
-                                            Wu_ = (Ru_ @ Bs.T).T + Hu_
-                                            if kdr.query(Wu_)[0].min() < RCL or kdm.query(Wu_)[0].min() < 0.004 or in_cubes(Wu_).any(): ok_ = False; break
-                                        if not ok_: break
-                                        prev_ = tgt_
-                                    if ok_ and LSW is not None:                                               # whole left arm, same DLS law as the driver, for the q7 seeds the driver tries
-                                        Tg_ = np.eye(4); Tg_[:3, :3] = Rh; legs_ = []
-                                        if vo_ is not None: Tg_[:3, 3] = Hpre + vo_; legs_.append((Tg_.copy(), 0.2, 0.2))
-                                        Tg_[:3, 3] = Hpre; legs_.append((Tg_.copy(), 0.2, 0.4)); Tg_[:3, 3] = H; legs_.append((Tg_.copy(), 0.05, 0.3))
-                                        SEEDS = []
-                                        for sd_ in (None, 0.0, -1.5, 1.5):
-                                            q0_ = np.array(L["qL"][:7], float).copy()
-                                            if sd_ is not None: q0_[6] = sd_
-                                            okq_, _, err_, _ = LSmod.replay(LSW["B"], q0_, legs_, _lchk, every=8)
-                                            if okq_ and err_ is not None and err_ < 10: SEEDS.append(sd_); break
-                                        if not SEEDS: ok_ = False
-                                    if ok_: VIA = "direct" if vo_ is None else (Hpre + vo_).round(5).tolist(); break
-                                if VIA is None: R_("left_arm_or_hand_hits_right_arm_on_transit"); continue
+                            _ck = (int(j), int(i), el, hd, sg, round(qo*1000, 1))                   # bite depth (<= 7 mm along the approach) does not change the transit -> cache the via / whole-arm replay result
+                            if _ck in VCACHE: VIA, SEEDS = VCACHE[_ck]
+                            else:
+                                Bs = B[np.random.default_rng(0).choice(len(B), min(len(B), 1500), replace=False)]
+                                Hpre = H - d*0.10; VIA = None if "TL" in L.files else "direct"; SEEDS = []                                                   # choose a via point whose two straight legs (live left pose -> via -> pre) clear the whole right arm
+                                if "TL" in L.files:
+                                    from scipy.spatial.transform import Rotation as _Rot, Slerp as _Slerp
+                                    TLh = L["TL"]; _sl = _Slerp([0, 1], _Rot.from_matrix(np.stack([TLh[:3, :3], Rh])))
+                                    lat = np.cross([0, 0, 1.0], d); lat = lat/max(1e-9, np.linalg.norm(lat))
+                                    for vo_ in (None, np.array([0, 0, 0.06]), lat*0.08 + np.array([0, 0, 0.04]), -lat*0.08 + np.array([0, 0, 0.04])):
+                                        pts_ = [Hpre] if vo_ is None else [Hpre + vo_, Hpre]
+                                        ok_ = True; prev_ = TLh[:3, 3]; n_ = 0
+                                        for q_, tgt_ in enumerate(pts_):
+                                            for u_ in np.linspace(0.1, 1.0, 10):
+                                                n_ += 1; uu_ = min(1.0, n_/(10.0*len(pts_)))
+                                                Ru_ = _sl([uu_]).as_matrix()[0]; Hu_ = (1 - u_)*prev_ + u_*tgt_
+                                                Wu_ = (Ru_ @ Bs.T).T + Hu_
+                                                if kdr.query(Wu_)[0].min() < RCL or kdm.query(Wu_)[0].min() < 0.004 or in_cubes(Wu_).any(): ok_ = False; break
+                                            if not ok_: break
+                                            prev_ = tgt_
+                                        if ok_ and LSW is not None:                                               # whole left arm, same DLS law as the driver, for the q7 seeds the driver tries
+                                            Tg_ = np.eye(4); Tg_[:3, :3] = Rh; legs_ = []
+                                            if vo_ is not None: Tg_[:3, 3] = Hpre + vo_; legs_.append((Tg_.copy(), 0.2, 0.2))
+                                            Tg_[:3, 3] = Hpre; legs_.append((Tg_.copy(), 0.2, 0.4)); Tg_[:3, 3] = H; legs_.append((Tg_.copy(), 0.05, 0.3))
+                                            SEEDS = []
+                                            for sd_ in (None, 0.0, -1.5, 1.5):
+                                                q0_ = np.array(L["qL"][:7], float).copy()
+                                                if sd_ is not None: q0_[6] = sd_
+                                                okq_, _, err_, _ = LSmod.replay(LSW["B"], q0_, legs_, _lchk, every=8)
+                                                if okq_ and err_ is not None and err_ < 10: SEEDS.append(sd_); break
+                                            if not SEEDS: ok_ = False
+                                        if ok_: VIA = "direct" if vo_ is None else (Hpre + vo_).round(5).tolist(); break
+                                VCACHE[_ck] = (VIA, SEEDS)
+                            if VIA is None: R_("left_arm_or_hand_hits_right_arm_on_transit"); continue
                             ok.append(dict(v=int(IX(j, i)), flap=FLAP, rise_mm=round(rise, 1), tilt=round(tilt), el=el, hd=hd, off_normal=round(off), bite_mm=bite*1000, q_open_mm=round(qo*1000, 2), pad_clear_mm=round(2*(qo - QOFF)*1000, 2), sign=sg,
                                            tip=tip.round(5).tolist(), approach=d.round(4).tolist(), closing=c.round(4).tolist(), n_between=int(len(idx)), right_clear_mm=round(float(kdr.query(Wc)[0].min())*1000, 1), via=VIA, seeds_ok=(SEEDS if LSW is not None else None)))
 RIGHT_OK = (kdm.query(WR)[0].min() >= 0.004)
