@@ -36,7 +36,7 @@ ap.add_argument("--bend", type=float, default=12000.0, help="omniphysics:surface
 ap.add_argument("--density", type=float, default=25.0, help="kg/m3; x 4 mm = 0.1 kg/m2 (volwrap)"); ap.add_argument("--fric", type=float, default=0.8)
 ap.add_argument("--ro", type=float, default=0.002, help="restOffset = half thickness"); ap.add_argument("--co", type=float, default=0.006)
 ap.add_argument("--maxvel", type=float, default=-1.0, help="maxLinearVelocity; <0 = contactOffset*hz (NVIDIA SurfaceDeformableDemo rule)")
-ap.add_argument("--iters", type=int, default=64); ap.add_argument("--float_grip", type=int, default=0); ap.add_argument("--fg_mode", default="insert"); ap.add_argument("--fg_up", type=float, default=0.0); ap.add_argument("--fg_arc_step", type=float, default=4.0); ap.add_argument("--fg_arc_keep", type=int, default=0); ap.add_argument("--fg_roll_pivot", default="center"); ap.add_argument("--fg_preslide", type=float, default=0.0); ap.add_argument("--fg_roll_dir", type=int, default=0); ap.add_argument("--fg_hook", default=""); ap.add_argument("--fg_roll_center", type=int, default=1); ap.add_argument("--fg_lift_deg", type=float, default=35.0); ap.add_argument("--fg_roll_deg", type=float, default=60.0); ap.add_argument("--fg_diag", type=int, default=0); ap.add_argument("--fg_anchor", default="0.30,0.0,1.20"); ap.add_argument("--fg_kp", type=float, default=2e4); ap.add_argument("--fg_kd", type=float, default=2e3); ap.add_argument("--fg_fmax", type=float, default=400.0); ap.add_argument("--fg_kr", type=float, default=200.0); ap.add_argument("--fg_tmax", type=float, default=200.0); ap.add_argument("--fg_v", type=int, default=-1); ap.add_argument("--fg_el", type=float, default=30.0); ap.add_argument("--fg_open", type=float, default=20.0); ap.add_argument("--fg_dz", type=float, default=0.0); ap.add_argument("--fg_bite", type=float, default=10.0); ap.add_argument("--fg_close", type=float, default=6.5); ap.add_argument("--push_open", type=int, default=0, help="1 = single-arm contact push-open after the lift (no handover)"); ap.add_argument("--push_step_deg", type=float, default=3.0); ap.add_argument("--push_deg", type=float, default=110.0); ap.add_argument("--fb_peel", type=int, default=0, help="1 = closed-loop peel arc (live hinge, unloaded radius, slip/area per 3 deg step, pause/back-off/recover)"); ap.add_argument("--fb_close", type=int, default=0, help="1 = closed-loop pinch close (crease/codex_feedback.EdgeClose)"); ap.add_argument("--ho_skip_full", type=int, default=0, help="1 = end the handover when every early check found 0 (no long full plan)"); ap.add_argument("--slide_sign", type=int, default=1, help="-1 = slide along the edge away from its middle"); ap.add_argument("--sup_release", default="lower", choices=["lower", "open_back"], help="how the support hand lets go after a verified pinch"); ap.add_argument("--ho_attempts", type=int, default=1, help="pinch attempts: after an empty close, back out and re-plan on the live state"); ap.add_argument("--swap_arms", type=int, default=0, help="1 = LEFT arm lifts/supports, RIGHT arm pinches (role swap)"); ap.add_argument("--pen_trace", type=int, default=0, help="1 = every 0.05 s: signed distance of every sheet vertex/triangle centroid to the convex hull of each RIGHT finger mesh at its live link pose (negative = mid-surface inside the finger)"); ap.add_argument("--selfcol", type=int, default=1); ap.add_argument("--selfcol_filt", type=float, default=0.006)
+ap.add_argument("--iters", type=int, default=64); ap.add_argument("--float_grip", type=int, default=0); ap.add_argument("--fg_mode", default="insert"); ap.add_argument("--fg_up", type=float, default=0.0); ap.add_argument("--fg_arc_step", type=float, default=4.0); ap.add_argument("--fg_arc_keep", type=int, default=0); ap.add_argument("--fg_roll_pivot", default="center"); ap.add_argument("--fg_preslide", type=float, default=0.0); ap.add_argument("--fg_roll_dir", type=int, default=0); ap.add_argument("--fg_hook", default=""); ap.add_argument("--fg_two", type=int, default=0); ap.add_argument("--fg_v2", type=int, default=4987); ap.add_argument("--fg_anchor2", default="0.30,-0.10,1.25"); ap.add_argument("--fg_roll_center", type=int, default=1); ap.add_argument("--fg_lift_deg", type=float, default=35.0); ap.add_argument("--fg_roll_deg", type=float, default=60.0); ap.add_argument("--fg_diag", type=int, default=0); ap.add_argument("--fg_anchor", default="0.30,0.0,1.20"); ap.add_argument("--fg_kp", type=float, default=2e4); ap.add_argument("--fg_kd", type=float, default=2e3); ap.add_argument("--fg_fmax", type=float, default=400.0); ap.add_argument("--fg_kr", type=float, default=200.0); ap.add_argument("--fg_tmax", type=float, default=200.0); ap.add_argument("--fg_v", type=int, default=-1); ap.add_argument("--fg_el", type=float, default=30.0); ap.add_argument("--fg_open", type=float, default=20.0); ap.add_argument("--fg_dz", type=float, default=0.0); ap.add_argument("--fg_bite", type=float, default=10.0); ap.add_argument("--fg_close", type=float, default=6.5); ap.add_argument("--push_open", type=int, default=0, help="1 = single-arm contact push-open after the lift (no handover)"); ap.add_argument("--push_step_deg", type=float, default=3.0); ap.add_argument("--push_deg", type=float, default=110.0); ap.add_argument("--fb_peel", type=int, default=0, help="1 = closed-loop peel arc (live hinge, unloaded radius, slip/area per 3 deg step, pause/back-off/recover)"); ap.add_argument("--fb_close", type=int, default=0, help="1 = closed-loop pinch close (crease/codex_feedback.EdgeClose)"); ap.add_argument("--ho_skip_full", type=int, default=0, help="1 = end the handover when every early check found 0 (no long full plan)"); ap.add_argument("--slide_sign", type=int, default=1, help="-1 = slide along the edge away from its middle"); ap.add_argument("--sup_release", default="lower", choices=["lower", "open_back"], help="how the support hand lets go after a verified pinch"); ap.add_argument("--ho_attempts", type=int, default=1, help="pinch attempts: after an empty close, back out and re-plan on the live state"); ap.add_argument("--swap_arms", type=int, default=0, help="1 = LEFT arm lifts/supports, RIGHT arm pinches (role swap)"); ap.add_argument("--pen_trace", type=int, default=0, help="1 = every 0.05 s: signed distance of every sheet vertex/triangle centroid to the convex hull of each RIGHT finger mesh at its live link pose (negative = mid-surface inside the finger)"); ap.add_argument("--selfcol", type=int, default=1); ap.add_argument("--selfcol_filt", type=float, default=0.006)
 ap.add_argument("--lin_damp", type=float, default=0.6)
 # task
 ap.add_argument("--bite", type=float, default=0.030, help="fingertip goes this far in from the sheet edge (m)")
@@ -226,33 +226,41 @@ if a.float_grip:
             gp_ = g_.GetPrim(); UsdPhysics.CollisionAPI.Apply(gp_); UsdPhysics.MeshCollisionAPI.Apply(gp_).CreateApproximationAttr(ap_ or "convexHull")
             pc_ = PhysxSchema.PhysxCollisionAPI.Apply(gp_); pc_.CreateContactOffsetAttr(0.001); pc_.CreateRestOffsetAttr(0.0)
             if material is not None: UsdShade.MaterialBindingAPI.Apply(gp_).Bind(material, UsdShade.Tokens.weakerThanDescendants, "physics")
-    FGP = "/World/FloatGrip"; anc = _link(FGP + "/anchor", 1.0); UsdPhysics.ArticulationRootAPI.Apply(anc)
-    fx_ = UsdPhysics.FixedJoint.Define(st, FGP + "/fix"); fx_.CreateBody1Rel().SetTargets([anc.GetPath()]); fx_.CreateLocalPos0Attr(Gf.Vec3f(*map(float, FG_ANCHOR)))
-    chain_ = [("px", "prismatic", "X"), ("py", "prismatic", "Y"), ("pz", "prismatic", "Z"), ("rz", "revolute", "Z"), ("ry", "revolute", "Y"), ("hand", "revolute", "X")]
-    prev_ = anc; FG_DOF = []
-    _hm, _hmass = _meshes("panda_hand"); _lm, _fmass = _meshes("panda_leftfinger"); _rm, _ = _meshes("panda_rightfinger")
-    for nm_, kind_, ax_ in chain_:
-        lk_ = _link(FGP + "/" + nm_, _hmass if nm_ == "hand" else 0.05)
-        j_ = (UsdPhysics.PrismaticJoint if kind_ == "prismatic" else UsdPhysics.RevoluteJoint).Define(st, FGP + "/j_" + nm_); j_.CreateAxisAttr(ax_)
-        j_.CreateBody0Rel().SetTargets([prev_.GetPath()]); j_.CreateBody1Rel().SetTargets([lk_.GetPath()])
-        j_.CreateLocalPos0Attr(Gf.Vec3f(0, 0, 0)); j_.CreateLocalPos1Attr(Gf.Vec3f(0, 0, 0)); j_.CreateLocalRot0Attr(Gf.Quatf(1, 0, 0, 0)); j_.CreateLocalRot1Attr(Gf.Quatf(1, 0, 0, 0))
-        d_ = UsdPhysics.DriveAPI.Apply(j_.GetPrim(), "linear" if kind_ == "prismatic" else "angular"); d_.CreateTypeAttr("force")
-        if kind_ == "prismatic": j_.CreateLowerLimitAttr(-1.0); j_.CreateUpperLimitAttr(1.0); d_.CreateStiffnessAttr(a.fg_kp); d_.CreateDampingAttr(a.fg_kd); d_.CreateMaxForceAttr(a.fg_fmax)
-        else: d_.CreateStiffnessAttr(a.fg_kr); d_.CreateDampingAttr(a.fg_kr*0.1); d_.CreateMaxForceAttr(a.fg_tmax)        # angular drive units are per degree
-        d_.CreateTargetPositionAttr(0.0); prev_ = lk_
-    hand_ = prev_; _geo(hand_.GetPath().pathString, _hm, np.zeros(3), (0.15, 0.35, 0.85))
-    _fmat = UsdShade.Material(st.GetPrimAtPath("/World/ContactPhysics/Material"))
-    for nm_, ms_, sd_ in (("lf", _lm, 1), ("rf", _rm, -1)):
-        lk_ = _link(FGP + "/" + nm_, _fmass, 2e-5); _geo(lk_.GetPath().pathString, ms_, np.array([0, 0, 0.0584]), (0.15, 0.35, 0.85), _fmat)     # finger link frame = hand frame shifted by +-q along y
-        j_ = UsdPhysics.PrismaticJoint.Define(st, FGP + "/j_" + nm_); j_.CreateAxisAttr("Y"); j_.CreateBody0Rel().SetTargets([hand_.GetPath()]); j_.CreateBody1Rel().SetTargets([lk_.GetPath()])
-        j_.CreateLocalPos0Attr(Gf.Vec3f(0, 0, 0)); j_.CreateLocalPos1Attr(Gf.Vec3f(0, 0, 0)); j_.CreateLocalRot0Attr(Gf.Quatf(1, 0, 0, 0)); j_.CreateLocalRot1Attr(Gf.Quatf(1, 0, 0, 0))
-        j_.CreateLowerLimitAttr(-0.040 if sd_ < 0 else 0.0058368); j_.CreateUpperLimitAttr(-0.0058368 if sd_ < 0 else 0.040)
-        d_ = UsdPhysics.DriveAPI.Apply(j_.GetPrim(), "linear"); d_.CreateTypeAttr("force"); d_.CreateStiffnessAttr(3000.0); d_.CreateDampingAttr(60.0); d_.CreateMaxForceAttr(20.0)
-        d_.CreateTargetPositionAttr(sd_*0.040)
-    for body in ("hand", "lf", "rf"):
-        report = PhysxSchema.PhysxContactReportAPI.Apply(st.GetPrimAtPath(FGP + "/" + body))
-        report.CreateThresholdAttr(0.0)
-    P("FLOAT_GRIP built: anchor %s, hand mass %.3f, finger mass %.3f, hand meshes %d, finger meshes %d/%d" % (FG_ANCHOR.tolist(), _hmass, _fmass, len(_hm), len(_lm), len(_rm)))
+    def _build_fg(FGP, FG_ANCHOR_B):
+        global FG_ANCHOR, _hm, _hmass, _lm, _fmass, _rm
+        FG_ANCHOR = FG_ANCHOR_B
+        anc = _link(FGP + "/anchor", 1.0); UsdPhysics.ArticulationRootAPI.Apply(anc)
+        fx_ = UsdPhysics.FixedJoint.Define(st, FGP + "/fix"); fx_.CreateBody1Rel().SetTargets([anc.GetPath()]); fx_.CreateLocalPos0Attr(Gf.Vec3f(*map(float, FG_ANCHOR)))
+        chain_ = [("px", "prismatic", "X"), ("py", "prismatic", "Y"), ("pz", "prismatic", "Z"), ("rz", "revolute", "Z"), ("ry", "revolute", "Y"), ("hand", "revolute", "X")]
+        prev_ = anc; FG_DOF = []
+        _hm, _hmass = _meshes("panda_hand"); _lm, _fmass = _meshes("panda_leftfinger"); _rm, _ = _meshes("panda_rightfinger")
+        for nm_, kind_, ax_ in chain_:
+            lk_ = _link(FGP + "/" + nm_, _hmass if nm_ == "hand" else 0.05)
+            j_ = (UsdPhysics.PrismaticJoint if kind_ == "prismatic" else UsdPhysics.RevoluteJoint).Define(st, FGP + "/j_" + nm_); j_.CreateAxisAttr(ax_)
+            j_.CreateBody0Rel().SetTargets([prev_.GetPath()]); j_.CreateBody1Rel().SetTargets([lk_.GetPath()])
+            j_.CreateLocalPos0Attr(Gf.Vec3f(0, 0, 0)); j_.CreateLocalPos1Attr(Gf.Vec3f(0, 0, 0)); j_.CreateLocalRot0Attr(Gf.Quatf(1, 0, 0, 0)); j_.CreateLocalRot1Attr(Gf.Quatf(1, 0, 0, 0))
+            d_ = UsdPhysics.DriveAPI.Apply(j_.GetPrim(), "linear" if kind_ == "prismatic" else "angular"); d_.CreateTypeAttr("force")
+            if kind_ == "prismatic": j_.CreateLowerLimitAttr(-1.0); j_.CreateUpperLimitAttr(1.0); d_.CreateStiffnessAttr(a.fg_kp); d_.CreateDampingAttr(a.fg_kd); d_.CreateMaxForceAttr(a.fg_fmax)
+            else: d_.CreateStiffnessAttr(a.fg_kr); d_.CreateDampingAttr(a.fg_kr*0.1); d_.CreateMaxForceAttr(a.fg_tmax)        # angular drive units are per degree
+            d_.CreateTargetPositionAttr(0.0); prev_ = lk_
+        hand_ = prev_; _geo(hand_.GetPath().pathString, _hm, np.zeros(3), (0.15, 0.35, 0.85))
+        _fmat = UsdShade.Material(st.GetPrimAtPath("/World/ContactPhysics/Material"))
+        for nm_, ms_, sd_ in (("lf", _lm, 1), ("rf", _rm, -1)):
+            lk_ = _link(FGP + "/" + nm_, _fmass, 2e-5); _geo(lk_.GetPath().pathString, ms_, np.array([0, 0, 0.0584]), (0.15, 0.35, 0.85), _fmat)     # finger link frame = hand frame shifted by +-q along y
+            j_ = UsdPhysics.PrismaticJoint.Define(st, FGP + "/j_" + nm_); j_.CreateAxisAttr("Y"); j_.CreateBody0Rel().SetTargets([hand_.GetPath()]); j_.CreateBody1Rel().SetTargets([lk_.GetPath()])
+            j_.CreateLocalPos0Attr(Gf.Vec3f(0, 0, 0)); j_.CreateLocalPos1Attr(Gf.Vec3f(0, 0, 0)); j_.CreateLocalRot0Attr(Gf.Quatf(1, 0, 0, 0)); j_.CreateLocalRot1Attr(Gf.Quatf(1, 0, 0, 0))
+            j_.CreateLowerLimitAttr(-0.040 if sd_ < 0 else 0.0058368); j_.CreateUpperLimitAttr(-0.0058368 if sd_ < 0 else 0.040)
+            d_ = UsdPhysics.DriveAPI.Apply(j_.GetPrim(), "linear"); d_.CreateTypeAttr("force"); d_.CreateStiffnessAttr(3000.0); d_.CreateDampingAttr(60.0); d_.CreateMaxForceAttr(20.0)
+            d_.CreateTargetPositionAttr(sd_*0.040)
+        for body in ("hand", "lf", "rf"):
+            report = PhysxSchema.PhysxContactReportAPI.Apply(st.GetPrimAtPath(FGP + "/" + body))
+            report.CreateThresholdAttr(0.0)
+        P("FLOAT_GRIP built: anchor %s, hand mass %.3f, finger mass %.3f, hand meshes %d, finger meshes %d/%d" % (FG_ANCHOR.tolist(), _hmass, _fmass, len(_hm), len(_lm), len(_rm)))
+        return FGP
+    _build_fg("/World/FloatGrip", np.array([float(x) for x in a.fg_anchor.split(",")]))
+    FG_ANCHOR2 = np.array([float(x) for x in a.fg_anchor2.split(",")])
+    if a.fg_two: _build_fg("/World/FloatGrip2", FG_ANCHOR2)                 # second blue gripper (support), identical model
+    FG_ANCHOR = np.array([float(x) for x in a.fg_anchor.split(",")]); FGP = "/World/FloatGrip"
 # ---------------------------------------------------------------- world + video
 from isaacsim.core.api import World
 _scn = st.GetPrimAtPath("/physicsScene"); SCN0 = {at.GetName(): at.Get() for at in _scn.GetAttributes() if at.HasAuthoredValue()}
@@ -1399,7 +1407,10 @@ if a.float_grip:
     LH, LLF, LRF = FLNK.index("hand"), FLNK.index("lf"), FLNK.index("rf")
     FT = tn(fgv.get_dof_positions()).reshape(-1).copy(); FT[JF] = [0.040, -0.040]
     P("FLOAT dofs %s links %s" % (FDOF, FLNK))
-    def fpush(): fgv.set_dof_position_targets(tt(FT[None]), I0)
+    G2 = [None]
+    def fpush():
+        fgv.set_dof_position_targets(tt(FT[None]), I0)
+        if G2[0] is not None: G2[0].push()
     def fstep(n=1):
         for _ in range(n): fpush(); step(1)
     def fT(link=None):
@@ -1426,6 +1437,34 @@ if a.float_grip:
     def fingers_to(q_mm, dur):
         q0_ = FT[JF].copy(); qt_ = np.array([q_mm/1000.0, -q_mm/1000.0]); n_ = max(1, int(dur/DT))
         for k_ in range(1, n_ + 1): FT[JF] = q0_ + (qt_ - q0_)*k_/n_; fstep(1)
+    class _FG2:                                                          # second free gripper (support role): same model, its own joint drives and smooth speed-limited targets
+        def __init__(self, path, anchor):
+            self.v = sv.create_articulation_view(path + "/anchor"); D_ = [p_.split("/")[-1] for p_ in self.v.dof_paths[0]]; L_ = [p_.split("/")[-1] for p_ in self.v.link_paths[0]]
+            self.J6 = [D_.index("j_" + n_) for n_ in ("px", "py", "pz", "rz", "ry", "hand")]; self.JF = [D_.index("j_lf"), D_.index("j_rf")]; self.LH = L_.index("hand")
+            self.FT = tn(self.v.get_dof_positions()).reshape(-1).copy(); self.FT[self.JF] = [0.040, -0.040]; self.anchor = anchor; self.CMD = None
+        def push(self): self.v.set_dof_position_targets(tt(self.FT[None]), I0)
+        def T(self):
+            tr = tn(self.v.get_link_transforms()).reshape(-1, 7)[self.LH]; T_ = np.eye(4); T_[:3, :3] = quat_to_R(tr[3:]); T_[:3, 3] = tr[:3]; return T_
+        def q(self): q_ = tn(self.v.get_dof_positions()).reshape(-1); return np.array([q_[self.JF[0]], -q_[self.JF[1]]])
+        def p2q(self, T):
+            R_ = T[:3, :3]; b_ = math.asin(max(-1.0, min(1.0, -R_[2, 0]))); a_ = math.atan2(R_[1, 0], R_[0, 0]); c_ = math.atan2(R_[2, 1], R_[2, 2])
+            q_ = np.r_[T[:3, 3] - self.anchor, a_, b_, c_]
+            for i_ in (3, 5): q_[i_] += 2*math.pi*round((self.FT[self.J6][i_] - q_[i_])/(2*math.pi))
+            return q_
+        def go(self, T1, v=0.03, w=math.radians(30), settle=0.2):
+            from scipy.spatial.transform import Rotation as _R, Slerp as _S
+            if self.CMD is None: self.CMD = self.T()
+            T0 = self.CMD; d_ = np.linalg.norm(T1[:3, 3] - T0[:3, 3]); ang_ = np.linalg.norm(_R.from_matrix(T1[:3, :3] @ T0[:3, :3].T).as_rotvec())
+            n_ = max(1, int(math.ceil(max(d_/v, ang_/w)/DT))); sl_ = _S([0, 1], _R.from_matrix(np.stack([T0[:3, :3], T1[:3, :3]])))
+            for k_ in range(1, n_ + 1):
+                u_ = k_/n_; u_ = u_*u_*(3 - 2*u_); Td_ = np.eye(4); Td_[:3, 3] = (1 - u_)*T0[:3, 3] + u_*T1[:3, 3]; Td_[:3, :3] = sl_([u_]).as_matrix()[0]
+                self.FT[self.J6] = self.p2q(Td_); fstep(1)
+            self.CMD = T1.copy(); fstep(int(settle/DT)); Ta_ = self.T()
+            return float(np.linalg.norm(Ta_[:3, 3] - T1[:3, 3])*1000), float(np.degrees(np.linalg.norm(rot_err(T1[:3, :3], Ta_[:3, :3]))))
+        def fingers(self, q_mm, dur):
+            q0_ = self.FT[self.JF].copy(); qt_ = np.array([q_mm/1000.0, -q_mm/1000.0]); n_ = max(1, int(dur/DT))
+            for k_ in range(1, n_ + 1): self.FT[self.JF] = q0_ + (qt_ - q0_)*k_/n_; fstep(1)
+    if a.fg_two: G2[0] = _FG2("/World/FloatGrip2", FG_ANCHOR2); G2[0].CMD = G2[0].T()
     from scipy.spatial import ConvexHull as _CH
     HULLS = {LLF: _CH(np.vstack([m_[0] for m_ in _lm]) + np.array([0, 0, 0.0584])).equations, LRF: _CH(np.vstack([m_[0] for m_ in _rm]) + np.array([0, 0, 0.0584])).equations}
     def pen():
@@ -1470,6 +1509,54 @@ if a.float_grip:
         R_["args"] = dict(v=int(v_), open_mm=a.fg_open, close_mm=a.fg_close,
                           gather_mm=a.fg_gather, yaw_deg=a.fg_yaw, slide_mm=a.fg_slide)
     R_.update(v=int(v_), out=out.round(3).tolist(), d=d.round(3).tolist(), c=c.round(3).tolist(), cover_before=flap_cover(), exposure_before=round(mug_vis(), 1))
+    if a.fg_two:                                                          # gripper 2 props the edge (proven sc7 rv55 sequence, no roll); gripper 1 then pinches the steep raised patch beside it
+        g2 = G2[0]; Pw0_ = sheet_pts().copy(); up_ = np.array([0, 0, 1.0]); vs_ = a.fg_v2; js_, is_ = FGf.split(vs_); vsi_ = FGf.idx(js_ + 2*FGf.inw, is_)
+        out2 = Pw0_[vs_] - Pw0_[vsi_]; out2[2] = 0; out2 /= np.linalg.norm(out2); e2ax = np.cross(up_, out2); e2ax /= np.linalg.norm(e2ax)
+        Rs2 = np.c_[np.cross(out2, -up_), out2, -up_]
+        def h2(tip, R): T_ = np.eye(4); T_[:3, :3] = R; T_[:3, 3] = tip - R[:, 2]*TIP; return T_
+        def tip2(): T_ = g2.T(); return T_[:3, 3] + T_[:3, 2]*TIP
+        SUP = dict(v=int(vs_)); g2.fingers(5.9, 0.4); p0_ = Pw0_[vs_] + out2*0.018 - up_*0.010
+        SUP["go"] = [g2.go(h2(p0_ + up_*0.12, Rs2), v=0.10, w=math.radians(60)), g2.go(h2(p0_ + up_*0.03, Rs2), v=0.05), g2.go(h2(p0_, Rs2), v=0.01), g2.go(h2(p0_ - out2*0.024, Rs2), v=0.005)]
+        SUP["rise_after_insert_mm"] = round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1)
+        for k_ in range(int(a.fg_up/2.0)):
+            T_ = g2.CMD.copy(); T_[2, 3] += 0.002; g2.go(T_, v=0.003, settle=0.05)
+        SUP["rise_after_up_mm"] = round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1)
+        fold_rows2 = np.concatenate([FGf.line_ids(l_) for l_ in FGf.fold]); near2 = fold_rows2[np.abs((Pw0_[fold_rows2] - Pw0_[vs_]) @ e2ax) < 0.03]
+        eids2 = np.array([FGf.idx(FGf.e, k) for k in range(max(0, is_ - 2), min(Gf_, is_ + 3))])
+        def ang2(pt, pv): r_ = pt - pv; return math.degrees(math.atan2(r_[2], (r_ @ out2)))
+        ARC2 = []
+        for k_ in range(80):                                              # tip on an arc round the live hinge, hand kept vertical
+            Pl_ = sheet_pts(); pc_ = tip2(); fl_ = Pl_[near2].mean(0); pv_ = fl_ + e2ax*((pc_ - fl_) @ e2ax); th_ = ang2(pc_, pv_)
+            if th_ >= a.fg_lift_deg: break
+            ax_ = e2ax/np.linalg.norm(e2ax); K_ = np.array([[0, -ax_[2], ax_[1]], [ax_[2], 0, -ax_[0]], [-ax_[1], ax_[0], 0]])
+            def _rot(an): return np.eye(3) + math.sin(an)*K_ + (1 - math.cos(an))*K_ @ K_
+            dR_ = _rot(math.radians(a.fg_arc_step))
+            if ang2(pv_ + dR_ @ (pc_ - pv_), pv_) < th_: dR_ = _rot(-math.radians(a.fg_arc_step))
+            e2_ = g2.go(h2(pv_ + dR_ @ (pc_ - pv_), g2.CMD[:3, :3]), v=0.01, w=math.radians(20), settle=0.1)
+            Pn_ = sheet_pts(); th_e = float(np.median([ang2(Pn_[q_], Pn_[near2].mean(0) + e2ax*((Pn_[q_] - Pn_[near2].mean(0)) @ e2ax)) for q_ in eids2]))
+            ARC2.append(dict(tip_deg=round(ang2(tip2(), pv_), 1), edge_deg=round(th_e, 1), rise_mm=round(float((Pn_[vs_, 2] - Pw0_[vs_, 2])*1000), 1), err=[round(e2_[0], 1), round(e2_[1], 1)], cmax=dict(FCMAX)))
+            if ang2(tip2(), pv_) - th_e > 12.0: SUP["arc_lost"] = ARC2[-1]; break
+        SUP["arc"] = ARC2[::3] + ARC2[-1:]
+        # live pinch target for gripper 1: edge-row vertex 6-14 columns from the support with rise >= 15 mm and local tilt >= 40 deg; closing axis = local normal, fingers enter from the edge
+        Pl_ = sheet_pts(); CAND = []
+        for dc_ in list(range(-14, -5)) + list(range(6, 15)):
+            col_ = is_ + dc_
+            if not (2 <= col_ < Gf_ - 2): continue
+            ve_ = FGf.idx(FGf.e, col_); rise_ = (Pl_[ve_, 2] - Pw0_[ve_, 2])*1000
+            if rise_ < 15.0: continue
+            nb_ = np.array([Pl_[FGf.idx(FGf.e + FGf.inw*r_, col_ + c_)] for r_ in range(0, 3) for c_ in (-1, 0, 1)]); n_ = np.linalg.svd(nb_ - nb_.mean(0))[2][2]
+            if n_[2] < 0: n_ = -n_
+            tilt_ = math.degrees(math.acos(min(1.0, abs(n_[2]))))
+            if tilt_ < 40.0: continue
+            to_ = Pl_[ve_] - Pl_[FGf.idx(FGf.e + 2*FGf.inw, col_)]; to_ -= n_*(to_ @ n_); to_ /= np.linalg.norm(to_)
+            CAND.append(dict(v=int(ve_), dcol=dc_, rise=round(float(rise_), 1), tilt=round(tilt_, 1), n=n_, t_out=to_))
+        SUP["pinch_candidates"] = [{k: c_[k] for k in ("v", "dcol", "rise", "tilt")} for c_ in CAND]; R_["support"] = SUP
+        P("FLOAT_SUPPORT %s" % json.dumps({k: SUP[k] for k in ("rise_after_insert_mm", "rise_after_up_mm", "pinch_candidates")}, default=float))
+        if not CAND:
+            R_["result"] = "no_steep_pinch_target_beside_support"; json.dump(R_, open(OUTP, "w"), indent=1, default=float); LOG.close(); app.close(); sys.exit(0)
+        bc_ = max(CAND, key=lambda c_: (c_["tilt"], abs(c_["dcol"])))
+        v_ = bc_["v"]; c = bc_["n"]; out = bc_["t_out"]; d = -out - c*((-out) @ c); d /= np.linalg.norm(d); Rg = np.c_[np.cross(c, d), c, d]
+        R_.update(v=int(v_), out=out.round(3).tolist(), d=d.round(3).tolist(), c=c.round(3).tolist(), pinch_target=dict(v=bc_["v"], dcol=bc_["dcol"], rise=bc_["rise"], tilt=bc_["tilt"]))
     def tip_target():
         if a.fg_gather is not None:
             return gather_tip
@@ -1614,6 +1701,11 @@ if a.float_grip:
         ok_ = fol >= 1.8 and slip <= 1.2 and ps1_["area_mm2"] >= 10.0
     GC["ok"] = bool(ok_); R_["grip_check"] = GC; P("FLOAT_GRIP_CHECK %s" % json.dumps(GC))
     lost = None
+    if ok_ and a.fg_two:                                                  # hand-over: the support opens and backs away only after the pinch is verified; re-check the pinch
+        g2 = G2[0]; g2.fingers(40.0, 0.6); T_ = g2.CMD.copy(); T_[2, 3] += 0.06; g2.go(T_, v=0.02, settle=0.5)
+        ps2_ = _pad_state(sheet_pts(), TRI, fT(), *map(float, fq())); sl2_ = float(np.median(np.linalg.norm((sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3] - ((P3 if "P3" in dir() else sheet_pts()[pin]) - Th1[:3, 3]) @ Th1[:3, :3], axis=1))*1000)
+        R_["after_support_release"] = dict(pad_area_mm2=round(float(ps2_["area_mm2"]), 1), slip_mm=round(sl2_, 2), f_N=ff().round(3).tolist(), q_mm=(fq()*1000).round(2).tolist())
+        if ps2_["area_mm2"] < 10.0: ok_ = False; R_["lost"] = dict(during="support_release", **R_["after_support_release"])
     if ok_:                                                               # lift 5 / 10 / 15 cm in 5 mm steps, then carry toward the hinge side over the wall, lay, release
         ref_ = (sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3]; LIFT = []
         for k_ in range(30):
