@@ -1,0 +1,71 @@
+{
+  "cfg": {
+    "plate": "surface",
+    "thick_mm": 4.0,
+    "layers": 6,
+    "grid_mm": 7.0,
+    "young": 5000000.0,
+    "bend": 30.0,
+    "density": 25.0,
+    "fric": 0.8,
+    "artic": 0,
+    "maxforce": 20.0,
+    "ro": 0.002,
+    "co": 0.006,
+    "maxdepen": 20.0,
+    "maxvel": -1.0,
+    "iters": 64,
+    "hz": 240,
+    "close_s": 0.5,
+    "stiff": 3000.0,
+    "damp": 60.0,
+    "target_gap": 1.8,
+    "kin": 0.0,
+    "cim": 1,
+    "cpuf": 1,
+    "gmul": 1.0,
+    "bite_mm": 10.0,
+    "pad_y_mm": 0.0,
+    "tilt_deg": 0.0,
+    "finger_mesh": 1,
+    "out": "unwrap/codex_runs/friction_hold_normal.json"
+  },
+  "P1_xspan_top_mm": [
+    -0.4,
+    2.1
+  ],
+  "P1_zmin_mm": 102.0,
+  "pad_x_open_mm": [
+    -22.5,
+    22.5
+  ],
+  "pad_x_closed_mm": [
+    -3.58,
+    3.58
+  ],
+  "pad_gap_closed_mm": 2.15,
+  "plate_thick_mm": 4.0,
+  "plate_mean_rise_mm": 79.3,
+  "plate_top_rise_mm": 81.4,
+  "pad_gap_end_mm": 2.13,
+  "nan": false,
+  "vmax_close": 1.283,
+  "bite_mm": 10.0,
+  "pad_y_mm": 0.0,
+  "tilt_deg": 0.0,
+  "held": true,
+  "protocol": {
+    "source": "grip_debug_20261216/coupling/pad_rig.py",
+    "finger_static_dynamic_friction": [
+      1.0,
+      0.8
+    ],
+    "lift_mm": 80,
+    "hold_seconds": 2,
+    "piece_size_mm": [
+      60,
+      40
+    ],
+    "fixture": "upright single sheet, FR3 finger collision meshes"
+  }
+}

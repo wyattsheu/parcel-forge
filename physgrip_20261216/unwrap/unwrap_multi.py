@@ -1463,6 +1463,7 @@ if a.float_grip:
     fdiag("after_go_high")
     R_["go_pre"] = fgo(hand_at(tip_target(), 0.06), v=0.05)
     fdiag("after_go_pre")
+    R_["approach_contact_max"] = dict(FCMAX)
     if a.fg_diag: json.dump(R_, open(OUTP, "w"), indent=1, default=float); LOG.close(); app.close(); sys.exit(0)
     P("FLOAT_APPROACH", R_["go_high"], R_["go_pre"], FCMAX)
     INS = []
