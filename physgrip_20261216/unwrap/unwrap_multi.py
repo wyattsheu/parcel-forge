@@ -58,6 +58,9 @@ ap.add_argument("--finger_mu", type=float, default=-1.0, help="diagnostic: overr
 ap.add_argument("--init_npz", default="", help="start the sheet (mesh points) from P_end of an earlier run (e.g. a flat-rest sheet relaxed with the lids closed); the rest metric still follows --rest_flat"); ap.add_argument("--rest_npy", default="", help="membrane+bend rest shape from a file (e.g. the near-isometric crease rest crease/iso_rest_r2.npy, solved once offline); start shape stays the authored wrap"); ap.add_argument("--rest_flat", type=int, default=0, help="1 = membrane rest shape = the flat grid (a flat sheet folded into the wrap); 0 = the wrapped mesh itself (keeps the authored in-plane metric)"); ap.add_argument("--fold_memory", type=int, default=1); ap.add_argument("--cand", type=int, default=0); ap.add_argument("--body_max", type=int, default=6); ap.add_argument("--diag_mug_off_at_grasp", type=int, default=0); ap.add_argument("--flip_c", type=int, default=0); ap.add_argument("--settle_dump", type=int, default=0); ap.add_argument("--sweep_file", default=""); ap.add_argument("--sweep_idx", type=int, default=0); ap.add_argument("--pull", type=int, default=0); ap.add_argument("--pull_back", type=float, default=0.05); ap.add_argument("--pull_up", type=float, default=0.10); ap.add_argument("--fold_h", type=float, default=0.07); ap.add_argument("--swing_deg", type=float, default=45.0); ap.add_argument("--swing_s", type=float, default=4.0); ap.add_argument("--gather", type=int, default=1); ap.add_argument("--gather_dz", type=float, default=0.001); ap.add_argument("--close_s", type=float, default=1.5); ap.add_argument("--lid_deg", type=float, default=162.0); ap.add_argument("--settle", type=float, default=2.5)
 ap.add_argument("--straddle", type=float, default=0.030); ap.add_argument("--wall_margin", type=float, default=0.0); ap.add_argument("--max_tip_z", type=float, default=1.22); ap.add_argument("--out_y", type=float, default=0.42)
 ap.add_argument("--video", default=""); ap.add_argument("--out", required=True)
+ap.add_argument("--fg_gather", type=float, help="Vertical pinch depth below the settled surface in mm, using a fixed descent target")
+ap.add_argument("--fg_slide", type=float, default=0., help="Start outside the edge and slide inward this many mm before closing in gather mode")
+ap.add_argument("--fg_yaw", type=float, default=0.0, help="Rotate the gather closing axis about vertical in degrees")
 a = ap.parse_args()
 OUTP = os.path.abspath(a.out); os.makedirs(os.path.dirname(OUTP), exist_ok=True)
 LOG = open(os.path.splitext(OUTP)[0] + ".txt", "w")
@@ -1445,38 +1448,72 @@ if a.float_grip:
     STEP_CBS.append(fcontact)
     R_ = dict(mode="float_gripper", args=dict(v=a.fg_v, el=a.fg_el, open_mm=a.fg_open, dz_mm=a.fg_dz, bite_mm=a.fg_bite, close_mm=a.fg_close), mug0=_M0[:3, 3].round(4).tolist())
     Gf_ = int(round(math.sqrt(len(PTS0)))); FGf = FlapGeom("j35", Gf_, max(1, a.refine)); v_ = a.fg_v if a.fg_v >= 0 else FGf.idx(FGf.e, Gf_//2)
-    jf_, if_ = FGf.split(v_); vin = FGf.idx(jf_ + 2*FGf.inw, if_); Pw_ = sheet_pts().copy(); P_wrap = Pw_.copy(); flap_ids = FGf.flap_ids()
+    if not 0 <= v_ < len(PTS0):
+        raise ValueError("Floating gripper target is outside the sheet")
+    if a.fg_gather is not None and v_ // Gf_ < Gf_ // 2:
+        FGf = FlapGeom("j0", Gf_, max(1, a.refine))
+    jf_, if_ = FGf.split(v_)
+    vin = FGf.idx(jf_ + 2 * FGf.inw, if_)
+    Pw_ = sheet_pts().copy()
+    P_wrap = Pw_.copy()
+    flap_ids = FGf.flap_ids()
     out = Pw_[v_] - Pw_[vin]; out[2] = 0; out /= np.linalg.norm(out); el_ = math.radians(a.fg_el)
     d = -out*math.cos(el_) - np.array([0, 0, 1.0])*math.sin(el_); d /= np.linalg.norm(d)                  # fingers point inward over the flap and down by el
     c = np.array([0, 0, 1.0]) - d*d[2]; c /= np.linalg.norm(c); Rg = np.c_[np.cross(c, d), c, d]           # closing axis ~vertical: one pad above the sheet, one below
+    if a.fg_gather is not None:
+        d = np.array([0., 0., -1.])
+        c = _Rax([0, 0, 1], math.radians(a.fg_yaw)) @ out
+        Rg = np.column_stack((np.cross(c, d), c, d))
+        gather_tip = Pw_[v_] + d * a.fg_gather / 1000
+        if a.fg_slide:
+            gather_tip += out * a.fg_slide / 1000
+        R_["args"] = dict(v=int(v_), open_mm=a.fg_open, close_mm=a.fg_close,
+                          gather_mm=a.fg_gather, yaw_deg=a.fg_yaw, slide_mm=a.fg_slide)
     R_.update(v=int(v_), out=out.round(3).tolist(), d=d.round(3).tolist(), c=c.round(3).tolist(), cover_before=flap_cover(), exposure_before=round(mug_vis(), 1))
     def tip_target():
+        if a.fg_gather is not None:
+            return gather_tip
         p_ = sheet_pts()[v_]; return p_ - out*a.fg_bite/1000.0 + c*a.fg_dz/1000.0
     def hand_at(tip, back=0.0): T_ = np.eye(4); T_[:3, :3] = Rg; T_[:3, 3] = tip - d*back - Rg[:, 2]*TIP; return T_
     fingers_to(a.fg_open, 0.5)
-    Hhi = hand_at(tip_target(), 0.06); Hhi[2, 3] += 0.10; R_["go_high"] = fgo(Hhi, v=0.10)
+    approach_back = max(0.025, (a.fg_gather + 12) / 1000) if a.fg_gather is not None else 0.06
+    Hhi = hand_at(tip_target(), approach_back); Hhi[2, 3] += 0.10; R_["go_high"] = fgo(Hhi, v=0.10, w=math.radians(90 if a.fg_gather is not None else 30))
     def fdiag(tag_):                                                     # joint-space tracking vs pose mismatch: target dofs, actual dofs, anchor link position, hand pose error
         q_ = tn(fgv.get_dof_positions()).reshape(-1); La_ = tn(fgv.get_link_transforms()).reshape(-1, 7)
         D_ = dict(tag=tag_, target=np.round(FT[J6], 4).tolist(), actual=np.round(q_[J6], 4).tolist(), anchor=(La_[FLNK.index("anchor")][:3]*1000).round(1).tolist(),
                   hand_cmd=(CMD[0][:3, 3]*1000).round(1).tolist(), hand_act=(fT()[:3, 3]*1000).round(1).tolist(), links={n_: (La_[i_][:3]*1000).round(1).tolist() for i_, n_ in enumerate(FLNK)})
         R_.setdefault("diag", []).append(D_); P("FLOAT_DIAG %s" % json.dumps(D_))
     fdiag("after_go_high")
-    R_["go_pre"] = fgo(hand_at(tip_target(), 0.06), v=0.05)
+    R_["go_pre"] = fgo(hand_at(tip_target(), approach_back), v=0.05)
     fdiag("after_go_pre")
     R_["approach_contact_max"] = dict(FCMAX)
     if a.fg_diag: json.dump(R_, open(OUTP, "w"), indent=1, default=float); LOG.close(); app.close(); sys.exit(0)
     P("FLOAT_APPROACH", R_["go_high"], R_["go_pre"], FCMAX)
     INS = []
-    for k_ in range(60):                                                  # insert 1 mm per step along d, re-centring on the live edge vertex every step
-        s_ = max(0.0, 0.06 - 0.001*(k_ + 1)); e_ = fgo(hand_at(tip_target(), s_), v=0.01, settle=0.02)
+    for k_ in range(math.ceil(approach_back * 1000)):
+        s_ = max(0.0, approach_back - 0.001*(k_ + 1)); e_ = fgo(hand_at(tip_target(), s_), v=0.01, settle=0.02)
         if k_ % 5 == 4 or s_ == 0.0:
             Lv_ = (np.linalg.inv(fT()) @ np.r_[sheet_pts()[v_], 1])[:3]; INS.append(dict(back_mm=round(s_*1000, 1), v_in_hand_mm=(Lv_*1000).round(1).tolist(), err=[round(e_[0], 2), round(e_[1], 2)], pen=pen()))
             P("FLOAT_INSERT", INS[-1], FCMAX)
         if s_ == 0.0: break
+    if a.fg_gather is not None and a.fg_slide:
+        slide_target = hand_at(gather_tip - out * a.fg_slide / 1000)
+        R_["slide_error"] = fgo(slide_target, v=0.018, settle=0.1)
+        P("FLOAT_SLIDE", R_["slide_error"], pen(), FCMAX)
     R_["insert"] = INS; Th0 = fT(); Lh_ = (sheet_pts() - Th0[:3, 3]) @ Th0[:3, :3]; q0_ = fq()
     betw = np.where((np.abs(Lh_[:, 0]) <= 0.010) & (np.abs(Lh_[:, 1]) <= q0_.mean() - QOFF + 0.002) & (Lh_[:, 2] >= TIP - 0.02) & (Lh_[:, 2] <= TIP + 0.001))[0]
     R_["between_before_close"] = int(len(betw)); f0_ = ff()
-    fingers_to(a.fg_close, 1.2); fstep(int(0.5/DT))
+    if a.fg_gather is not None:
+        R_["closing"] = []
+        for opening in np.linspace(a.fg_open, a.fg_close, 13)[1:]:
+            fingers_to(opening, 0.1)
+            state = _pad_state(sheet_pts(), TRI, fT(), *map(float, fq()))
+            state.update(force_N=ff().round(3).tolist(), pen=pen())
+            R_["closing"].append(state)
+            P("FLOAT_CLOSE", state, FCMAX)
+    else:
+        fingers_to(a.fg_close, 1.2)
+    fstep(int(0.5/DT))
     q1_ = fq(); f1_ = ff(); Th1 = fT(); gap_ = float((q1_.sum() - 2*QOFF)*1000); gapE = 2*(a.fg_close/1000.0 - QOFF)*1000
     Lh_ = (sheet_pts() - Th1[:3, 3]) @ Th1[:3, :3]
     pin = np.where((np.abs(Lh_[:, 0]) <= 0.010) & (np.abs(Lh_[:, 1]) <= q1_.mean() - QOFF + 0.003) & (Lh_[:, 2] >= TIP - 0.02) & (Lh_[:, 2] <= TIP + 0.001))[0]
@@ -1484,6 +1521,21 @@ if a.float_grip:
     GC = dict(n_pinched=int(len(pin)), gap_mm=round(gap_, 2), gap_empty_mm=round(gapE, 2), q_mm=(q1_*1000).round(2).tolist(), f_N=f1_.round(3).tolist(), f_open_N=f0_.round(3).tolist(),
               pad_area_mm2=round(float(ps_["area_mm2"]), 1), pen_after_close=pen(), contact_max=dict(FCMAX))
     ok_ = len(pin) >= 2 and min(abs(f1_)) >= 0.3 and gap_ >= gapE + 0.3 and ps_["area_mm2"] >= 10.0
+    if a.fg_gather is not None:
+        GC["obstacle_contact"] = max(FCMAX.values()) > 0.01
+        GC["mid_surface_inside"] = any(sample["pen"][1] or sample["pen"][3]
+                                       for sample in INS + R_["closing"] + [{"pen": GC["pen_after_close"]}])
+        ok_ = ok_ and not GC["obstacle_contact"] and not GC["mid_surface_inside"]
+    def lift_sample():
+        return dict(paper_rise_mm=round(float(np.median(sheet_pts()[pin, 2] - P3[:, 2])) * 1000, 2),
+                    hand_rise_mm=round(float(fT()[2, 3] - Th1[2, 3]) * 1000, 2),
+                    pen=pen(), contact_max=dict(FCMAX))
+
+    def invalid_lift(sample):
+        return (sample["pen"][1] > 0 or sample["pen"][3] > 0 or
+                max(sample["contact_max"].values()) > 0.01 or
+                sample["slip_mm"] > 8 or sample["pad_area_mm2"] < 10)
+
     if ok_:
         P3 = sheet_pts()[pin].copy(); T3 = fT().copy(); T3[2, 3] += 0.003; fgo(T3, v=0.01, settle=0.3); Pn3 = sheet_pts()[pin]
         fol = float(np.median(Pn3[:, 2] - P3[:, 2])*1000); Lb_ = (Pn3 - fT()[:3, 3]) @ fT()[:3, :3]; La_ = (P3 - Th1[:3, 3]) @ Th1[:3, :3]
@@ -1498,21 +1550,37 @@ if a.float_grip:
             T_ = fT().copy(); T_[:3, :3] = CMD[0][:3, :3]; T_[2, 3] = CMD[0][2, 3] + 0.005; T_[:3, 3][:2] = CMD[0][:3, 3][:2]; e_ = fgo(T_, v=0.02, settle=0.1)
             sl_ = float(np.median(np.linalg.norm((sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3] - ref_, axis=1))*1000); ps_ = _pad_state(sheet_pts(), TRI, fT(), *map(float, fq()))
             LIFT.append(dict(up_mm=5*(k_ + 1), slip_mm=round(sl_, 2), pad_area_mm2=round(float(ps_["area_mm2"]), 1), q_mm=(fq()*1000).round(2).tolist(), f_N=ff().round(3).tolist(),
-                             exposure=round(mug_vis(), 1), cover=flap_cover().get("j35"), err=[round(e_[0], 1), round(e_[1], 1)]))
-            if ps_["area_mm2"] < 10.0 or sl_ > 8.0: lost = LIFT[-1]; break
+                             exposure=round(mug_vis(), 1), cover=flap_cover().get(FGf.name), err=[round(e_[0], 1), round(e_[1], 1)]))
+            if a.fg_gather is not None:
+                LIFT[-1].update(lift_sample())
+                P("FLOAT_LIFT", LIFT[-1])
+                if invalid_lift(LIFT[-1]):
+                    lost = LIFT[-1]
+                    break
+            elif ps_["area_mm2"] < 10.0 or sl_ > 8.0:
+                lost = LIFT[-1]
+                break
             if 5*(k_ + 1) == 50:                                         # user: at 5 cm hold still 2 s and watch slip / area
                 HOLD2 = []
                 for h_ in range(8):
                     fstep(int(0.25/DT)); slh_ = float(np.median(np.linalg.norm((sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3] - ref_, axis=1))*1000)
                     psh_ = _pad_state(sheet_pts(), TRI, fT(), *map(float, fq())); HOLD2.append(dict(t=0.25*(h_ + 1), slip_mm=round(slh_, 2), pad_area_mm2=round(float(psh_["area_mm2"]), 1), f_N=ff().round(3).tolist()))
+                    if a.fg_gather is not None:
+                        HOLD2[-1].update(lift_sample())
+                        P("FLOAT_HOLD", HOLD2[-1])
+                        if invalid_lift(HOLD2[-1]):
+                            lost = dict(during="hold_at_50mm", **HOLD2[-1])
+                            break
                 R_["hold_at_50mm"] = HOLD2
+                if lost is not None:
+                    break
                 if HOLD2[-1]["pad_area_mm2"] < 10.0: lost = dict(during="hold_at_50mm", **HOLD2[-1]); break
         R_["lift"] = LIFT
         if lost is None:
             OUT = []
             for dp_ in [(-out*0.05)]*3 + [np.array([0, 0, -0.04])]:
                 T_ = CMD[0].copy(); T_[:3, 3] += dp_; e_ = fgo(T_, v=0.02, settle=0.2); ps_ = _pad_state(sheet_pts(), TRI, fT(), *map(float, fq()))
-                OUT.append(dict(step=np.round(dp_, 3).tolist(), pad_area_mm2=round(float(ps_["area_mm2"]), 1), exposure=round(mug_vis(), 1), cover=flap_cover().get("j35"), err=[round(e_[0], 1), round(e_[1], 1)]))
+                OUT.append(dict(step=np.round(dp_, 3).tolist(), pad_area_mm2=round(float(ps_["area_mm2"]), 1), exposure=round(mug_vis(), 1), cover=flap_cover().get(FGf.name), err=[round(e_[0], 1), round(e_[1], 1)]))
                 if ps_["area_mm2"] < 10.0: lost = OUT[-1]; break
             R_["carry"] = OUT
     R_["lost"] = lost
@@ -1525,7 +1593,7 @@ if a.float_grip:
             fstep(1)
             if k_ % int(0.05/DT) == 0:
                 Pn_ = sheet_pts(); back_ = open_rel - np.linalg.norm(Pn_[flap_ids] - P_wrap[flap_ids], axis=1)
-                SB.append(dict(t=round(tt_, 2), back_ratio=round(float(np.median(back_)/max(1e-6, np.median(open_rel))), 3), exposure=round(mug_vis(Pn_), 1), cover=flap_cover(Pn_).get("j35"),
+                SB.append(dict(t=round(tt_, 2), back_ratio=round(float(np.median(back_)/max(1e-6, np.median(open_rel))), 3), exposure=round(mug_vis(Pn_), 1), cover=flap_cover(Pn_).get(FGf.name),
                                mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 1)))
         pick = lambda t_: min(SB, key=lambda r: abs(r["t"] - t_))
         R_["release"] = dict(open_at_release_mm=round(float(np.median(open_rel))*1000, 1), back_at=dict(t0_1=pick(0.1), t1=pick(1.0), t3=pick(3.0)), trace=SB[::4])
