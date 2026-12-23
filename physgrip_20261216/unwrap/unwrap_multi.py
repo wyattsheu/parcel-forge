@@ -102,7 +102,7 @@ for L_ in _info["lids"]:
         if best is None or zc > best[0]: best = (zc, sg)
     sg = best[1]; _set_lid(pr, _hinge_T(L_, sg*math.radians(a.lid_deg - L_["deg"])), W0)
     _rr = UsdGeom.BBoxCache(Usd.TimeCode.Default(), ["default", "render"]).ComputeWorldBound(pr).ComputeAlignedRange()
-    print("[T] opened lid %s from %.0f to %.0f deg: bbox z %.3f..%.3f" % (L_["nm"], L_["deg"], a.lid_deg, _rr.GetMin()[2], _rr.GetMax()[2]), flush=True)
+    print("[T] opened lid %s from %.0f to %.0f deg: bbox min %s max %s" % (L_["nm"], L_["deg"], a.lid_deg, [round(x, 3) for x in _rr.GetMin()], [round(x, 3) for x in _rr.GetMax()]), flush=True)
 bc = UsdGeom.BBoxCache(Usd.TimeCode.Default(), ["default", "render"])
 _rb = bc.ComputeWorldBound(st.GetPrimAtPath("/World/Box/base")).ComputeAlignedRange()
 BOX_MIN, BOX_MAX = np.array(_rb.GetMin()), np.array(_rb.GetMax()); BOX_TOP = float(BOX_MAX[2])           # carton walls (lids open)
@@ -1497,6 +1497,11 @@ if a.float_grip:
             STEP_CBS.clear()
             try:
                 R_.update(result="aborted_hard_contact", contact_max=dict(FCMAX), mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 2), t_abort=round(NSTEP[0]*DT, 3))
+                try:                                                     # who touched what, and where every gripper body was (r67/r98/r136: lid grazes the planner does not predict)
+                    Fm_ = np.linalg.norm(forces, axis=2); R_["abort_pairs"] = {sensors[i_].split("/")[-1] + "~" + list(obstacles)[j_]: round(float(Fm_[i_, j_]), 1) for i_ in range(len(sensors)) for j_ in range(len(obstacles)) if Fm_[i_, j_] > 1.0}
+                    R_["abort_poses_mm"] = dict(g1_hand=(fT()[:3, 3]*1000).round(1).tolist(), g1_lf=(fT(LLF)[:3, 3]*1000).round(1).tolist(), g1_rf=(fT(LRF)[:3, 3]*1000).round(1).tolist(),
+                                                g1_R=np.round(fT()[:3, :3], 3).tolist(), g2_hand=((G2[0].T()[:3, 3]*1000).round(1).tolist() if G2[0] is not None else None), phase=STATE.get("phase"))
+                except Exception as ex2_: R_["abort_pose_err"] = str(ex2_)
                 json.dump(R_, open(OUTP, "w"), indent=1, default=float); P("FLOAT_RESULT %s" % json.dumps({k: R_[k] for k in ("result", "contact_max", "mug_move_mm")}))
             except Exception as ex_: P("abort dump failed %s" % ex_)
             if RAW is not None: RAW.close()
