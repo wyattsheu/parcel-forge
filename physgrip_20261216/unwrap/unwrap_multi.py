@@ -1481,6 +1481,8 @@ if a.float_grip:
     sensors = [FGP + "/" + body for body in ("lf", "rf", "hand")]
     obstacles = {"mug": "/World/mug", "box": "/World/Box/base"}
     obstacles.update({lid["nm"]: "/World/Box/" + lid["nm"] for lid in _info["lids"]})
+    if a.fg_two:
+        for b_ in ("lf", "rf", "hand"): obstacles["g2_" + b_] = "/World/FloatGrip2/" + b_          # gripper-gripper contact (two_plan_r11: pinch gripper jammed into the support, unmonitored)
     CVF = sv.create_rigid_contact_view(sensors, [list(obstacles.values()) for _ in sensors], 0)
     if CVF.sensor_count != len(sensors) or CVF.filter_count != len(obstacles):
         raise RuntimeError("Missing floating gripper contact sensors for mug, box or lids")
@@ -1490,7 +1492,8 @@ if a.float_grip:
         peaks = np.linalg.norm(forces, axis=2).max(axis=0)
         for name, peak in zip(obstacles, peaks):
             FCMAX[name] = max(FCMAX[name], float(peak))
-        if a.fg_abort and (FCMAX.get("mug", 0.0) > 20.0 or max([v_ for k_, v_ in FCMAX.items() if k_ != "mug"] + [0.0]) > 50.0):     # two_plan_r2: 282 N on the mug, mug moved 29 mm -> stop at once
+        if a.fg_abort and (FCMAX.get("mug", 0.0) > 20.0 or max([v_ for k_, v_ in FCMAX.items() if k_ != "mug" and not k_.startswith("g2_")] + [0.0]) > 50.0
+                           or max([v_ for k_, v_ in FCMAX.items() if k_.startswith("g2_")] + [0.0]) > 5.0):     # two_plan_r2: 282 N on the mug, mug moved 29 mm -> stop at once
             STEP_CBS.clear()
             try:
                 R_.update(result="aborted_hard_contact", contact_max=dict(FCMAX), mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 2), t_abort=round(NSTEP[0]*DT, 3))
@@ -1531,8 +1534,16 @@ if a.float_grip:
         def tip2(): T_ = g2.T(); return T_[:3, 3] + T_[:3, 2]*TIP
         SUP = dict(v=int(vs_)); g2.fingers(5.9, 0.4); p0_ = Pw0_[vs_] + out2*0.018 - up_*0.010
         SUP["go"] = [g2.go(h2(p0_ + up_*0.12, Rs2), v=0.10, w=math.radians(60)), g2.go(h2(p0_ + up_*0.03, Rs2), v=0.05), g2.go(h2(p0_, Rs2), v=0.01), g2.go(h2(p0_ - out2*0.024, Rs2), v=0.005)]
-        SUP["rise_after_insert_mm"] = round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1)
-        for k_ in range(int(a.fg_up/2.0)):
+        SUP["rise_after_insert_mm"] = round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1); ENG = []
+        for try_ in range(3):                                             # engagement check at 10 mm (as the FR3 scoop): not carried -> withdraw, re-insert 2 mm lower
+            for k_ in range(5):
+                T_ = g2.CMD.copy(); T_[2, 3] += 0.002; g2.go(T_, v=0.003, settle=0.05)
+            r10_ = float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000); ENG.append(dict(try_=try_, rise_at_10mm=round(r10_, 1)))
+            if r10_ >= 6.0 or try_ == 2: break
+            pz_ = p0_ - up_*0.002*(try_ + 1)
+            g2.go(h2(pz_ - out2*0.024 + up_*0.010, Rs2), v=0.005); g2.go(h2(pz_ + up_*0.010, Rs2), v=0.005); g2.go(h2(pz_, Rs2), v=0.005); g2.go(h2(pz_ - out2*0.024, Rs2), v=0.005)
+        SUP["engage"] = ENG
+        for k_ in range(max(0, int(a.fg_up/2.0) - 5)):
             T_ = g2.CMD.copy(); T_[2, 3] += 0.002; g2.go(T_, v=0.003, settle=0.05)
         SUP["rise_after_up_mm"] = round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1)
         fold_rows2 = np.concatenate([FGf.line_ids(l_) for l_ in FGf.fold]); near2 = fold_rows2[np.abs((Pw0_[fold_rows2] - Pw0_[vs_]) @ e2ax) < 0.03]
@@ -1583,6 +1594,7 @@ if a.float_grip:
                 R_["result"] = "planner_error"; R_["support"] = SUP; json.dump(R_, open(OUTP, "w"), indent=1, default=float); LOG.close(); app.close(); sys.exit(0)
             _pj = json.load(open(_qj)); FEp = sorted(_pj["feasible"], key=lambda f_: (f_["right_clear_mm"] < 12, f_["off_normal"] > 10, -f_["bite_mm"], f_["off_normal"], -f_["right_clear_mm"]))     # near-normal (<= 10 deg) first, then the deeper bite
             SUP["planner"] = dict(n_feasible=len(FEp), rejections=dict(sorted(_pj["rejections"].items(), key=lambda t: -t[1])[:6]))
+            FEp = [f_ for f_ in FEp if f_["right_clear_mm"] >= 12.0]                 # free grippers: no candidate closer than 12 mm to the support hand (r11: 6.1 mm jammed)
             if FEp: PLAN_PICK = FEp[0]
             CAND = CAND if not a.fg_plan else ([1] if PLAN_PICK else [])
         if not CAND:
