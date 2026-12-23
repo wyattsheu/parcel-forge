@@ -1464,7 +1464,13 @@ if a.float_grip:
         def fingers(self, q_mm, dur):
             q0_ = self.FT[self.JF].copy(); qt_ = np.array([q_mm/1000.0, -q_mm/1000.0]); n_ = max(1, int(dur/DT))
             for k_ in range(1, n_ + 1): self.FT[self.JF] = q0_ + (qt_ - q0_)*k_/n_; fstep(1)
-    if a.fg_two: G2[0] = _FG2("/World/FloatGrip2", FG_ANCHOR2); G2[0].CMD = G2[0].T()
+    if a.fg_two:
+        P("FG2DIAG g1 dof at view creation %s" % np.round(FT, 4).tolist())
+        G2[0] = _FG2("/World/FloatGrip2", FG_ANCHOR2); P("FG2DIAG g1 dof after g2 view %s" % np.round(tn(fgv.get_dof_positions()).reshape(-1), 4).tolist())
+        fstep(1); P("FG2DIAG g1 dof after 1 step %s g2 %s" % (np.round(tn(fgv.get_dof_positions()).reshape(-1), 4).tolist(), np.round(tn(G2[0].v.get_dof_positions()).reshape(-1), 4).tolist()))
+        fstep(int(0.2/DT)); G2[0].CMD = G2[0].T()
+        if not np.isfinite(G2[0].CMD).all() or not np.isfinite(fT()).all():                  # two_b8: gripper 2 created overlapping the parked left FR3 hand -> NaN pose
+            R_ = dict(mode="float_gripper_two", result="invalid_start_nan_pose", anchor1=a.fg_anchor, anchor2=a.fg_anchor2, g2_count=int(G2[0].v.count), g2_T=np.nan_to_num(G2[0].CMD, nan=9e9).round(4).tolist(), g1_T=np.nan_to_num(fT(), nan=9e9).round(4).tolist(), g2_dof=np.nan_to_num(tn(G2[0].v.get_dof_positions()).reshape(-1), nan=9e9).round(4).tolist(), g1_dof=np.nan_to_num(tn(fgv.get_dof_positions()).reshape(-1), nan=9e9).round(4).tolist(), g2_links=[p_.split("/")[-1] for p_ in G2[0].v.link_paths[0]]); json.dump(R_, open(OUTP, "w"), indent=1); P("FLOAT_RESULT %s" % json.dumps(R_)); LOG.close(); app.close(); sys.exit(0)
     from scipy.spatial import ConvexHull as _CH
     HULLS = {LLF: _CH(np.vstack([m_[0] for m_ in _lm]) + np.array([0, 0, 0.0584])).equations, LRF: _CH(np.vstack([m_[0] for m_ in _rm]) + np.array([0, 0, 0.0584])).equations}
     def pen():
