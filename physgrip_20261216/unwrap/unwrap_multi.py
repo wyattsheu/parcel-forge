@@ -1556,12 +1556,13 @@ if a.float_grip:
             if th_ >= a.fg_lift_deg: break
             ax_ = e2ax/np.linalg.norm(e2ax); K_ = np.array([[0, -ax_[2], ax_[1]], [ax_[2], 0, -ax_[0]], [-ax_[1], ax_[0], 0]])
             def _rot(an): return np.eye(3) + math.sin(an)*K_ + (1 - math.cos(an))*K_ @ K_
-            dR_ = _rot(math.radians(a.fg_arc_step))
-            if ang2(pv_ + dR_ @ (pc_ - pv_), pv_) < th_: dR_ = _rot(-math.radians(a.fg_arc_step))
+            stp_ = a.fg_arc_step if th_ < 38.0 else 1.0                              # fine steps near the top (r21: the edge dropped all at once between 43 and 45 deg)
+            dR_ = _rot(math.radians(stp_))
+            if ang2(pv_ + dR_ @ (pc_ - pv_), pv_) < th_: dR_ = _rot(-math.radians(stp_))
             e2_ = g2.go(h2(pv_ + dR_ @ (pc_ - pv_), g2.CMD[:3, :3]), v=0.01, w=math.radians(20), settle=0.1)
             Pn_ = sheet_pts(); th_e = float(np.median([ang2(Pn_[q_], Pn_[near2].mean(0) + e2ax*((Pn_[q_] - Pn_[near2].mean(0)) @ e2ax)) for q_ in eids2]))
             ARC2.append(dict(tip_deg=round(ang2(tip2(), pv_), 1), edge_deg=round(th_e, 1), rise_mm=round(float((Pn_[vs_, 2] - Pw0_[vs_, 2])*1000), 1), err=[round(e2_[0], 1), round(e2_[1], 1)], cmax=dict(FCMAX)))
-            if ang2(tip2(), pv_) - th_e > 6.0:                                   # edge starting to lag: step back once and stop here (two_plan_r2: pushing on lost the edge, 7 mm left)
+            if ang2(tip2(), pv_) - th_e > (6.0 if th_ < 38.0 else 3.0):          # edge starting to lag: step back once and stop here (two_plan_r2: pushing on lost the edge, 7 mm left)
                 g2.go(h2(pc_, g2.CMD[:3, :3]), v=0.01, w=math.radians(20), settle=0.2); SUP["arc_stopped"] = ARC2[-1]; break
         if a.fg_sup_lean != 0.0:                                          # lean the support hand sideways (about the out axis through its tip) so its palm clears the pinch side (r31/r35: 14-16k planner rejections on the support hand)
             LEAN = []; ax_ = out2/np.linalg.norm(out2); K_ = np.array([[0, -ax_[2], ax_[1]], [ax_[2], 0, -ax_[0]], [-ax_[1], ax_[0], 0]])
