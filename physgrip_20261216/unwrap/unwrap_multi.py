@@ -36,7 +36,7 @@ ap.add_argument("--bend", type=float, default=12000.0, help="omniphysics:surface
 ap.add_argument("--density", type=float, default=25.0, help="kg/m3; x 4 mm = 0.1 kg/m2 (volwrap)"); ap.add_argument("--fric", type=float, default=0.8)
 ap.add_argument("--ro", type=float, default=0.002, help="restOffset = half thickness"); ap.add_argument("--co", type=float, default=0.006)
 ap.add_argument("--maxvel", type=float, default=-1.0, help="maxLinearVelocity; <0 = contactOffset*hz (NVIDIA SurfaceDeformableDemo rule)")
-ap.add_argument("--iters", type=int, default=64); ap.add_argument("--ho_skip_full", type=int, default=0, help="1 = end the handover when every early check found 0 (no long full plan)"); ap.add_argument("--slide_sign", type=int, default=1, help="-1 = slide along the edge away from its middle"); ap.add_argument("--sup_release", default="lower", choices=["lower", "open_back"], help="how the support hand lets go after a verified pinch"); ap.add_argument("--ho_attempts", type=int, default=1, help="pinch attempts: after an empty close, back out and re-plan on the live state"); ap.add_argument("--swap_arms", type=int, default=0, help="1 = LEFT arm lifts/supports, RIGHT arm pinches (role swap)"); ap.add_argument("--pen_trace", type=int, default=0, help="1 = every 0.05 s: signed distance of every sheet vertex/triangle centroid to the convex hull of each RIGHT finger mesh at its live link pose (negative = mid-surface inside the finger)"); ap.add_argument("--selfcol", type=int, default=1); ap.add_argument("--selfcol_filt", type=float, default=0.006)
+ap.add_argument("--iters", type=int, default=64); ap.add_argument("--fb_peel", type=int, default=0, help="1 = closed-loop peel arc (live hinge, unloaded radius, slip/area per 3 deg step, pause/back-off/recover)"); ap.add_argument("--fb_close", type=int, default=0, help="1 = closed-loop pinch close (crease/codex_feedback.EdgeClose)"); ap.add_argument("--ho_skip_full", type=int, default=0, help="1 = end the handover when every early check found 0 (no long full plan)"); ap.add_argument("--slide_sign", type=int, default=1, help="-1 = slide along the edge away from its middle"); ap.add_argument("--sup_release", default="lower", choices=["lower", "open_back"], help="how the support hand lets go after a verified pinch"); ap.add_argument("--ho_attempts", type=int, default=1, help="pinch attempts: after an empty close, back out and re-plan on the live state"); ap.add_argument("--swap_arms", type=int, default=0, help="1 = LEFT arm lifts/supports, RIGHT arm pinches (role swap)"); ap.add_argument("--pen_trace", type=int, default=0, help="1 = every 0.05 s: signed distance of every sheet vertex/triangle centroid to the convex hull of each RIGHT finger mesh at its live link pose (negative = mid-surface inside the finger)"); ap.add_argument("--selfcol", type=int, default=1); ap.add_argument("--selfcol_filt", type=float, default=0.006)
 ap.add_argument("--lin_damp", type=float, default=0.6)
 # task
 ap.add_argument("--bite", type=float, default=0.030, help="fingertip goes this far in from the sheet edge (m)")
@@ -795,7 +795,7 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
-DRIVER_VERSION = "multi-v22 (2026-12-23: --ho_skip_full) <- multi-v21 (2026-12-23: open_back retreats along the direction that lowers joint 2 most) <- multi-v20 (2026-12-22: --slide_sign; whole-pose exclusion on path rejects) <- multi-v19 (2026-12-22: light arm-arm contact / pinch-arm runaway while moving in rejects the candidate (support kept) instead of ending; phase labels; clearance-first sort) <- multi-v18 (2026-12-22: --sup_release open_back for a support arm near its joint limit) <- multi-v17 (2026-12-22: candidates sorted by off-normal on every attempt; result label after exhausted retries; support links in the lift-only dump) <- multi-v16 (2026-12-22: full grip verification inside the attempt loop; any failed grip -> open, back out with the support kept, next candidate from the same snapshot) <- multi-v15 (2026-12-22: support-arm runaway guard during the handover; support joint margins logged after the climb) <- multi-v14 (2026-12-22: --ho_attempts: empty close -> back out, re-plan without the failed candidate) <- multi-v13 (2026-12-22: v12 + --swap_arms role swap + --pen_trace finger-mesh penetration trace) <- multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)"
+DRIVER_VERSION = "multi-v25 (2026-12-23: fb_close tracks vt + 4 neighbours at its initial depth, no forced close on controller exit, per-tick gap/force/area) <- multi-v24 (2026-12-23: --fb_peel closed-loop peel) <- multi-v23 (2026-12-23: --fb_close closed-loop pinch close) <- multi-v22 (2026-12-23: --ho_skip_full) <- multi-v21 (2026-12-23: open_back retreats along the direction that lowers joint 2 most) <- multi-v20 (2026-12-22: --slide_sign; whole-pose exclusion on path rejects) <- multi-v19 (2026-12-22: light arm-arm contact / pinch-arm runaway while moving in rejects the candidate (support kept) instead of ending; phase labels; clearance-first sort) <- multi-v18 (2026-12-22: --sup_release open_back for a support arm near its joint limit) <- multi-v17 (2026-12-22: candidates sorted by off-normal on every attempt; result label after exhausted retries; support links in the lift-only dump) <- multi-v16 (2026-12-22: full grip verification inside the attempt loop; any failed grip -> open, back out with the support kept, next candidate from the same snapshot) <- multi-v15 (2026-12-22: support-arm runaway guard during the handover; support joint margins logged after the climb) <- multi-v14 (2026-12-22: --ho_attempts: empty close -> back out, re-plan without the failed candidate) <- multi-v13 (2026-12-22: v12 + --swap_arms role swap + --pen_trace finger-mesh penetration trace) <- multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)"
 class CandReject(Exception): pass
 RJ = [False]
 class StageEnd(Exception):
@@ -1065,7 +1065,33 @@ def flap_stage(flap, lift_v):
                 except Exception: fL0 = np.zeros(2)
                 gcl_ = a.ho_close if a.ho_close > 0 else a.g_close
                 HPHASE[0] = "left_close"
-                fingers_L(gcl_, 1.5, Tr=TRh); HOLD_L[0] = TLg; step(int(0.5/DT), TRh); cpoll()
+                FB_FAIL = None
+                if a.fb_close:                                             # closed-loop close (Codex EdgeClose) on ONE small patch: planned vertex vt + its 1-ring; target = its initial local depth, centred in x/y
+                    from codex_feedback import EdgeClose
+                    patch_ = np.array([k2_ for k2_ in (vt, vt - 1, vt + 1, vt - Gl, vt + Gl) if 0 <= k2_ < len(Ps_)])          # planned vertex + 4 grid neighbours
+                    T0c_ = hand_T_L(); loc0_ = np.median((sheet_pts()[patch_] - T0c_[:3, 3]) @ T0c_[:3, :3], axis=0)
+                    ec_ = EdgeClose(T0c_, patch_, np.array([0.0, 0.0, float(loc0_[2])]), gcl_/1000.0)
+                    qcmd_ = float(TGT_L[IF_L].mean()); FBC = []; st_ = "timeout"; reached_ = False
+                    for k_ in range(int(6.0/0.05)):
+                        cm_ = ec_.update(sheet_pts(), hand_T_L(), qpos_L()[IF_L], qcmd_)
+                        qn_ = qpos_L()[IF_L]
+                        try: fq_ = tn(armL.get_dof_projected_joint_forces()).reshape(-1)[IF_L]
+                        except Exception: fq_ = np.zeros(2)
+                        pa_ = _pad_state(sheet_pts(), TRI, hand_T_L(), float(qn_[0]), float(qn_[1]))["area_mm2"]
+                        FBC.append([round(k_*0.05, 2), cm_.status] + [round(float(x)*1000, 2) for x in cm_.error] + [round(qcmd_*1000, 2), round(float((qn_[0] + qn_[1] - 2*QOFF)*1000), 2)]
+                                   + [round(float(x), 3) for x in fq_] + [round(float(pa_), 1)])
+                        if cm_.status in ("patch_lost", "corridor_limit", "invalid_state"): st_ = cm_.status; break
+                        HOLD_L[0] = cm_.hand; qcmd_ = cm_.next_q; TGT_L[IF_L] = qcmd_; step(int(0.05/DT), TRh); cpoll()
+                        if qcmd_ <= gcl_/1000.0 + 1e-6 and cm_.status == "close": st_ = "reached"; reached_ = True; break
+                    if reached_:
+                        step(int(0.5/DT), TRh); cpoll(); TLg = hand_T_L(); HOLD_L[0] = TLg       # hold only when the closing target was actually reached
+                    else:
+                        FB_FAIL = "fb_close_" + st_; HOLD_L[0] = hand_T_L()                     # no forced full close: explicit failure -> open / back out / retry below
+                    HO.setdefault("fb_close", []).append(dict(attempt=att_, patch=patch_.tolist(), ticks=len(FBC), end=st_, n_recenter=sum(1 for r_ in FBC if r_[1] == "recenter"), trace=FBC,
+                                                              cols="t, status, err x/y/z mm (hand frame), q cmd mm, gap mm, finger force N x2, pad area mm2"))
+                    P("FB_CLOSE attempt %d: %d ticks, end %s, recenter %d" % (att_, len(FBC), st_, HO["fb_close"][-1]["n_recenter"]))
+                else:
+                    fingers_L(gcl_, 1.5, Tr=TRh); HOLD_L[0] = TLg; step(int(0.5/DT), TRh); cpoll()
                 qL = qpos_L()[IF_L]; gapL = float((qL[0] + qL[1] - 2*QOFF)*1000); gapE = 2*(gcl_/1000.0 - QOFF)*1000
                 try: fL = tn(armL.get_dof_projected_joint_forces()).reshape(-1)[IF_L]
                 except Exception: fL = np.zeros(2)
@@ -1079,6 +1105,7 @@ def flap_stage(flap, lift_v):
                 GV = dict(attempt=att_, v=f["v"], bite_mm=f["bite_mm"], off_normal=f["off_normal"], el=f["el"], hd=f["hd"], between_before=HO["between_before_close"], n_pinched=int(len(pin)),
                           gap_mm=round(gapL, 2), gap_empty_mm=round(gapE, 2), f_N=fL.round(3).tolist(), pad_area_mm2=round(float(ps0_["area_mm2"]), 1))
                 ok_g = len(pin) >= 2 and min(abs(float(fL[0])), abs(float(fL[1]))) >= 0.3 and gapL >= gapE + 0.3 and ps0_["area_mm2"] >= 10.0
+                if FB_FAIL: ok_g = False; GV["fb_fail"] = FB_FAIL
                 if ok_g:                                                     # 3 mm follow with the pinch hand; the support hand stays where it is
                     P3 = sheet_pts()[pin].copy(); T3 = hand_T_L(); T3[2, 3] += 0.003; go_L(T3, speed=0.01, settle=0.3, Tr=TRh)
                     Pn3_ = sheet_pts()[pin]; fol = float(np.median(Pn3_[:, 2] - P3[:, 2])*1000)
@@ -1161,7 +1188,31 @@ def flap_stage(flap, lift_v):
         piv = fold_ + ehat_*((pin_c - fold_) @ ehat_); HO["hinge"] = piv.round(4).tolist(); r0 = pin_c - piv
         R0 = math.hypot(r0 @ uo_, r0[2])*a.ho_arc_r
         th0 = math.atan2(r0[2], -(r0 @ uo_)); ARC = []; lost = None                 # angle measured from the inward horizontal (pinch side) toward up and over
-        for k_ in range(1, 400):
+        if a.fb_peel:                                                    # closed-loop peel: live hinge + radius 2 mm inside the measured fold-to-pinch distance (unload), 3 deg steps, slip/area watched each step
+            from codex_feedback import patch_slip
+            T_s = hand_T_L(); ref_ = (sheet_pts()[pin] - T_s[:3, 3]) @ T_s[:3, :3]; slip_prev = np.zeros(3); th = th0; dth = math.radians(3.0); fails = 0
+            while math.degrees(th) < a.ho_arc_deg and len(ARC) < 120:
+                Pl_ = sheet_pts(); Th_ = hand_T_L(); pc_ = Th_[:3, 3] + Th_[:3, 2]*TIP
+                fl_ = Pl_[near_ if len(near_) else fold_rows].mean(0); pv_ = fl_ + ehat_*((pc_ - fl_) @ ehat_)
+                rr_ = pc_ - pv_; Rl_ = math.hypot(rr_ @ uo_, rr_[2]); Rc_ = max(0.02, Rl_ - 0.002)
+                thn = th + dth; tgt = pv_ - uo_*Rc_*math.cos(thn) + np.array([0, 0, Rc_*math.sin(thn)]); T_ = Th_.copy(); T_[:3, 3] = tgt - T_[:3, 2]*TIP
+                e_ = go_L(T_, speed=0.01, settle=0.15); cpoll()
+                if CMAX["L"] > 20.0: ho_end("left_hard_contact_on_arc", arc=ARC, cmax=dict(CMAX))
+                sl_ = patch_slip(sheet_pts(), pin, hand_T_L(), ref_); dsl_ = float(np.linalg.norm(sl_ - slip_prev)); s_ = lpad()
+                row_ = dict(deg=round(math.degrees(thn), 1), R_live_mm=round(Rl_*1000, 1), ik=[round(e_[0], 1), round(e_[1], 1)], pad_area_mm2=s_["area_mm2"], gap_mm=s_["gap_mm"],
+                            slip_mm=round(float(np.linalg.norm(sl_))*1000, 2), step_slip_mm=round(dsl_*1000, 2), exposure=round(mug_vis(sheet_pts()), 1))
+                if s_["area_mm2"] < 10.0 or dsl_ > 0.0015 or e_[0] > 15:                         # unstable: stop, back off half a step, settle, re-check
+                    T_b = hand_T_L().copy(); tb_ = pv_ - uo_*Rc_*math.cos(th + dth*0.5) + np.array([0, 0, Rc_*math.sin(th + dth*0.5)]); T_b[:3, 3] = tb_ - T_b[:3, 2]*TIP
+                    go_L(T_b, speed=0.005, settle=0.4); cpoll(); s2_ = lpad(); sl2_ = patch_slip(sheet_pts(), pin, hand_T_L(), ref_)
+                    row_["recover"] = dict(area_mm2=s2_["area_mm2"], slip_mm=round(float(np.linalg.norm(sl2_))*1000, 2)); ARC.append(row_)
+                    if s2_["area_mm2"] >= 10.0 and float(np.linalg.norm(sl2_ - sl_)) < 0.0005:
+                        fails += 1; th = th + dth*0.5; dth = max(math.radians(1.0), dth*0.5); slip_prev = sl2_
+                        if fails <= 2: continue
+                    lost = row_; break
+                ARC.append(row_); th = thn; slip_prev = sl_
+                if dth < math.radians(3.0) and dsl_ < 0.0005: dth = min(math.radians(3.0), dth*1.5)         # stable again: grow the step back
+            HO["arc_mode"] = "feedback"
+        for k_ in (range(1, 400) if not a.fb_peel else []):
             th = th0 + math.radians(5.0)*k_
             if math.degrees(th) > a.ho_arc_deg: break
             tgt = piv - uo_*R0*math.cos(th) + np.array([0, 0, R0*math.sin(th)]); T_ = hand_T_L().copy(); T_[:3, 3] = tgt - T_[:3, 2]*TIP
@@ -1171,7 +1222,7 @@ def flap_stage(flap, lift_v):
             if held_ < 10.0: lost = ARC[-1]; break
             if e_[0] > 15: lost = dict(ik_fail=ARC[-1]); break
             if CMAX["L"] > 20.0: ho_end("left_hard_contact_on_arc", arc=ARC, cmax=dict(CMAX))
-        HO["arc"] = ARC[::3] + ARC[-1:]; HO["arc_lost"] = lost
+        HO["arc"] = ARC if a.fb_peel else ARC[::3] + ARC[-1:]; HO["arc_lost"] = lost
         # over the wall lip (offline replay: the arc past ~100 deg runs into the -x lid): up 40 mm, out 60 mm toward -x above the lid, lower to lay_z
         LIP = []
         if lost is None:
