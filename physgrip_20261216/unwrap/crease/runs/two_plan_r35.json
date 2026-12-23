@@ -1,0 +1,182 @@
+{
+ "mode": "float_gripper",
+ "args": {
+  "v": -1,
+  "el": 30.0,
+  "open_mm": 14.0,
+  "dz_mm": 0.0,
+  "bite_mm": 8.0,
+  "close_mm": 6.5
+ },
+ "mug0": [
+  0.3019,
+  0.0134,
+  0.8806
+ ],
+ "v": 5005,
+ "out": [
+  0.999,
+  0.043,
+  0.0
+ ],
+ "d": [
+  -0.865,
+  -0.037,
+  -0.5
+ ],
+ "c": [
+  -0.5,
+  -0.022,
+  0.866
+ ],
+ "cover_before": {
+  "j35": 47.4,
+  "j0": 52.6,
+  "i0": 0.0,
+  "i35": 0.0,
+  "middle": 0.0
+ },
+ "exposure_before": 0.0,
+ "park_g1": [
+  0.5586504223463307,
+  0.00024397722921126847
+ ],
+ "support": {
+  "v": 4987,
+  "go": [
+   [
+    0.1832667617198706,
+    0.14834680005527875
+   ],
+   [
+    0.21579547272698088,
+    0.003884069068697054
+   ],
+   [
+    0.3660402079885184,
+    0.0
+   ],
+   [
+    0.3909875780789414,
+    0.0034786944946249036
+   ]
+  ],
+  "rise_after_insert_mm": 11.6,
+  "engage": [
+   {
+    "try_": 0,
+    "rise_at_10mm": 21.6
+   }
+  ],
+  "rise_after_up_mm": 33.1,
+  "arc": [
+   {
+    "tip_deg": 29.1,
+    "edge_deg": 38.9,
+    "rise_mm": 34.8,
+    "err": [
+     0.7,
+     0.0
+    ],
+    "cmax": {
+     "mug": 0.0,
+     "box": 0.0,
+     "fxp": 0.0,
+     "fxn": 0.0,
+     "fyp": 0.0,
+     "fyn": 0.0,
+     "g2_lf": 0.0,
+     "g2_rf": 0.0,
+     "g2_hand": 0.0
+    }
+   },
+   {
+    "tip_deg": 33.7,
+    "edge_deg": 41.0,
+    "rise_mm": 39.8,
+    "err": [
+     0.7,
+     0.0
+    ],
+    "cmax": {
+     "mug": 0.0,
+     "box": 0.0,
+     "fxp": 0.0,
+     "fxn": 0.0,
+     "fyp": 0.0,
+     "fyn": 0.0,
+     "g2_lf": 0.0,
+     "g2_rf": 0.0,
+     "g2_hand": 0.0
+    }
+   },
+   {
+    "tip_deg": 38.3,
+    "edge_deg": 43.0,
+    "rise_mm": 43.3,
+    "err": [
+     0.6,
+     0.0
+    ],
+    "cmax": {
+     "mug": 0.0,
+     "box": 0.0,
+     "fxp": 0.0,
+     "fxn": 0.0,
+     "fyp": 0.0,
+     "fyn": 0.0,
+     "g2_lf": 0.0,
+     "g2_rf": 0.0,
+     "g2_hand": 0.0
+    }
+   },
+   {
+    "tip_deg": 41.1,
+    "edge_deg": 43.7,
+    "rise_mm": 44.0,
+    "err": [
+     0.6,
+     0.0
+    ],
+    "cmax": {
+     "mug": 0.0,
+     "box": 0.0,
+     "fxp": 0.0,
+     "fxn": 0.0,
+     "fyp": 0.0,
+     "fyn": 0.0,
+     "g2_lf": 0.0,
+     "g2_rf": 0.0,
+     "g2_hand": 0.0
+    }
+   }
+  ],
+  "rise_final_mm": 44.0,
+  "pinch_candidates": [
+   {
+    "v": 4980,
+    "dcol": -7,
+    "rise": 18.8,
+    "tilt": 50.5
+   },
+   {
+    "v": 4981,
+    "dcol": -6,
+    "rise": 24.4,
+    "tilt": 60.0
+   }
+  ],
+  "planner": {
+   "n_feasible": 0,
+   "rejections": {
+    "hits_right_hand": 14126,
+    "carton_finger": 1364,
+    "off_normal_above_cap": 930,
+    "carton_hand": 835,
+    "sheet_strike": 325,
+    "normal_along_approach": 65
+   }
+  }
+ },
+ "result": "no_steep_pinch_target_beside_support"
+}
