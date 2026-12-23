@@ -1,8 +1,8 @@
 #!/bin/bash
 # TWO free blue grippers + collision-checked pinch target from handover_plan3 (two_b12: hand-picked target 4 cm from the support jammed gripper 1 into gripper 2, 150-172 mm error).  Was: TWO free blue grippers (same model): gripper 2 props the j35 edge at v4987 (proven: 30 mm up + 55-deg vertical-hand arc), gripper 1 pinches the steep raised patch 6-14 columns away
 # (closing axis = live local normal, fingers enter from the edge, live re-centring), full grip check, then the support lets go, lift 50 mm + 2 s hold, carry, release. No video screen first.
-cd "$(dirname "$0")/../..
-while pgrep -f run_two_plan3.sh > /dev/null; do sleep 30; done"
+cd "$(dirname "$0")/../.."
+while pgrep -f run_two_plan3.sh > /dev/null; do sleep 30; done
 
 PY=/isaac-sim/test_scripts/isaacsim6/python6.sh; R=unwrap/crease/runs
 COMMON="--young 5e6 --bend 30 --fold_memory 0 --init_npz $R/d0_A.npz --refine 2 --settle 1 --maxdepen 20 --float_grip 1 --fg_two 1 --fg_anchor 0.30,0.0,1.20 --fg_anchor2 0.30,-0.15,1.45 --fg_v2 4987 --fg_up 30 --fg_lift_deg 55 --fg_arc_step 2 --fg_open 14 --fg_dz 0 --fg_close 6.5"
