@@ -1,0 +1,310 @@
+{
+ "mode": "float_gripper",
+ "args": {
+  "v": -1,
+  "el": 30.0,
+  "open_mm": 14.0,
+  "dz_mm": 0.0,
+  "bite_mm": 8.0,
+  "close_mm": 6.5
+ },
+ "mug0": [
+  0.3019,
+  0.0134,
+  0.8806
+ ],
+ "v": 4990,
+ "out": [
+  0.999,
+  0.04,
+  0.0
+ ],
+ "d": [
+  -0.612,
+  -0.354,
+  -0.707
+ ],
+ "c": [
+  0.693,
+  -0.67,
+  -0.265
+ ],
+ "cover_before": {
+  "j35": 48.8,
+  "j0": 51.2,
+  "i0": 0.0,
+  "i35": 0.0,
+  "middle": 0.0
+ },
+ "exposure_before": 0.0,
+ "park_g1": [
+  0.5586504223463307,
+  0.00024397722921126847
+ ],
+ "support": {
+  "v": 4987,
+  "go": [
+   [
+    0.18257148223743866,
+    0.14836297425905107
+   ],
+   [
+    0.2152537504185024,
+    0.0
+   ],
+   [
+    0.3658746497804233,
+    0.0
+   ],
+   [
+    0.3909113113040977,
+    0.0036579405313363744
+   ]
+  ],
+  "rise_after_insert_mm": 12.5,
+  "engage": [
+   {
+    "try_": 0,
+    "rise_at_10mm": 22.4
+   }
+  ],
+  "rise_after_up_mm": 33.1,
+  "arc": [
+   {
+    "tip_deg": 29.0,
+    "edge_deg": 36.6,
+    "rise_mm": 34.5,
+    "err": [
+     0.7,
+     0.0
+    ],
+    "cmax": {
+     "mug": 0.0,
+     "box": 0.0,
+     "fxp": 0.0,
+     "fxn": 0.0,
+     "fyp": 0.0,
+     "fyn": 0.0,
+     "g2_lf": 0.0,
+     "g2_rf": 0.0,
+     "g2_hand": 0.0
+    }
+   },
+   {
+    "tip_deg": 33.7,
+    "edge_deg": 38.0,
+    "rise_mm": 36.7,
+    "err": [
+     0.7,
+     0.0
+    ],
+    "cmax": {
+     "mug": 0.0,
+     "box": 0.0,
+     "fxp": 0.0,
+     "fxn": 0.0,
+     "fyp": 0.0,
+     "fyn": 0.0,
+     "g2_lf": 0.0,
+     "g2_rf": 0.0,
+     "g2_hand": 0.0
+    }
+   },
+   {
+    "tip_deg": 38.3,
+    "edge_deg": 40.1,
+    "rise_mm": 38.9,
+    "err": [
+     0.6,
+     0.0
+    ],
+    "cmax": {
+     "mug": 0.0,
+     "box": 0.0,
+     "fxp": 0.0,
+     "fxn": 0.0,
+     "fyp": 0.0,
+     "fyn": 0.0,
+     "g2_lf": 0.0,
+     "g2_rf": 0.0,
+     "g2_hand": 0.0
+    }
+   },
+   {
+    "tip_deg": 42.8,
+    "edge_deg": 42.8,
+    "rise_mm": 42.0,
+    "err": [
+     0.6,
+     0.0
+    ],
+    "cmax": {
+     "mug": 0.0,
+     "box": 0.0,
+     "fxp": 0.0,
+     "fxn": 0.0,
+     "fyp": 0.0,
+     "fyn": 0.0,
+     "g2_lf": 0.0,
+     "g2_rf": 0.0,
+     "g2_hand": 0.0
+    }
+   },
+   {
+    "tip_deg": 47.1,
+    "edge_deg": 47.1,
+    "rise_mm": 47.0,
+    "err": [
+     0.6,
+     0.0
+    ],
+    "cmax": {
+     "mug": 0.0,
+     "box": 0.0,
+     "fxp": 0.0,
+     "fxn": 0.0,
+     "fyp": 0.0,
+     "fyn": 0.0,
+     "g2_lf": 0.0,
+     "g2_rf": 0.0,
+     "g2_hand": 0.0
+    }
+   },
+   {
+    "tip_deg": 51.7,
+    "edge_deg": 50.9,
+    "rise_mm": 50.7,
+    "err": [
+     0.6,
+     0.0
+    ],
+    "cmax": {
+     "mug": 0.0,
+     "box": 0.0,
+     "fxp": 0.0,
+     "fxn": 0.0,
+     "fyp": 0.0,
+     "fyn": 0.0,
+     "g2_lf": 0.0,
+     "g2_rf": 0.0,
+     "g2_hand": 0.0
+    }
+   },
+   {
+    "tip_deg": 56.0,
+    "edge_deg": 54.8,
+    "rise_mm": 54.3,
+    "err": [
+     0.6,
+     0.0
+    ],
+    "cmax": {
+     "mug": 0.0,
+     "box": 0.0,
+     "fxp": 0.0,
+     "fxn": 0.0,
+     "fyp": 0.0,
+     "fyn": 0.0,
+     "g2_lf": 0.0,
+     "g2_rf": 0.0,
+     "g2_hand": 0.0
+    }
+   },
+   {
+    "tip_deg": 56.0,
+    "edge_deg": 54.8,
+    "rise_mm": 54.3,
+    "err": [
+     0.6,
+     0.0
+    ],
+    "cmax": {
+     "mug": 0.0,
+     "box": 0.0,
+     "fxp": 0.0,
+     "fxn": 0.0,
+     "fyp": 0.0,
+     "fyn": 0.0,
+     "g2_lf": 0.0,
+     "g2_rf": 0.0,
+     "g2_hand": 0.0
+    }
+   }
+  ],
+  "rise_final_mm": 54.3,
+  "pinch_candidates": [
+   {
+    "v": 4976,
+    "dcol": -11,
+    "rise": 15.4,
+    "tilt": 46.7
+   },
+   {
+    "v": 4977,
+    "dcol": -10,
+    "rise": 18.7,
+    "tilt": 41.1
+   },
+   {
+    "v": 4978,
+    "dcol": -9,
+    "rise": 22.8,
+    "tilt": 40.6
+   },
+   {
+    "v": 4979,
+    "dcol": -8,
+    "rise": 27.5,
+    "tilt": 46.9
+   },
+   {
+    "v": 4980,
+    "dcol": -7,
+    "rise": 33.2,
+    "tilt": 56.9
+   },
+   {
+    "v": 4981,
+    "dcol": -6,
+    "rise": 39.0,
+    "tilt": 65.8
+   }
+  ],
+  "planner": {
+   "n_feasible": 7,
+   "rejections": {
+    "hits_right_hand": 18151,
+    "carton_hand": 1224,
+    "sheet_strike": 1021,
+    "carton_finger": 967,
+    "off_normal_above_cap": 840,
+    "normal_along_approach": 36
+   }
+  }
+ },
+ "pinch_target": {
+  "v": 4990,
+  "rise_mm": 33.7,
+  "tilt": 73,
+  "el": 45,
+  "hd": 210,
+  "off_normal": 2,
+  "bite_mm": 5.0,
+  "q_open_mm": 15.0,
+  "right_clear_mm": 12.6
+ },
+ "result": "aborted_hard_contact",
+ "contact_max": {
+  "mug": 0.0,
+  "box": 0.0,
+  "fxp": 0.0,
+  "fxn": 0.0,
+  "fyp": 0.0,
+  "fyn": 0.0,
+  "g2_lf": 0.0,
+  "g2_rf": 0.0,
+  "g2_hand": 32.307822378019
+ },
+ "mug_move_mm": 5.35,
+ "t_abort": 42.158
+}

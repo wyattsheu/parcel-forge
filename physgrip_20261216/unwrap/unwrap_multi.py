@@ -1595,7 +1595,7 @@ if a.float_grip:
             _qn = os.path.splitext(OUTP)[0] + "_fgplan.npz"; _qj = os.path.splitext(OUTP)[0] + "_fgplan.json"; T2_ = g2.T()
             np.savez_compressed(_qn, P=sheet_pts(), P_before=Pw0_, tri=TRI, G=Gf_, TR=T2_, qR=g2.q(), IF=np.array([0, 1]), v=int(vs_), mug=mug_T(), mug0=_M0)
             _env = dict(os.environ, RCLEAR="0.006", HD_STEP="30", DI_MAX="16", DI_SKIP="1", DI_BOTH="1", EL_LIST="45,55,65,75", FLAP="j35", Q_CLOSE=str(a.fg_close), Q_OPEN_LIST="15,19,20.6",
-                        OFF_MAX="35", RARM="0", LARM="0")
+                        OFF_MAX="35", RARM="0", LARM="0", SUP_MM="160")
             _h = os.path.dirname(os.path.abspath(__file__))
             _rc = subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_h, "crease", "handover_plan3.py"), _qn, os.path.join(_h, "crease", "runs", "d0_A_scene.npz"),
                                   os.path.join(_h, "crease", "runs", "d0_A.npz"), _qj], env=_env, stdout=open(_qj + ".log", "w"), stderr=subprocess.STDOUT, timeout=1800)
@@ -1697,6 +1697,7 @@ if a.float_grip:
         else:
             fingers_to(a.fg_open, 0.5)
             approach_back = max(0.025, (a.fg_gather + 12) / 1000) if a.fg_gather is not None else 0.06
+            if a.fg_two and a.fg_plan: approach_back = 0.16                     # come in along the planned approach line from 160 mm back (checked by the planner with SUP_MM 160)
             Hhi = hand_at(tip_target(), approach_back); Hhi[2, 3] += 0.10; R_["go_high"] = fgo(Hhi, v=0.10, w=math.radians(90 if a.fg_gather is not None else 30))
             def fdiag(tag_):                                                     # joint-space tracking vs pose mismatch: target dofs, actual dofs, anchor link position, hand pose error
                 q_ = tn(fgv.get_dof_positions()).reshape(-1); La_ = tn(fgv.get_link_transforms()).reshape(-1, 7)

@@ -108,13 +108,14 @@ for di in _DIS:
                             if np.sign((fa - pe) @ n) == np.sign((fb - pe) @ n): R_("no_straddle"); continue
                             B = body(qo); bad = None
 
-                            for s in np.linspace(0.10, 0.0, 11):                                   # the driver starts this straight line at the pre-pose 100 mm back (was checked from 60 mm only; sw_v4987_r1 finger hit the mug at 271 N before reaching the checked part)
+                            _LM = max(0.10, float(os.environ.get("SUP_MM", "60"))/1000.0)
+                            for s in np.linspace(_LM, 0.0, int(round(_LM*100)) + 1):          # free grippers: the whole approach line from SUP_MM back is checked (two_plan_r51/r53 hit the support palm coming in)                                   # the driver starts this straight line at the pre-pose 100 mm back (was checked from 60 mm only; sw_v4987_r1 finger hit the mug at 271 N before reaching the checked part)
                                 W = (Rh @ B.T).T + H - d*s
                                 dm_ = kdm.query(W, distance_upper_bound=0.004)[0]
                                 if dm_.min() < 0.004: bad = "mug_" + ("finger" if dm_[:NF].min() < 0.004 else "hand"); break
                                 ic = in_cubes(W)
                                 if ic.any(): bad = "carton_" + ("finger" if ic[:NF].any() else "hand"); break
-                                if s <= 0.0601 and kdr.query(W, distance_upper_bound=RCL)[0].min() < RCL: bad = "hits_right_hand"; break      # support hand/arm: last 60 mm (60-100 mm ran with 0 N in swt45 r2 / swt60 r1; the 100 mm extension rejected all of them); mug/carton: whole 100 mm
+                                if s <= float(os.environ.get("SUP_MM", "60"))/1000.0 + 1e-4 and kdr.query(W, distance_upper_bound=RCL)[0].min() < RCL: bad = "hits_right_hand"; break      # support hand/arm: last 60 mm (60-100 mm ran with 0 N in swt45 r2 / swt60 r1; the 100 mm extension rejected all of them); mug/carton: whole 100 mm
                                 dd, ii = kds.query(W, distance_upper_bound=0.004); hit = np.isfinite(dd)
                                 if hit.any():
                                     pts = SP[np.unique(ii[hit])]; Lh = (pts - (H - d*s)) @ Rh
