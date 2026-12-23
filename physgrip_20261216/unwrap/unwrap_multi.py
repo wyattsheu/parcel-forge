@@ -1501,7 +1501,10 @@ if a.float_grip:
             if th_ >= a.fg_lift_deg: break
             dR_ = rotax(e_ax, math.radians(a.fg_arc_step))
             if ang_(pv_ + dR_ @ (pc_ - pv_), pv_) < th_: dR_ = rotax(e_ax, -math.radians(a.fg_arc_step))
-            Tn_ = fT().copy(); Rn_ = CMD[0][:3, :3] if a.fg_arc_keep else dR_ @ CMD[0][:3, :3]; tn_ = pv_ + dR_ @ (pc_ - pv_);      # arc_keep: tip on the arc, hand stays vertical (palm not pre-swung toward the hinge before the roll) e2_ = fgo(hand_tip(tn_, Rn_), v=0.01, w=math.radians(20), settle=0.1)
+            # Keeping the wrist vertical still requires translating the tip.
+            Rn_ = CMD[0][:3, :3] if a.fg_arc_keep else dR_ @ CMD[0][:3, :3]
+            tn_ = pv_ + dR_ @ (pc_ - pv_)
+            e2_ = fgo(hand_tip(tn_, Rn_), v=0.01, w=math.radians(20), settle=0.1)
             Pn_ = sheet_pts(); th_e = float(np.median([ang_(Pn_[q_], Pn_[near_].mean(0) + e_ax*((Pn_[q_] - Pn_[near_].mean(0)) @ e_ax)) for q_ in eids_]))
             ARCS.append(dict(tip_deg=round(ang_(tipw(), pv_), 1), edge_deg=round(th_e, 1), err=[round(e2_[0], 1), round(e2_[1], 1)], rise_mm=round(float((Pn_[v_, 2] - Pw0_[v_, 2])*1000), 1), cmax=dict(FCMAX)))
             if ang_(tipw(), pv_) - th_e > 12.0: lost_s = "edge_left_the_tip"; break
