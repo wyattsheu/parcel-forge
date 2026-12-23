@@ -1776,7 +1776,9 @@ if a.float_grip:
         R_["pinch_target"] = {k: f_[k] for k in ("v", "rise_mm", "tilt", "el", "hd", "off_normal", "bite_mm", "q_open_mm", "right_clear_mm")}; P("FLOAT next pinch candidate %s" % R_["pinch_target"])
     lost = None
     if ok_ and a.fg_two:                                                  # hand-over: the support opens and backs away only after the pinch is verified; re-check the pinch
-        g2 = G2[0]; g2.fingers(40.0, 0.6); T_ = g2.CMD.copy(); T_[2, 3] += 0.06; g2.go(T_, v=0.02, settle=0.5)
+        g2 = G2[0]; g2.fingers(40.0, 0.6)                                       # the support props the sheet from BELOW: leave downward and outward, never up through it (diag r71: going up dragged the sheet 76 mm out of the pinch)
+        for dp_ in (np.array([0, 0, -0.015]), out2*0.040, np.array([0, 0, 0.08])):
+            T_ = g2.CMD.copy(); T_[:3, 3] += dp_; g2.go(T_, v=0.01, settle=0.3)
         ps2_ = _pad_state(sheet_pts(), TRI, fT(), *map(float, fq())); sl2_ = float(np.median(np.linalg.norm((sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3] - ((P3 if "P3" in dir() else sheet_pts()[pin]) - Th1[:3, 3]) @ Th1[:3, :3], axis=1))*1000)
         R_["after_support_release"] = dict(pad_area_mm2=round(float(ps2_["area_mm2"]), 1), slip_mm=round(sl2_, 2), f_N=ff().round(3).tolist(), q_mm=(fq()*1000).round(2).tolist())
         if ps2_["area_mm2"] < 10.0: ok_ = False; R_["lost"] = dict(during="support_release", **R_["after_support_release"])
