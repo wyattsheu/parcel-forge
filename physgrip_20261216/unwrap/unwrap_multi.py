@@ -1601,7 +1601,7 @@ if a.float_grip:
             _qn = os.path.splitext(OUTP)[0] + "_fgplan.npz"; _qj = os.path.splitext(OUTP)[0] + "_fgplan.json"; T2_ = g2.T()
             np.savez_compressed(_qn, P=sheet_pts(), P_before=Pw0_, tri=TRI, G=Gf_, TR=T2_, qR=g2.q(), IF=np.array([0, 1]), v=int(vs_), mug=mug_T(), mug0=_M0)
             _env = dict(os.environ, RCLEAR=str(a.fg_rclear), HD_STEP="30", DI_MAX="16", DI_SKIP="1", DI_BOTH="1", EL_LIST="45,55,65,75", FLAP="j35", Q_CLOSE=str(max(a.fg_close, 6.5)), Q_OPEN_LIST="15,19,20.6",
-                        OFF_MAX="35", RARM="0", LARM="0", SUP_MM="160")
+                        OFF_MAX="35", RARM="0", LARM="0", SUP_MM="160", CARTON_MARGIN=str(a.fg_rclear))
             _h = os.path.dirname(os.path.abspath(__file__))
             _rc = subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_h, "crease", "handover_plan3.py"), _qn, os.path.join(_h, "crease", "runs", "d0_A_scene.npz"),
                                   os.path.join(_h, "crease", "runs", "d0_A.npz"), _qj], env=_env, stdout=open(_qj + ".log", "w"), stderr=subprocess.STDOUT, timeout=1800)

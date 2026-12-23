@@ -61,15 +61,17 @@ kdr = cKDTree(WR)
 _BOX_INV = np.linalg.inv(cubes)
 _CORNERS = np.array([[x, y, z] for x in (-.5,.5) for y in (-.5,.5) for z in (-.5,.5)])
 _BOX_EXTENTS = np.asarray([_CORNERS @ m[:3,:3].T + m[:3,3] for m in cubes])
-_BOX_MIN = _BOX_EXTENTS.min(axis=1) - 1e-9
-_BOX_MAX = _BOX_EXTENTS.max(axis=1) + 1e-9
+_CM = float(os.environ.get("CARTON_MARGIN", "0"))                       # free grippers: carton / lid boxes inflated by this margin (the gripper body is sampled from visual meshes, its collider is a fuller convex hull; two_plan_r167 palm hit the +x lid)
+_BOX_MIN = _BOX_EXTENTS.min(axis=1) - 1e-9 - _CM
+_BOX_MAX = _BOX_EXTENTS.max(axis=1) + 1e-9 + _CM
+_BOX_HALF = np.array([0.5 + _CM/max(1e-9, np.linalg.norm(m[:3, k])) for m in cubes for k in range(3)]).reshape(len(cubes), 3)
 def in_cubes(X):
     hit = np.zeros(len(X), bool)
     for i, inv in enumerate(_BOX_INV):
         ids = np.flatnonzero(((X >= _BOX_MIN[i]) & (X <= _BOX_MAX[i])).all(axis=1))
         if ids.size:
             local = (inv @ np.c_[X[ids], np.ones(len(ids))].T).T[:, :3]
-            hit[ids] |= np.all(np.abs(local) <= .5, axis=1)
+            hit[ids] |= np.all(np.abs(local) <= _BOX_HALF[i], axis=1)
     return hit
 RCL = float(os.environ.get("RCLEAR", "0.006"))
 FLAP = os.environ.get("FLAP", "j35"); AX = "row" if FLAP in ("j0", "j35") else "col"; INW = -1 if FLAP in ("j35", "i35") else 1
