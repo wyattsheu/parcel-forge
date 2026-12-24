@@ -1513,6 +1513,8 @@ if a.float_grip:
         for i_ in (3, 5): q_[i_] += 2*math.pi*round((FT[J6][i_] - q_[i_])/(2*math.pi))            # stay on the branch nearest the current command (no 2 pi jumps)
         return q_
     CMD = [fT()]
+    if a.fg_state:                                                        # fgs_u1/u2: the dof read-back before the first step was stale (zeros) -> the drive pulled gripper 1 back to its anchor
+        FT[J6] = pose_to_q(_Tg1); FT[JF] = [float(_pk0["q_open_mm"])/1000.0, -float(_pk0["q_open_mm"])/1000.0]; CMD[0] = _Tg1.copy()       # (sweeping through the sheet); command the placed pose explicitly
     def fgo(T1, v=0.03, w=math.radians(30), settle=0.2):
         from scipy.spatial.transform import Rotation as _R, Slerp as _S
         T0 = CMD[0]; d_ = np.linalg.norm(T1[:3, 3] - T0[:3, 3]); ang_ = np.linalg.norm(_R.from_matrix(T1[:3, :3] @ T0[:3, :3].T).as_rotvec())
@@ -1554,7 +1556,9 @@ if a.float_grip:
             for k_ in range(1, n_ + 1): self.FT[self.JF] = q0_ + (qt_ - q0_)*k_/n_; fstep(1)
     if a.fg_two:
         P("FG2DIAG g1 dof at view creation %s" % np.round(FT, 4).tolist())
-        G2[0] = _FG2("/World/FloatGrip2", FG_ANCHOR2); P("FG2DIAG g1 dof after g2 view %s" % np.round(tn(fgv.get_dof_positions()).reshape(-1), 4).tolist())
+        G2[0] = _FG2("/World/FloatGrip2", FG_ANCHOR2)
+        if a.fg_state: G2[0].FT[G2[0].J6] = G2[0].p2q(_FS0["TR"]); _qf2 = float(np.mean(_FS0["qR"][np.array(_FS0["IF"])])); G2[0].FT[G2[0].JF] = [_qf2, -_qf2]; G2[0].CMD = _FS0["TR"].copy()
+        P("FG2DIAG placed-state targets set"); P("FG2DIAG g1 dof after g2 view %s" % np.round(tn(fgv.get_dof_positions()).reshape(-1), 4).tolist())
         fstep(1); P("FG2DIAG g1 dof after 1 step %s g2 %s" % (np.round(tn(fgv.get_dof_positions()).reshape(-1), 4).tolist(), np.round(tn(G2[0].v.get_dof_positions()).reshape(-1), 4).tolist()))
         fstep(int(0.2/DT)); G2[0].CMD = G2[0].T()
         if not np.isfinite(G2[0].CMD).all() or not np.isfinite(fT()).all():                  # two_b8: gripper 2 created overlapping the parked left FR3 hand -> NaN pose
@@ -1710,6 +1714,7 @@ if a.float_grip:
             f_ = json.load(open(a.fg_pick)); v_ = int(f_["v"]); d = np.array(f_["approach"], float); c = np.array(f_["closing"], float); Rg = np.c_[np.cross(c, d), c, d]
             a.fg_bite = float(f_["bite_mm"]); a.fg_open = float(f_["q_open_mm"]); out = -d; FEp = []; CAND = [1]; PLAN_PICK = f_
             R_.update(v=int(v_), d=d.round(3).tolist(), c=c.round(3).tolist(), pinch_target={k: f_[k] for k in ("v", "rise_mm", "tilt", "el", "hd", "off_normal", "bite_mm", "q_open_mm", "right_clear_mm")})
+            SUP["g1_err_mm"] = round(float(np.linalg.norm(fT()[:3, 3] - _Tg1[:3, 3])*1000), 2); SUP["g2_err_mm"] = round(float(np.linalg.norm(g2.T()[:3, 3] - _FS0["TR"][:3, 3])*1000), 2)
             P("FLOAT_FROM_STATE %s" % json.dumps(dict(SUP, pinch=R_["pinch_target"]), default=float))
         if not CAND:
             R_["result"] = "no_steep_pinch_target_beside_support"; json.dump(R_, open(OUTP, "w"), indent=1, default=float); LOG.close(); app.close(); sys.exit(0)

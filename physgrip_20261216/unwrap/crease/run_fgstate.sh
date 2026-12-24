@@ -3,7 +3,7 @@
 # condition only) with the pinch gripper at the r14 grasp pose (v4994, bite 10, off-normal 9 deg); close -> full grip check -> support unloads 1-2 mm per step (slip / area / forces /
 # penetration / support contact every step) -> lift to 50 mm, hold 2 s -> on to 150 mm -> carry over the hinge -> release 3 s. Short tests, no video.
 cd "$(dirname "$0")/../.."
-while pgrep -f "run_selfcol.sh" > /dev/null; do sleep 30; done
+while pgrep -f "dp_r4.json" > /dev/null; do sleep 30; done
 PY=/isaac-sim/test_scripts/isaacsim6/python6.sh; R=unwrap/crease/runs
 for u in 1.0 2.0; do
   GPU_SLOTS=1 ./gpu_run.sh timeout 2400 $PY unwrap/unwrap_multi.py --young 5e6 --bend 30 --fold_memory 0 --init_npz $R/fr3c_r14_state_init.npz --refine 2 --settle 0 --maxdepen 20 \
