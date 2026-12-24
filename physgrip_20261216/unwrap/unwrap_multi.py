@@ -2114,9 +2114,9 @@ if a.float_grip:
                 FE2 = []; P("P2_PLAN rc %d g2 cmd %s act %s contacts %s" % (_rc.returncode, (g2.CMD[:3, 3]*1000).round(1).tolist(), (g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))
                 if _rc.returncode == 0:
                     _pj = json.load(open(_qj)); FE2 = [f2_ for f2_ in _pj["feasible"] if f2_["right_clear_mm"] >= 12.0 and abs(int(f2_["v"]) % Gf_ - int(v_) % Gf_) >= 4]
-                    def _inside(f_):                                              # e1/e3: an approach starting over the +x lid drove the palm into it (100 N) -> the approach start
-                        st_ = np.array(f_["tip"], float) - np.array(f_["approach"], float)*(0.16 + TIP)       # hand origin at the approach start (160 mm back) must lie over the carton opening
-                        return BOX_MIN[0] + 0.02 < st_[0] < BOX_MAX[0] - 0.02 and BOX_MIN[1] + 0.02 < st_[1] < BOX_MAX[1] - 0.02
+                    def _inside(f_):                                              # e1/e3: the approach came down over the +x lid (100 N); g2: "start over the opening" left 0 ->
+                        t_ = np.array(f_["tip"], float); d_ = np.array(f_["approach"], float)       # keep candidates whose hand origin stays inside the carton in x (< 0.40 m) along the whole approach
+                        return all((t_ - d_*(sx_ + TIP))[0] < BOX_MAX[0] - 0.015 for sx_ in np.linspace(0.0, 0.16, 17))
                     P2D["n_before_inside_filter"] = len(FE2); FE2 = [f_ for f_ in FE2 if _inside(f_)]
                     FE2.sort(key=lambda f_: (f_["off_normal"] > 10, -f_["bite_mm"], f_["off_normal"], -f_["right_clear_mm"])); P2D["n_feasible"] = len(FE2); P2D["rejections"] = dict(sorted(_pj["rejections"].items(), key=lambda t: -t[1])[:5])
                 else: P2D["planner_error"] = _rc.returncode
