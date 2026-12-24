@@ -2104,7 +2104,8 @@ if a.float_grip:
                 lost = LIFT[-1]
                 break
             if a.fg_pinch2 > 0 and not P2[0] and UPC[0] >= a.fg_pinch2/1000.0 - 1e-6 and G2[0] is not None:     # single pinch tops out at ~40-45 mm -> add a second pinch
-                P2[0] = True; g2 = G2[0]; P2D = dict(at_up_mm=round(UPC[0]*1000, 1))                                               # with the support gripper on the raised edge
+                P2[0] = True; g2 = G2[0]; P2D = dict(at_up_mm=round(UPC[0]*1000, 1))
+                def s1_(): return round(float(np.median(np.linalg.norm((sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3] - ref_, axis=1))*1000), 2)                                               # with the support gripper on the raised edge
                 import subprocess
                 _qn = os.path.splitext(OUTP)[0] + "_p2plan.npz"; _qj = os.path.splitext(OUTP)[0] + "_p2plan.json"
                 np.savez_compressed(_qn, P=sheet_pts(), P_before=Pw0_, tri=TRI, G=Gf_, TR=fT(), qR=fq(), IF=np.array([0, 1]), v=int(v_), mug=mug_T(), mug0=_M0)   # the holding pinch gripper = "other hand"
@@ -2113,7 +2114,7 @@ if a.float_grip:
                 _h = os.path.dirname(os.path.abspath(__file__))
                 _rc = subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_h, "crease", "handover_plan3.py"), _qn, os.path.join(_h, "crease", "runs", "d0_A_scene.npz"),
                                       os.path.join(_h, "crease", "runs", "d0_A.npz"), _qj], env=_env, stdout=open(_qj + ".log", "w"), stderr=subprocess.STDOUT, timeout=1800)
-                FE2 = []; P("P2_PLAN rc %d g2 cmd %s act %s contacts %s" % (_rc.returncode, (g2.CMD[:3, 3]*1000).round(1).tolist(), (g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))
+                FE2 = []; P("P2_PLAN rc %d g2 cmd %s act %s slip1 %s contacts %s" % (_rc.returncode, (g2.CMD[:3, 3]*1000).round(1).tolist(), (g2.T()[:3, 3]*1000).round(1).tolist(), s1_(), json.dumps(FCMAXS)))
                 if _rc.returncode == 0:
                     _pj = json.load(open(_qj)); FE2 = [f2_ for f2_ in _pj["feasible"] if f2_["right_clear_mm"] >= 12.0 and abs(int(f2_["v"]) % Gf_ - int(v_) % Gf_) >= 4]
                     def _inside(f_):                                              # lid hits: e1/e3 palm over +x lid, h1/h2 finger over -y lid, i1 palm on the +x lid at the grasp pose
@@ -2133,15 +2134,17 @@ if a.float_grip:
                     def h2at(tip_, back_=0.0): T_ = np.eye(4); T_[:3, :3] = R2g; T_[:3, 3] = tip_ - d2*back_ - R2g[:, 2]*TIP; return T_
                     tip2_ = sheet_pts()[v2] + d2*float(f2["bite_mm"])/1000.0
                     for _k in range(6):                                          # fgr p2/p3: backing out along the hand axis drove the palm into the +x lid (100 N) -> leave along
-                        T_ = g2.CMD.copy(); T_[:3, 3] -= T_[:3, 1]*0.005; P("P2_LEAVE cmd %s act %s contacts %s" % ((T_[:3, 3]*1000).round(1).tolist(), (g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))
+                        T_ = g2.CMD.copy(); T_[:3, 3] -= T_[:3, 1]*0.005; P("P2_LEAVE cmd %s act %s slip1 %s contacts %s" % ((T_[:3, 3]*1000).round(1).tolist(), (g2.T()[:3, 3]*1000).round(1).tolist(), s1_(), json.dumps(FCMAXS)))
                         g2.go(T_, v=0.01, settle=0.05)       # -closing axis (inward and up, away from the lid) in 5 mm steps
                     P2D["after_leave_contacts"] = dict(FCMAXS)
                     g2.fingers(float(f2["q_open_mm"]), 0.4); Hh_ = h2at(tip2_, 0.16); Hh_[2, 3] += 0.06; zs_ = max(1.25, Hh_[2, 3] + 0.05)        # d3: the straight move to the approach
-                    T_ = g2.CMD.copy(); T_[2, 3] = zs_; g2.go(T_, v=0.08, settle=0.05); P("P2_WAY up %s contacts %s" % ((g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))   # start crossed the +x lid -> go up first,
-                    T_ = Hh_.copy(); T_[2, 3] = zs_; g2.go(T_, v=0.12, w=math.radians(60), settle=0.05); P("P2_WAY over %s contacts %s" % ((g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))   # then over,
-                    g2.go(Hh_, v=0.08, settle=0.05); P("P2_WAY pre %s contacts %s" % ((g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))                          # then down to the line
+                    T_ = g2.CMD.copy(); T_[2, 3] = zs_; g2.go(T_, v=0.08, settle=0.05); P("P2_WAY up %s slip1 %s contacts %s" % ((g2.T()[:3, 3]*1000).round(1).tolist(), s1_(), json.dumps(FCMAXS)))   # start crossed the +x lid -> go up first,
+                    T_ = Hh_.copy(); T_[2, 3] = zs_; g2.go(T_, v=0.12, w=math.radians(60), settle=0.05); P("P2_WAY over %s slip1 %s contacts %s" % ((g2.T()[:3, 3]*1000).round(1).tolist(), s1_(), json.dumps(FCMAXS)))   # then over,
+                    g2.go(Hh_, v=0.08, settle=0.05); P("P2_WAY pre %s slip1 %s contacts %s" % ((g2.T()[:3, 3]*1000).round(1).tolist(), s1_(), json.dumps(FCMAXS)))                          # then down to the line
                     g2.go(h2at(tip2_, 0.16), v=0.05, settle=0.05)                    # pinch 1 holds the flap alone meanwhile (j2: lost it during a slow second approach) -> faster
-                    for bk_ in np.arange(0.15, -0.0001, -0.01): g2.go(h2at(sheet_pts()[v2] + d2*float(f2["bite_mm"])/1000.0, max(0.0, bk_)), v=0.03, settle=0.0)
+                    for bk_ in np.arange(0.15, -0.0001, -0.01):
+                        g2.go(h2at(sheet_pts()[v2] + d2*float(f2["bite_mm"])/1000.0, max(0.0, bk_)), v=0.03, settle=0.0)
+                        if int(round(bk_*1000)) % 30 == 0: P("P2_IN back %.0f mm slip1 %s contacts %s" % (bk_*1000, s1_(), json.dumps(FCMAXS)))
                     g2.fingers(a.fg_close, 0.6); fstep(int(0.3/DT))
                     T2h = g2.T(); q2_ = g2.q(); L2_ = (sheet_pts() - T2h[:3, 3]) @ T2h[:3, :3]
                     pin2 = np.where((np.abs(L2_[:, 0]) <= 0.010) & (np.abs(L2_[:, 1]) <= q2_.mean() - QOFF + 0.003) & (L2_[:, 2] >= TIP - 0.02) & (L2_[:, 2] <= TIP + 0.001))[0]
