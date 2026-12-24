@@ -15,6 +15,19 @@ dM = L["mug"] @ np.linalg.inv(D0["mug_end"])
 mug = np.vstack([np.asarray(m, float) for m in Z["mug_hulls"]]); mug = (dM @ np.c_[mug, np.ones(len(mug))].T).T[:, :3]; kdm = cKDTree(mug)
 cubes = Z["cubes"]; CEN = P[TRI].mean(1); SP = np.vstack([P, CEN]); kds = cKDTree(SP); NV = len(P)
 rc = np.array([divmod(i, G) for i in range(G*G)]); kf = (G - 1)//35
+if os.environ.get("HULL") == "1":                                       # free grippers: the palm collider is the CONVEX HULL of panda_hand's collision mesh -> sample its faces densely (vertex samples left cm gaps; two_plan_r156/r177/r181 palm contacts)
+    from scipy.spatial import ConvexHull as _CHh
+    from pxr import UsdPhysics
+    _hp = None
+    for _q in Usd.PrimRange(st.GetPrimAtPath(B + "panda_hand")):
+        if _q.IsA(UsdGeom.Mesh) and _q.HasAPI(UsdPhysics.CollisionAPI):
+            _M = np.array(xc.GetLocalToWorldTransform(_q), float).T; _Pq = np.array(UsdGeom.Mesh(_q).GetPointsAttr().Get(), float)
+            _hp = (np.linalg.inv(H) @ (_M @ np.c_[_Pq, np.ones(len(_Pq))].T)).T[:, :3]
+    if _hp is not None:
+        _ch = _CHh(_hp); _tri = _hp[_ch.simplices]; _ar = np.linalg.norm(np.cross(_tri[:, 1] - _tri[:, 0], _tri[:, 2] - _tri[:, 0]), axis=1)/2
+        _rg = np.random.default_rng(1); _k = _rg.choice(len(_tri), 4000, p=_ar/_ar.sum()); _u = _rg.random((4000, 2)); _m = _u.sum(1) > 1; _u[_m] = 1 - _u[_m]
+        _S = _tri[_k, 0] + _u[:, :1]*(_tri[_k, 1] - _tri[_k, 0]) + _u[:, 1:]*(_tri[_k, 2] - _tri[_k, 0])
+        HL7 = np.vstack([HL7, _S]); print("hand hull surface points added:", len(_S))
 def body(q): return np.vstack([LF + np.array([0, q - 0.040, 0]), RF - np.array([0, q - 0.040, 0]), HL7])
 NL = len(LF); NF = len(LF) + len(RF)
 def Rz(a): c_, s_ = math.cos(a), math.sin(a); return np.array([[c_, -s_, 0], [s_, c_, 0], [0, 0, 1.0]])
