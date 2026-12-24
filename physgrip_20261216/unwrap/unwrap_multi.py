@@ -1978,6 +1978,8 @@ if a.float_grip:
         GC["ok"] = bool(ok_); R_["grip_check"] = GC; P("FLOAT_GRIP_CHECK %s" % json.dumps(GC))
         R_.setdefault("attempts", []).append(dict(target=R_.get("pinch_target"), grip=GC))
         if ok_ or not (a.fg_two and a.fg_plan) or ATT == a.fg_attempts - 1: break
+        if a.fg_state:                                                    # same r14 grasp pose: 1/2-3/4 of starts fail the grip check -> open in place and close again
+            fingers_to(a.fg_open, 0.4); fstep(int(0.5/DT)); R_.setdefault("regrips", []).append(dict(attempt=ATT, grip=GC)); continue
         TRIED_P.add((int(v_), R_.get("pinch_target", {}).get("el"), R_.get("pinch_target", {}).get("hd")))
         fingers_to(max(a.fg_open, 15.0), 0.5); T_ = CMD[0].copy(); T_[:3, 3] -= CMD[0][:3, 2]*0.06; fgo(T_, v=0.02, settle=0.2)        # open, back out along the approach; the support keeps holding
         NXT = [f_ for f_ in FEp if (int(f_["v"]), f_["el"], f_["hd"]) not in TRIED_P]
@@ -2135,12 +2137,12 @@ if a.float_grip:
                         g2.go(T_, v=0.01, settle=0.05)       # -closing axis (inward and up, away from the lid) in 5 mm steps
                     P2D["after_leave_contacts"] = dict(FCMAXS)
                     g2.fingers(float(f2["q_open_mm"]), 0.4); Hh_ = h2at(tip2_, 0.16); Hh_[2, 3] += 0.06; zs_ = max(1.25, Hh_[2, 3] + 0.05)        # d3: the straight move to the approach
-                    T_ = g2.CMD.copy(); T_[2, 3] = zs_; g2.go(T_, v=0.03, settle=0.1); P("P2_WAY up %s contacts %s" % ((g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))   # start crossed the +x lid -> go up first,
-                    T_ = Hh_.copy(); T_[2, 3] = zs_; g2.go(T_, v=0.06, w=math.radians(40), settle=0.2); P("P2_WAY over %s contacts %s" % ((g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))   # then over,
-                    g2.go(Hh_, v=0.03, settle=0.2); P("P2_WAY pre %s contacts %s" % ((g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))                          # then down to the line
-                    g2.go(h2at(tip2_, 0.16), v=0.03, settle=0.1)
-                    for bk_ in np.arange(0.155, -0.0001, -0.005): g2.go(h2at(sheet_pts()[v2] + d2*float(f2["bite_mm"])/1000.0, max(0.0, bk_)), v=0.01, settle=0.02)
-                    g2.fingers(a.fg_close, 1.2); fstep(int(0.5/DT))
+                    T_ = g2.CMD.copy(); T_[2, 3] = zs_; g2.go(T_, v=0.08, settle=0.05); P("P2_WAY up %s contacts %s" % ((g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))   # start crossed the +x lid -> go up first,
+                    T_ = Hh_.copy(); T_[2, 3] = zs_; g2.go(T_, v=0.12, w=math.radians(60), settle=0.05); P("P2_WAY over %s contacts %s" % ((g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))   # then over,
+                    g2.go(Hh_, v=0.08, settle=0.05); P("P2_WAY pre %s contacts %s" % ((g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))                          # then down to the line
+                    g2.go(h2at(tip2_, 0.16), v=0.05, settle=0.05)                    # pinch 1 holds the flap alone meanwhile (j2: lost it during a slow second approach) -> faster
+                    for bk_ in np.arange(0.15, -0.0001, -0.01): g2.go(h2at(sheet_pts()[v2] + d2*float(f2["bite_mm"])/1000.0, max(0.0, bk_)), v=0.03, settle=0.0)
+                    g2.fingers(a.fg_close, 0.6); fstep(int(0.3/DT))
                     T2h = g2.T(); q2_ = g2.q(); L2_ = (sheet_pts() - T2h[:3, 3]) @ T2h[:3, :3]
                     pin2 = np.where((np.abs(L2_[:, 0]) <= 0.010) & (np.abs(L2_[:, 1]) <= q2_.mean() - QOFF + 0.003) & (L2_[:, 2] >= TIP - 0.02) & (L2_[:, 2] <= TIP + 0.001))[0]
                     ps2_ = _pad_state(sheet_pts(), TRI, T2h, float(q2_[0]), float(q2_[1]))
