@@ -2125,8 +2125,10 @@ if a.float_grip:
                         T_ = g2.CMD.copy(); T_[:3, 3] -= T_[:3, 1]*0.005; P("P2_LEAVE cmd %s act %s contacts %s" % ((T_[:3, 3]*1000).round(1).tolist(), (g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))
                         g2.go(T_, v=0.01, settle=0.05)       # -closing axis (inward and up, away from the lid) in 5 mm steps
                     P2D["after_leave_contacts"] = dict(FCMAXS)
-                    T_ = g2.CMD.copy(); T_[2, 3] += 0.08; g2.go(T_, v=0.03, settle=0.1)
-                    g2.fingers(float(f2["q_open_mm"]), 0.4); Hh_ = h2at(tip2_, 0.16); Hh_[2, 3] += 0.06; g2.go(Hh_, v=0.06, w=math.radians(40), settle=0.2)
+                    g2.fingers(float(f2["q_open_mm"]), 0.4); Hh_ = h2at(tip2_, 0.16); Hh_[2, 3] += 0.06; zs_ = max(1.25, Hh_[2, 3] + 0.05)        # d3: the straight move to the approach
+                    T_ = g2.CMD.copy(); T_[2, 3] = zs_; g2.go(T_, v=0.03, settle=0.1); P("P2_WAY up %s contacts %s" % ((g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))   # start crossed the +x lid -> go up first,
+                    T_ = Hh_.copy(); T_[2, 3] = zs_; g2.go(T_, v=0.06, w=math.radians(40), settle=0.2); P("P2_WAY over %s contacts %s" % ((g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))   # then over,
+                    g2.go(Hh_, v=0.03, settle=0.2); P("P2_WAY pre %s contacts %s" % ((g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))                          # then down to the line
                     g2.go(h2at(tip2_, 0.16), v=0.03, settle=0.1)
                     for bk_ in np.arange(0.155, -0.0001, -0.005): g2.go(h2at(sheet_pts()[v2] + d2*float(f2["bite_mm"])/1000.0, max(0.0, bk_)), v=0.01, settle=0.02)
                     g2.fingers(a.fg_close, 1.2); fstep(int(0.5/DT))
