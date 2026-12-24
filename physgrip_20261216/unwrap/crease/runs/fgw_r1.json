@@ -1,0 +1,189 @@
+{
+ "mode": "float_gripper",
+ "args": {
+  "v": -1,
+  "el": 30.0,
+  "open_mm": 20.0,
+  "dz_mm": 0.0,
+  "bite_mm": 10.0,
+  "close_mm": 6.5
+ },
+ "mug0": [
+  0.3019,
+  0.0136,
+  0.8807
+ ],
+ "v": 4994,
+ "out": [
+  0.985,
+  -0.173,
+  0.0
+ ],
+ "d": [
+  -0.0,
+  -0.707,
+  -0.707
+ ],
+ "c": [
+  -0.973,
+  0.164,
+  -0.164
+ ],
+ "cover_before": {
+  "j35": 41.1,
+  "j0": 58.9,
+  "i0": 0.0,
+  "i35": 0.0,
+  "middle": 0.0
+ },
+ "exposure_before": 0.0,
+ "support": {
+  "v": 4987,
+  "from_state": "fr3c_r14_j35_s0_qp0.npz",
+  "rise_at_start_mm": 47.5,
+  "g1_err_mm": 0.43,
+  "g2_err_mm": 0.17
+ },
+ "pinch_target": {
+  "v": 4994,
+  "rise_mm": 22.5,
+  "tilt": 87,
+  "el": 45,
+  "hd": 270,
+  "off_normal": 9,
+  "bite_mm": 10.0,
+  "q_open_mm": 15.0,
+  "right_clear_mm": 12.2
+ },
+ "approach": "started at the r14 grasp pose (initial condition)",
+ "insert": [],
+ "between_before_close": 5,
+ "diagnostic_not_acceptance": "grip check failed on pad force; unload / lift run as a load-slip diagnostic only",
+ "grip_check": {
+  "n_pinched": 5,
+  "gap_mm": 2.08,
+  "gap_empty_mm": 1.8,
+  "q_mm": [
+   6.65,
+   6.63
+  ],
+  "f_N": [
+   -0.413,
+   0.3
+  ],
+  "f_open_N": [
+   -0.055,
+   -0.055
+  ],
+  "pad_area_mm2": 86.1,
+  "pen_after_close": [
+   -0.62,
+   3,
+   2.72,
+   0
+  ],
+  "contact_max": {
+   "mug": 0.0,
+   "box": 0.0,
+   "fxp": 0.0,
+   "fxn": 0.0,
+   "fyp": 0.0,
+   "fyn": 6.152641218555018,
+   "g2_lf": 0.0,
+   "g2_rf": 0.0,
+   "g2_hand": 0.0
+  },
+  "f_contact_N_tared": [
+   0.358,
+   0.355
+  ],
+  "fail_force_only": true,
+  "continued_as_diagnostic": true,
+  "follow_mm_of_3": 0.13,
+  "slip_in_hand_mm": 2.61,
+  "pad_area_after_mm2": 53.7,
+  "ok": false
+ },
+ "attempts": [
+  {
+   "target": {
+    "v": 4994,
+    "rise_mm": 22.5,
+    "tilt": 87,
+    "el": 45,
+    "hd": 270,
+    "off_normal": 9,
+    "bite_mm": 10.0,
+    "q_open_mm": 15.0,
+    "right_clear_mm": 12.2
+   },
+   "grip": {
+    "n_pinched": 5,
+    "gap_mm": 2.08,
+    "gap_empty_mm": 1.8,
+    "q_mm": [
+     6.65,
+     6.63
+    ],
+    "f_N": [
+     -0.413,
+     0.3
+    ],
+    "f_open_N": [
+     -0.055,
+     -0.055
+    ],
+    "pad_area_mm2": 86.1,
+    "pen_after_close": [
+     -0.62,
+     3,
+     2.72,
+     0
+    ],
+    "contact_max": {
+     "mug": 0.0,
+     "box": 0.0,
+     "fxp": 0.0,
+     "fxn": 0.0,
+     "fyp": 0.0,
+     "fyn": 6.152641218555018,
+     "g2_lf": 0.0,
+     "g2_rf": 0.0,
+     "g2_hand": 0.0
+    },
+    "f_contact_N_tared": [
+     0.358,
+     0.355
+    ],
+    "fail_force_only": true,
+    "continued_as_diagnostic": true,
+    "follow_mm_of_3": 0.13,
+    "slip_in_hand_mm": 2.61,
+    "pad_area_after_mm2": 53.7,
+    "ok": false
+   }
+  }
+ ],
+ "lost": null,
+ "contact_max": {
+  "mug": 0.0,
+  "box": 0.0,
+  "fxp": 0.0,
+  "fxn": 0.0,
+  "fyp": 0.0,
+  "fyn": 6.187207925501633,
+  "g2_lf": 0.0,
+  "g2_rf": 0.0,
+  "g2_hand": 0.0
+ },
+ "mug_move_mm": 5.3,
+ "cover_after": {
+  "j35": 40.7,
+  "j0": 59.3,
+  "i0": 0.0,
+  "i35": 0.0,
+  "middle": 0.0
+ },
+ "exposure_after": 0.0,
+ "result": "no_verified_grip"
+}
