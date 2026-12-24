@@ -10,7 +10,7 @@ COMMON="--young 5e6 --bend 30 --fold_memory 0 --init_npz $R/d0_A.npz --refine 2 
 LIFT="--lift_flap j35 --lift_orient out --lift_below 0.010 --lift_out 0.018 --lift_in 0.006 --lift_up 0.025 --lift_speed 0.003 --lift_q 0 --lift_q_after 12 --lift_tries 2"
 run() { local n=$1; shift; for tr in $(seq 1 15); do GPU_SLOTS=1 ./gpu_run.sh timeout 14000 $PY unwrap/unwrap_multi.py $COMMON "$@" --out $R/$n.json > $R/$n.stdout 2>&1
           grep -q "Scene state is corrupted\|failed to allocate\|GPU_RUN_INVALID\|CUDA error, code" $R/$n.stdout && { rm -f $R/$n.json; sleep 120; continue; }; return; done; }
-for r in 3 4 5 6 7 8; do
+for r in 4 5 6 7 8; do
   run dp_r$r $LIFT --swap_arms 1 --lift_v 4987 --lift_tilt 50 --lift_tilt_hold 1 --lift_along 0.020 --ho_early 1 --ho_skip_full 1 --handover 1 --ho_attempts 8 --ho_bite 3 --ho_di_skip 1 --ho_di_max 24 \
       --g_close 6.5 --ho_open 1 --ho_arc_deg 95 --sup_release open_back --slide_sign -1 --fb_peel 1 --fb_close 1 --direct_pull 1 --video $R/dp_r$r.mp4
   grep -q '"result": "opened_and_released"' $R/dp_r${r}_j35_s0_handover.json 2>/dev/null && break
