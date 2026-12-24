@@ -2114,9 +2114,12 @@ if a.float_grip:
                 FE2 = []; P("P2_PLAN rc %d g2 cmd %s act %s contacts %s" % (_rc.returncode, (g2.CMD[:3, 3]*1000).round(1).tolist(), (g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))
                 if _rc.returncode == 0:
                     _pj = json.load(open(_qj)); FE2 = [f2_ for f2_ in _pj["feasible"] if f2_["right_clear_mm"] >= 12.0 and abs(int(f2_["v"]) % Gf_ - int(v_) % Gf_) >= 4]
-                    def _inside(f_):                                              # e1/e3: the approach came down over the +x lid (100 N); g2: "start over the opening" left 0 ->
-                        t_ = np.array(f_["tip"], float); d_ = np.array(f_["approach"], float)       # keep candidates whose hand origin stays inside the carton in x (< 0.40 m) along the whole approach
-                        return all((t_ - d_*(sx_ + TIP))[0] < BOX_MAX[0] - 0.015 for sx_ in np.linspace(0.0, 0.16, 17))
+                    def _inside(f_):                                              # e1/e3: palm over the +x lid; h1/h2: a finger over the -y lid (100 N) -> along the whole approach,
+                        t_ = np.array(f_["tip"], float); d_ = np.array(f_["approach"], float); c_ = np.array(f_["closing"], float); q_ = float(f_["q_open_mm"])/1000.0   # every hand-origin point
+                        for sx_ in np.linspace(0.0, 0.16, 17):                    # below 1.15 m and every finger point below 1.03 m must lie over the carton opening (12 mm margin)
+                            for p_, zt_ in [(t_ - d_*(sx_ + TIP), 1.15)] + [(t_ - d_*(sx_ + bk_) + c_*q_*sg_, 1.03) for bk_ in (0.0, 0.06) for sg_ in (1, -1)]:
+                                if p_[2] < zt_ and not (BOX_MIN[0] + 0.012 < p_[0] < BOX_MAX[0] - 0.012 and BOX_MIN[1] + 0.012 < p_[1] < BOX_MAX[1] - 0.012): return False
+                        return True
                     P2D["n_before_inside_filter"] = len(FE2); FE2 = [f_ for f_ in FE2 if _inside(f_)]
                     FE2.sort(key=lambda f_: (f_["off_normal"] > 10, -f_["bite_mm"], f_["off_normal"], -f_["right_clear_mm"])); P2D["n_feasible"] = len(FE2); P2D["rejections"] = dict(sorted(_pj["rejections"].items(), key=lambda t: -t[1])[:5])
                 else: P2D["planner_error"] = _rc.returncode
