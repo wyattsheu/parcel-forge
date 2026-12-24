@@ -1,0 +1,1 @@
+{"v": 4991, "flap": "j35", "rise_mm": 38.0, "tilt": 81, "el": 55, "hd": 270, "off_normal": 16, "bite_mm": 3.0, "q_open_mm": 10.0, "pad_clear_mm": 8.8, "sign": -1, "tip": [0.25887, -0.09165, 0.95648], "approach": [-0.0, -0.5736, -0.8192], "closing": [0.992, -0.1032, 0.0723], "n_between": 1, "right_clear_mm": 7.4, "via": "direct", "seeds_ok": [null]}

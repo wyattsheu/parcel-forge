@@ -1637,19 +1637,24 @@ if a.float_grip:
     CVF = sv.create_rigid_contact_view(sensors, [list(obstacles.values()) for _ in sensors], 0)
     if CVF.sensor_count != len(sensors) or CVF.filter_count != len(obstacles):
         raise RuntimeError("Missing floating gripper contact sensors for mug, box or lids")
-    FCMAX = dict.fromkeys(obstacles, 0.0)
+    FCMAX = dict.fromkeys(obstacles, 0.0); FCMAXS = {}
     def fcontact():
         forces = tn(CVF.get_contact_force_matrix(DT)).reshape(len(sensors), len(obstacles), 3)
         peaks = np.linalg.norm(forces, axis=2).max(axis=0)
         for name, peak in zip(obstacles, peaks):
             FCMAX[name] = max(FCMAX[name], float(peak))
+        Fm0_ = np.linalg.norm(forces, axis=2)
+        for i_, sn_ in enumerate(sensors):                                 # advisor: name the gripper (both palms are called "hand")
+            gp_ = ("g2_" if "FloatGrip2" in sn_ else "g1_") + sn_.split("/")[-1]
+            for j_, on_ in enumerate(obstacles):
+                if Fm0_[i_, j_] > 0.5: FCMAXS[gp_ + "~" + on_] = max(FCMAXS.get(gp_ + "~" + on_, 0.0), round(float(Fm0_[i_, j_]), 1))
         if a.fg_abort and (FCMAX.get("mug", 0.0) > 20.0 or max([v_ for k_, v_ in FCMAX.items() if k_ != "mug" and not k_.startswith("g2_")] + [0.0]) > a.fg_box_abort
                            or max([v_ for k_, v_ in FCMAX.items() if k_.startswith("g2_")] + [0.0]) > a.fg_g2_abort):     # two_plan_r2: 282 N on the mug, mug moved 29 mm -> stop at once
             STEP_CBS.clear()
             try:
                 R_.update(result="aborted_hard_contact", contact_max=dict(FCMAX), mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 2), t_abort=round(NSTEP[0]*DT, 3))
                 try:                                                     # who touched what, and where every gripper body was (r67/r98/r136: lid grazes the planner does not predict)
-                    Fm_ = np.linalg.norm(forces, axis=2); R_["abort_pairs"] = {sensors[i_].split("/")[-1] + "~" + list(obstacles)[j_]: round(float(Fm_[i_, j_]), 1) for i_ in range(len(sensors)) for j_ in range(len(obstacles)) if Fm_[i_, j_] > 1.0}
+                    Fm_ = np.linalg.norm(forces, axis=2); R_["abort_pairs_by_gripper"] = dict(FCMAXS); R_["abort_pairs"] = {sensors[i_].split("/")[-1] + "~" + list(obstacles)[j_]: round(float(Fm_[i_, j_]), 1) for i_ in range(len(sensors)) for j_ in range(len(obstacles)) if Fm_[i_, j_] > 1.0}
                     R_["abort_poses_mm"] = dict(g1_hand=(fT()[:3, 3]*1000).round(1).tolist(), g1_lf=(fT(LLF)[:3, 3]*1000).round(1).tolist(), g1_rf=(fT(LRF)[:3, 3]*1000).round(1).tolist(),
                                                 g1_R=np.round(fT()[:3, :3], 3).tolist(), g2_hand=((G2[0].T()[:3, 3]*1000).round(1).tolist() if G2[0] is not None else None), phase=STATE.get("phase"))
                 except Exception as ex2_: R_["abort_pose_err"] = str(ex2_)
@@ -1981,19 +1986,20 @@ if a.float_grip:
                 return n2_, round(dmin_*1000, 2)
             from scipy.spatial import ConvexHull as _CH2
             _HH2 = _CH2(np.vstack([m_[0] for m_ in _hm])).equations; G2N = {}
-            refU = (sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3]; UNL = []; free_ = 0
-            for k_ in range(int(40.0/a.fg_unload_step)):
+            refU = (sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3]; UNL = []; free_ = 0; E0U = float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000)
+            for k_ in range(int(25.0/a.fg_unload_step)):
                 T_ = g2.CMD.copy(); T_[2, 3] -= a.fg_unload_step/1000.0; g2.go(T_, v=0.003, settle=0.4)
                 slu_ = float(np.median(np.linalg.norm((sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3] - refU, axis=1))*1000); psu_ = _pad_state(sheet_pts(), TRI, fT(), *map(float, fq())); n2_, d2_ = g2near()
                 UNL.append(dict(down_mm=round(a.fg_unload_step*(k_ + 1), 1), slip_mm=round(slu_, 2), pad_area_mm2=round(float(psu_["area_mm2"]), 1), f_N=ff().round(3).tolist(), q_mm=(fq()*1000).round(2).tolist(),
                                 pen=pen(), support_touch_pts=n2_, support_dmin_mm=d2_, edge_rise_mm=round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1), exposure=round(mug_vis(), 1), cmax={k: round(v, 1) for k, v in FCMAX.items() if v > 0.5}))
                 P("FLOAT_UNLOAD %s" % json.dumps(UNL[-1]))
                 if psu_["area_mm2"] < 10.0 or slu_ > 8.0: ok_ = False; R_["lost"] = dict(during="support_unload", **UNL[-1]); break
-                free_ = free_ + 1 if n2_ == 0 else 0
-                UNL[-1]["support_bodies"] = dict(G2N)
-                if free_ >= 2: break                                      # the support (fingers AND palm) no longer touches the sheet: it stays parked here
+                er_ = UNL[-1]["edge_rise_mm"]; ed_ = (UNL[-2]["edge_rise_mm"] if len(UNL) > 1 else E0U) - er_; UNL[-1]["edge_drop_this_step_mm"] = round(ed_, 2)
+                free_ = free_ + 1 if ed_ < 0.3*a.fg_unload_step else 0     # the edge stopped following the support down -> the pinch carries it
+                UNL[-1]["support_bodies"] = dict(G2N); UNL[-1]["contacts_by_gripper"] = dict(FCMAXS)
+                if free_ >= 2: break
             R_["support_unload"] = UNL; R_["support_unloaded"] = bool(free_ >= 2)
-            if not R_["support_unloaded"] and ok_: ok_ = False; R_["lost"] = dict(during="support_unload", reason="support still touching after 40 mm")
+            if not R_["support_unloaded"] and ok_: ok_ = False; R_["lost"] = dict(during="support_unload", reason="the edge kept following the support down for 40 mm")
         else:
             g2.fingers(40.0, 0.6)                                       # the support props the sheet from BELOW: leave downward and outward, never up through it (diag r71: going up dragged the sheet 76 mm out of the pinch)
             for dp_ in (np.array([0, 0, -0.015]), out2*0.040, np.array([0, 0, 0.08])):
@@ -2003,6 +2009,17 @@ if a.float_grip:
         if ps2_["area_mm2"] < 10.0: ok_ = False; R_["lost"] = dict(during="support_release", **R_["after_support_release"])
     if ok_:                                                               # lift 5 / 10 / 15 cm in 5 mm steps, then carry toward the hinge side over the wall, lay, release
         ref_ = (sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3]; LIFT = []
+        from scipy.spatial import cKDTree as _KDp
+        _Ps = sheet_pts(); _G = Gf_; _top35 = np.array([r_*_G + c_ for r_ in range(_G - 10*max(1, a.refine), _G) for c_ in range(_G)]); _top0 = np.array([r_*_G + c_ for r_ in range(0, 10*max(1, a.refine)) for c_ in range(_G)])
+        _kd0 = _KDp(_Ps[_top0][:, :2]); PIN35 = []; PIN0 = []
+        for v35_ in _top35:
+            for j0_ in _kd0.query_ball_point(_Ps[v35_, :2], 0.005):
+                if 0 < _Ps[_top0[j0_], 2] - _Ps[v35_, 2] < 0.03: PIN35.append(int(v35_)); PIN0.append(int(_top0[j0_]))
+        PIN35 = np.unique(PIN35).astype(int); PIN0 = np.unique(PIN0).astype(int); _Ppin = _Ps.copy()
+        R_["pinned_watch"] = dict(n_j35_under_j0=int(len(PIN35)), y_cm=sorted(set(int(round(float(_Ps[v_, 1])*100)) for v_ in PIN35)))
+        def pinw():
+            Pn_ = sheet_pts(); return dict(j35_under_rise_mm=round(float(np.median(Pn_[PIN35, 2] - _Ppin[PIN35, 2]))*1000, 1) if len(PIN35) else None,
+                                           j0_over_rise_mm=round(float(np.median(Pn_[PIN0, 2] - _Ppin[PIN0, 2]))*1000, 1) if len(PIN0) else None)
         if a.fg_lift_arc > 0:                                             # fgf / fgm: a straight lift stretches the flap against its own elasticity (slip 0.15 mm per mm) ->
             fold_r = np.concatenate([FGf.line_ids(l_) for l_ in FGf.fold]); jv_, iv_ = FGf.split(v_); up3 = np.array([0, 0, 1.0]); held50 = False    # move the pinch on an arc round the live fold (hinge)
             for k_ in range(90):
@@ -2021,7 +2038,7 @@ if a.float_grip:
                 LIFT.append(dict(up_mm=up_, arc_deg=round(ang_(fT()[:3, 3] + fT()[:3, 2]*TIP), 1), radius_mm=round(float(np.linalg.norm(tp_ - pv_))*1000, 1), slip_mm=round(sl_, 2), pad_area_mm2=round(float(ps_["area_mm2"]), 1),
                                  q_mm=(fq()*1000).round(2).tolist(), f_N=ff().round(3).tolist(), exposure=round(mug_vis(), 1), cover=flap_cover().get(FGf.name), err=[round(e_[0], 1), round(e_[1], 1)], pen=pen(),
                                  flap_rise_med_mm=round(float(np.median(sheet_pts()[flap_ids, 2] - P_wrap[flap_ids, 2])*1000), 1), cmax={k: round(v, 1) for k, v in FCMAX.items() if v > 0.5}))
-                P("FLOAT_ARC %s" % json.dumps(LIFT[-1], default=float))
+                LIFT[-1].update(pinw()); P("FLOAT_ARC %s" % json.dumps(LIFT[-1], default=float))
                 if ps_["area_mm2"] < 10.0 or sl_ > 8.0: lost = LIFT[-1]; break
                 if up_ >= 50.0 and not held50:                           # user: at 5 cm hold still 2 s and watch slip / area
                     held50 = True; HOLD2 = []
@@ -2040,6 +2057,7 @@ if a.float_grip:
                              exposure=round(mug_vis(), 1), cover=flap_cover().get(FGf.name), err=[round(e_[0], 1), round(e_[1], 1)]))
             if a.fg_state:                                               # every lift step: penetration, actual edge / flap rise, support clearance
                 if a.fg_unload_step > 0: g2near(); LIFT[-1]["support_bodies"] = dict(G2N)
+                LIFT[-1].update(pinw())
                 LIFT[-1].update(pen=pen(), edge_rise_mm=round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1), flap_rise_med_mm=round(float(np.median(sheet_pts()[flap_ids, 2] - P_wrap[flap_ids, 2])*1000), 1),
                                 cmax={k: round(v, 1) for k, v in FCMAX.items() if v > 0.5}); P("FLOAT_LIFT %s" % json.dumps(LIFT[-1], default=float))
             if a.fg_gather is not None:
