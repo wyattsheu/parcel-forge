@@ -1948,7 +1948,7 @@ if a.float_grip:
         if ok_:
             fdir_ = np.array([0, 0, 1.0])                                 # 3 mm follow test along the planned pull: straight up, or the arc tangent round the live fold (--fg_lift_arc)
             if a.fg_lift_arc > 0:
-                Pl_ = sheet_pts(); jv_, iv_ = FGf.split(v_); op_ = Pl_[v_] - Pl_[FGf.idx(jv_ + 2*FGf.inw, iv_)]; op_[2] = 0; op_ /= np.linalg.norm(op_); ax_ = np.cross([0, 0, 1.0], op_); ax_ /= np.linalg.norm(ax_)
+                Pl_ = sheet_pts(); jv_, iv_ = FGf.split(v_); op_ = P_wrap[v_] - P_wrap[FGf.idx(jv_ + 2*FGf.inw, iv_)]; op_[2] = 0; op_ /= np.linalg.norm(op_); ax_ = np.cross([0, 0, 1.0], op_); ax_ /= np.linalg.norm(ax_)
                 fold_r = np.concatenate([FGf.line_ids(l_) for l_ in FGf.fold]); nr_ = fold_r[np.abs((P_wrap[fold_r] - P_wrap[v_]) @ ax_) < 0.03]; tp_ = fT()[:3, 3] + fT()[:3, 2]*TIP
                 fl_ = Pl_[nr_].mean(0); pv_ = fl_ + ax_*((tp_ - fl_) @ ax_); fdir_ = np.cross(ax_, tp_ - pv_); fdir_ /= np.linalg.norm(fdir_)
                 if fdir_[2] < 0: fdir_ = -fdir_
@@ -2007,7 +2007,7 @@ if a.float_grip:
             fold_r = np.concatenate([FGf.line_ids(l_) for l_ in FGf.fold]); jv_, iv_ = FGf.split(v_); up3 = np.array([0, 0, 1.0]); held50 = False    # move the pinch on an arc round the live fold (hinge)
             for k_ in range(90):
                 Pl_ = sheet_pts(); Th_ = CMD[0].copy(); tp_ = Th_[:3, 3] + Th_[:3, 2]*TIP
-                op_ = Pl_[v_] - Pl_[FGf.idx(jv_ + 2*FGf.inw, iv_)]; op_[2] = 0; op_ /= np.linalg.norm(op_); ax_ = np.cross(up3, op_); ax_ /= np.linalg.norm(ax_)
+                op_ = P_wrap[v_] - P_wrap[FGf.idx(jv_ + 2*FGf.inw, iv_)]; op_[2] = 0; op_ /= np.linalg.norm(op_); ax_ = np.cross(up3, op_); ax_ /= np.linalg.norm(ax_)
                 nr_ = fold_r[np.abs((P_wrap[fold_r] - P_wrap[v_]) @ ax_) < 0.03]; fl_ = Pl_[nr_].mean(0); pv_ = fl_ + ax_*((tp_ - fl_) @ ax_)
                 ang_ = lambda q_: math.degrees(math.atan2((q_ - pv_)[2], (q_ - pv_) @ op_))
                 if ang_(tp_) >= a.fg_lift_arc: break
