@@ -2121,7 +2121,9 @@ if a.float_grip:
                     P2D["target"] = {k: f2[k] for k in ("v", "el", "hd", "off_normal", "bite_mm", "q_open_mm", "right_clear_mm")}
                     def h2at(tip_, back_=0.0): T_ = np.eye(4); T_[:3, :3] = R2g; T_[:3, 3] = tip_ - d2*back_ - R2g[:, 2]*TIP; return T_
                     tip2_ = sheet_pts()[v2] + d2*float(f2["bite_mm"])/1000.0
-                    T_ = g2.CMD.copy(); T_[:3, 3] -= T_[:3, 2]*0.04; g2.go(T_, v=0.01, settle=0.1)            # leave the parked spot along its own axis, then up and over to the approach line
+                    for _k in range(6):                                          # fgr p2/p3: backing out along the hand axis drove the palm into the +x lid (100 N) -> leave along
+                        T_ = g2.CMD.copy(); T_[:3, 3] -= T_[:3, 1]*0.005; g2.go(T_, v=0.01, settle=0.05)       # -closing axis (inward and up, away from the lid) in 5 mm steps
+                    P2D["after_leave_contacts"] = dict(FCMAXS)
                     T_ = g2.CMD.copy(); T_[2, 3] += 0.08; g2.go(T_, v=0.03, settle=0.1)
                     g2.fingers(float(f2["q_open_mm"]), 0.4); Hh_ = h2at(tip2_, 0.16); Hh_[2, 3] += 0.06; g2.go(Hh_, v=0.06, w=math.radians(40), settle=0.2)
                     g2.go(h2at(tip2_, 0.16), v=0.03, settle=0.1)
