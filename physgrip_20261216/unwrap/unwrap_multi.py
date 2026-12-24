@@ -2035,7 +2035,7 @@ if a.float_grip:
                 Tn_ = np.eye(4); Tn_[:3, :3] = dR_ @ Th_[:3, :3]; Tn_[:3, 3] = pv_ + dR_ @ (tp_ - pv_) - Tn_[:3, 2]*TIP
                 e_ = fgo(Tn_, v=0.01, w=math.radians(15), settle=0.1)
                 sl_ = float(np.median(np.linalg.norm((sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3] - ref_, axis=1))*1000); ps_ = _pad_state(sheet_pts(), TRI, fT(), *map(float, fq()))
-                up_ = round(float(fT()[2, 3] - Th1[2, 3])*1000, 1)
+                up_ = round(float((fT()[:3, 3] + fT()[:3, 2]*TIP)[2] - (Th1[:3, 3] + Th1[:3, 2]*TIP)[2])*1000, 1)      # fingertip (pinch point) rise, not the hand origin (b2/b4: hand origin read 62 mm at a 37 mm tip rise)
                 LIFT.append(dict(up_mm=up_, arc_deg=round(ang_(fT()[:3, 3] + fT()[:3, 2]*TIP), 1), radius_mm=round(float(np.linalg.norm(tp_ - pv_))*1000, 1), slip_mm=round(sl_, 2), pad_area_mm2=round(float(ps_["area_mm2"]), 1),
                                  q_mm=(fq()*1000).round(2).tolist(), f_N=ff().round(3).tolist(), exposure=round(mug_vis(), 1), cover=flap_cover().get(FGf.name), err=[round(e_[0], 1), round(e_[1], 1)], pen=pen(),
                                  flap_rise_med_mm=round(float(np.median(sheet_pts()[flap_ids, 2] - P_wrap[flap_ids, 2])*1000), 1), cmax={k: round(v, 1) for k, v in FCMAX.items() if v > 0.5}))
