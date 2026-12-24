@@ -36,7 +36,7 @@ ap.add_argument("--bend", type=float, default=12000.0, help="omniphysics:surface
 ap.add_argument("--density", type=float, default=25.0, help="kg/m3; x 4 mm = 0.1 kg/m2 (volwrap)"); ap.add_argument("--fric", type=float, default=0.8)
 ap.add_argument("--ro", type=float, default=0.002, help="restOffset = half thickness"); ap.add_argument("--co", type=float, default=0.006)
 ap.add_argument("--maxvel", type=float, default=-1.0, help="maxLinearVelocity; <0 = contactOffset*hz (NVIDIA SurfaceDeformableDemo rule)")
-ap.add_argument("--iters", type=int, default=64); ap.add_argument("--float_grip", type=int, default=0); ap.add_argument("--fg_mode", default="insert"); ap.add_argument("--fg_up", type=float, default=0.0); ap.add_argument("--fg_arc_step", type=float, default=4.0); ap.add_argument("--fg_arc_keep", type=int, default=0); ap.add_argument("--fg_roll_pivot", default="center"); ap.add_argument("--fg_preslide", type=float, default=0.0); ap.add_argument("--fg_roll_dir", type=int, default=0); ap.add_argument("--fg_hook", default=""); ap.add_argument("--fg_two", type=int, default=0); ap.add_argument("--fg_v2", type=int, default=4987); ap.add_argument("--fg_plan", type=int, default=0); ap.add_argument("--fg_park", default="0.30,0.18,1.30"); ap.add_argument("--fg_sup_lean", type=float, default=0.0); ap.add_argument("--fg_abort", type=int, default=1); ap.add_argument("--fg_box_abort", type=float, default=50.0); ap.add_argument("--fg_g2_abort", type=float, default=10.0); ap.add_argument("--fg_center", type=int, default=0); ap.add_argument("--fg_rclear", type=float, default=0.010); ap.add_argument("--fg_freeze", type=int, default=0); ap.add_argument("--fg_attempts", type=int, default=4); ap.add_argument("--fg_anchor2", default="0.30,-0.10,1.25"); ap.add_argument("--fg_roll_center", type=int, default=1); ap.add_argument("--fg_lift_deg", type=float, default=35.0); ap.add_argument("--fg_roll_deg", type=float, default=60.0); ap.add_argument("--fg_diag", type=int, default=0); ap.add_argument("--fg_anchor", default="0.30,0.0,1.20"); ap.add_argument("--fg_kp", type=float, default=2e4); ap.add_argument("--fg_kd", type=float, default=2e3); ap.add_argument("--fg_fmax", type=float, default=400.0); ap.add_argument("--fg_kr", type=float, default=200.0); ap.add_argument("--fg_tmax", type=float, default=200.0); ap.add_argument("--fg_v", type=int, default=-1); ap.add_argument("--fg_el", type=float, default=30.0); ap.add_argument("--fg_open", type=float, default=20.0); ap.add_argument("--fg_dz", type=float, default=0.0); ap.add_argument("--fg_bite", type=float, default=10.0); ap.add_argument("--fg_close", type=float, default=6.5); ap.add_argument("--push_open", type=int, default=0, help="1 = single-arm contact push-open after the lift (no handover)"); ap.add_argument("--push_step_deg", type=float, default=3.0); ap.add_argument("--push_deg", type=float, default=110.0); ap.add_argument("--fb_peel", type=int, default=0, help="1 = closed-loop peel arc (live hinge, unloaded radius, slip/area per 3 deg step, pause/back-off/recover)"); ap.add_argument("--ho_balance", type=int, default=0); ap.add_argument("--sup_lock2", type=int, default=0); ap.add_argument("--sup_park_down", type=float, default=0.0); ap.add_argument("--direct_pull", type=int, default=0); ap.add_argument("--fb_close", type=int, default=0, help="1 = closed-loop pinch close (crease/codex_feedback.EdgeClose)"); ap.add_argument("--ho_skip_full", type=int, default=0, help="1 = end the handover when every early check found 0 (no long full plan)"); ap.add_argument("--slide_sign", type=int, default=1, help="-1 = slide along the edge away from its middle"); ap.add_argument("--sup_release", default="lower", choices=["lower", "open_back"], help="how the support hand lets go after a verified pinch"); ap.add_argument("--ho_attempts", type=int, default=1, help="pinch attempts: after an empty close, back out and re-plan on the live state"); ap.add_argument("--swap_arms", type=int, default=0, help="1 = LEFT arm lifts/supports, RIGHT arm pinches (role swap)"); ap.add_argument("--pen_trace", type=int, default=0, help="1 = every 0.05 s: signed distance of every sheet vertex/triangle centroid to the convex hull of each RIGHT finger mesh at its live link pose (negative = mid-surface inside the finger)"); ap.add_argument("--selfcol", type=int, default=1); ap.add_argument("--selfcol_filt", type=float, default=0.006)
+ap.add_argument("--iters", type=int, default=64); ap.add_argument("--float_grip", type=int, default=0); ap.add_argument("--fg_mode", default="insert"); ap.add_argument("--fg_up", type=float, default=0.0); ap.add_argument("--fg_arc_step", type=float, default=4.0); ap.add_argument("--fg_arc_keep", type=int, default=0); ap.add_argument("--fg_roll_pivot", default="center"); ap.add_argument("--fg_preslide", type=float, default=0.0); ap.add_argument("--fg_roll_dir", type=int, default=0); ap.add_argument("--fg_hook", default=""); ap.add_argument("--fg_two", type=int, default=0); ap.add_argument("--fg_v2", type=int, default=4987); ap.add_argument("--fg_plan", type=int, default=0); ap.add_argument("--fg_park", default="0.30,0.18,1.30"); ap.add_argument("--fg_sup_lean", type=float, default=0.0); ap.add_argument("--fg_abort", type=int, default=1); ap.add_argument("--fg_box_abort", type=float, default=50.0); ap.add_argument("--fg_g2_abort", type=float, default=10.0); ap.add_argument("--fg_center", type=int, default=0); ap.add_argument("--fg_rclear", type=float, default=0.010); ap.add_argument("--fg_freeze", type=int, default=0); ap.add_argument("--fg_attempts", type=int, default=4); ap.add_argument("--fg_anchor2", default="0.30,-0.10,1.25"); ap.add_argument("--fg_roll_center", type=int, default=1); ap.add_argument("--fg_lift_deg", type=float, default=35.0); ap.add_argument("--fg_roll_deg", type=float, default=60.0); ap.add_argument("--fg_diag", type=int, default=0); ap.add_argument("--fg_anchor", default="0.30,0.0,1.20"); ap.add_argument("--fg_kp", type=float, default=2e4); ap.add_argument("--fg_kd", type=float, default=2e3); ap.add_argument("--fg_fmax", type=float, default=400.0); ap.add_argument("--fg_kr", type=float, default=200.0); ap.add_argument("--fg_tmax", type=float, default=200.0); ap.add_argument("--fg_v", type=int, default=-1); ap.add_argument("--fg_el", type=float, default=30.0); ap.add_argument("--fg_open", type=float, default=20.0); ap.add_argument("--fg_dz", type=float, default=0.0); ap.add_argument("--fg_bite", type=float, default=10.0); ap.add_argument("--fg_close", type=float, default=6.5); ap.add_argument("--push_open", type=int, default=0, help="1 = single-arm contact push-open after the lift (no handover)"); ap.add_argument("--push_step_deg", type=float, default=3.0); ap.add_argument("--push_deg", type=float, default=110.0); ap.add_argument("--fb_peel", type=int, default=0, help="1 = closed-loop peel arc (live hinge, unloaded radius, slip/area per 3 deg step, pause/back-off/recover)"); ap.add_argument("--ho_balance", type=int, default=0); ap.add_argument("--sup_lock2", type=int, default=0); ap.add_argument("--sup_park_down", type=float, default=0.0); ap.add_argument("--direct_pull", type=int, default=0); ap.add_argument("--fg_state", default=""); ap.add_argument("--fg_pick", default=""); ap.add_argument("--fg_unload_step", type=float, default=0.0); ap.add_argument("--fb_close", type=int, default=0, help="1 = closed-loop pinch close (crease/codex_feedback.EdgeClose)"); ap.add_argument("--ho_skip_full", type=int, default=0, help="1 = end the handover when every early check found 0 (no long full plan)"); ap.add_argument("--slide_sign", type=int, default=1, help="-1 = slide along the edge away from its middle"); ap.add_argument("--sup_release", default="lower", choices=["lower", "open_back"], help="how the support hand lets go after a verified pinch"); ap.add_argument("--ho_attempts", type=int, default=1, help="pinch attempts: after an empty close, back out and re-plan on the live state"); ap.add_argument("--swap_arms", type=int, default=0, help="1 = LEFT arm lifts/supports, RIGHT arm pinches (role swap)"); ap.add_argument("--pen_trace", type=int, default=0, help="1 = every 0.05 s: signed distance of every sheet vertex/triangle centroid to the convex hull of each RIGHT finger mesh at its live link pose (negative = mid-surface inside the finger)"); ap.add_argument("--selfcol", type=int, default=1); ap.add_argument("--selfcol_filt", type=float, default=0.006)
 ap.add_argument("--lin_damp", type=float, default=0.6)
 # task
 ap.add_argument("--bite", type=float, default=0.030, help="fingertip goes this far in from the sheet edge (m)")
@@ -304,6 +304,21 @@ IF = [next(i for i, p in enumerate(DOF) if p.endswith("panda_finger_joint%d" % k
 IH = next(i for i, p in enumerate(LNK) if p.endswith("panda_hand"))
 sheet = sv.create_surface_deformable_body_view(SH); assert sheet.count == 1
 DEV = "cuda:0"; I0 = torch.tensor([0], dtype=torch.int32, device=DEV)
+if a.float_grip and a.fg_state:                  # INITIAL CONDITION ONLY (before the first physics step): sheet = saved held state (via --init_npz), support gripper = the saved support-hand pose
+    _FS0 = np.load(a.fg_state); _pk0 = json.load(open(a.fg_pick))  # and fingers, pinch gripper = the planned grasp pose, fingers open; afterwards everything moves only by joint drives
+    def _place0(path_, anchor_, T_, qf_):
+        v0_ = sv.create_articulation_view(path_ + "/anchor"); D0_ = [p_.split("/")[-1] for p_ in v0_.dof_paths[0]]; q0_ = tn(v0_.get_dof_positions()).reshape(-1).copy()
+        R0_ = T_[:3, :3]; b_ = math.asin(max(-1.0, min(1.0, -R0_[2, 0]))); a_ = math.atan2(R0_[1, 0], R0_[0, 0]); c_ = math.atan2(R0_[2, 1], R0_[2, 2])
+        for n_, x_ in zip(("px", "py", "pz", "rz", "ry", "hand"), np.r_[T_[:3, 3] - anchor_, a_, b_, c_]): q0_[D0_.index("j_" + n_)] = x_
+        q0_[D0_.index("j_lf")] = qf_; q0_[D0_.index("j_rf")] = -qf_
+        v0_.set_dof_positions(tt(q0_[None]), I0); v0_.set_dof_position_targets(tt(q0_[None]), I0); v0_.set_dof_velocities(tt(q0_[None]*0), I0)
+        return v0_
+    _cp0 = np.array(_pk0["closing"], float); _dp0 = np.array(_pk0["approach"], float); _Rg0 = np.c_[np.cross(_cp0, _dp0), _cp0, _dp0]; _Tg1 = np.eye(4); _Tg1[:3, :3] = _Rg0
+    _Tg1[:3, 3] = np.array(_pk0["tip"], float) - _Rg0[:, 2]*0.1574
+    _place0(FGP, np.array([float(x) for x in a.fg_anchor.split(",")]), _Tg1, float(_pk0["q_open_mm"])/1000.0)
+    _place0("/World/FloatGrip2", np.array([float(x) for x in a.fg_anchor2.split(",")]), _FS0["TR"], float(np.mean(_FS0["qR"][np.array(_FS0["IF"])])))
+    P("FG_STATE placed: g1 hand %s (pick v %d bite %.0f open %.0f), g2 hand %s fingers %.2f mm" % ((_Tg1[:3, 3]*1000).round(1).tolist(), _pk0["v"], _pk0["bite_mm"], _pk0["q_open_mm"],
+      (_FS0["TR"][:3, 3]*1000).round(1).tolist(), float(np.mean(_FS0["qR"][np.array(_FS0["IF"])]))*1000))
 tn = lambda x: x.detach().cpu().numpy().astype(float)
 tt = lambda x: torch.tensor(np.asarray(x, np.float32), device=DEV)
 P("arm dofs %d links %d; arm idx %s finger idx %s hand link %d; jacobian shape %s" % (len(DOF), len(LNK), IA, IF, IH, tuple(arm.get_jacobians().shape)))
@@ -857,7 +872,7 @@ if a.ridge3:
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_ridge3.npz", P0=_Pp, P_rel=P_rel, P_post=Pn, tri=TRI)
     P("RIDGE3_RESULT", json.dumps(dict(exposure_post=RES3["events"]["post"]["exposure"], springback=RES3["springback"]["back_mm_at"], open_mm=RES3["springback"]["open_at_release_mm"]), default=float))
     json.dump(RES3, open(os.path.splitext(OUTP)[0] + "_ridge3.json", "w"), default=float, indent=1); LOG.close(); app.close(); sys.exit(0)
-DRIVER_VERSION = "multi-v27 (2026-12-24: --direct_pull: pull the whole sheet up with the pinching arm right after the verified grip, support kept) <- multi-v26 (2026-12-23: --push_open single-arm contact push round the live hinge) <- multi-v25 (2026-12-23: fb_close tracks vt + 4 neighbours at its initial depth, no forced close on controller exit, per-tick gap/force/area) <- multi-v24 (2026-12-23: --fb_peel closed-loop peel) <- multi-v23 (2026-12-23: --fb_close closed-loop pinch close) <- multi-v22 (2026-12-23: --ho_skip_full) <- multi-v21 (2026-12-23: open_back retreats along the direction that lowers joint 2 most) <- multi-v20 (2026-12-22: --slide_sign; whole-pose exclusion on path rejects) <- multi-v19 (2026-12-22: light arm-arm contact / pinch-arm runaway while moving in rejects the candidate (support kept) instead of ending; phase labels; clearance-first sort) <- multi-v18 (2026-12-22: --sup_release open_back for a support arm near its joint limit) <- multi-v17 (2026-12-22: candidates sorted by off-normal on every attempt; result label after exhausted retries; support links in the lift-only dump) <- multi-v16 (2026-12-22: full grip verification inside the attempt loop; any failed grip -> open, back out with the support kept, next candidate from the same snapshot) <- multi-v15 (2026-12-22: support-arm runaway guard during the handover; support joint margins logged after the climb) <- multi-v14 (2026-12-22: --ho_attempts: empty close -> back out, re-plan without the failed candidate) <- multi-v13 (2026-12-22: v12 + --swap_arms role swap + --pen_trace finger-mesh penetration trace) <- multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)"
+DRIVER_VERSION = "multi-v28 (2026-12-24: --fg_state/--fg_pick free grippers start from the saved r14 held state at the r14 grasp pose; --fg_unload_step support unload in 1-2 mm steps) <- multi-v27 (2026-12-24: --direct_pull: pull the whole sheet up with the pinching arm right after the verified grip, support kept) <- multi-v26 (2026-12-23: --push_open single-arm contact push round the live hinge) <- multi-v25 (2026-12-23: fb_close tracks vt + 4 neighbours at its initial depth, no forced close on controller exit, per-tick gap/force/area) <- multi-v24 (2026-12-23: --fb_peel closed-loop peel) <- multi-v23 (2026-12-23: --fb_close closed-loop pinch close) <- multi-v22 (2026-12-23: --ho_skip_full) <- multi-v21 (2026-12-23: open_back retreats along the direction that lowers joint 2 most) <- multi-v20 (2026-12-22: --slide_sign; whole-pose exclusion on path rejects) <- multi-v19 (2026-12-22: light arm-arm contact / pinch-arm runaway while moving in rejects the candidate (support kept) instead of ending; phase labels; clearance-first sort) <- multi-v18 (2026-12-22: --sup_release open_back for a support arm near its joint limit) <- multi-v17 (2026-12-22: candidates sorted by off-normal on every attempt; result label after exhausted retries; support links in the lift-only dump) <- multi-v16 (2026-12-22: full grip verification inside the attempt loop; any failed grip -> open, back out with the support kept, next candidate from the same snapshot) <- multi-v15 (2026-12-22: support-arm runaway guard during the handover; support joint margins logged after the climb) <- multi-v14 (2026-12-22: --ho_attempts: empty close -> back out, re-plan without the failed candidate) <- multi-v13 (2026-12-22: v12 + --swap_arms role swap + --pen_trace finger-mesh penetration trace) <- multi-v12 (2026-12-22: v11 + planner replays the left DLS moves on an FR3 model and checks every left link against the right arm; driver uses its q7 seeds)"
 class CandReject(Exception): pass
 RJ = [False]
 class StageEnd(Exception):
@@ -1475,7 +1490,7 @@ if a.float_grip:
     fgv = sv.create_articulation_view(FGP + "/anchor"); FDOF = [p_.split("/")[-1] for p_ in fgv.dof_paths[0]]; FLNK = [p_.split("/")[-1] for p_ in fgv.link_paths[0]]
     J6 = [FDOF.index("j_" + n_) for n_ in ("px", "py", "pz", "rz", "ry", "hand")]; JF = [FDOF.index("j_lf"), FDOF.index("j_rf")]
     LH, LLF, LRF = FLNK.index("hand"), FLNK.index("lf"), FLNK.index("rf")
-    FT = tn(fgv.get_dof_positions()).reshape(-1).copy(); FT[JF] = [0.040, -0.040]
+    FT = tn(fgv.get_dof_positions()).reshape(-1).copy(); FT[JF] = [0.040, -0.040] if not a.fg_state else FT[JF]
     P("FLOAT dofs %s links %s" % (FDOF, FLNK))
     G2 = [None]
     def fpush():
@@ -1511,7 +1526,7 @@ if a.float_grip:
         def __init__(self, path, anchor):
             self.v = sv.create_articulation_view(path + "/anchor"); D_ = [p_.split("/")[-1] for p_ in self.v.dof_paths[0]]; L_ = [p_.split("/")[-1] for p_ in self.v.link_paths[0]]
             self.J6 = [D_.index("j_" + n_) for n_ in ("px", "py", "pz", "rz", "ry", "hand")]; self.JF = [D_.index("j_lf"), D_.index("j_rf")]; self.LH = L_.index("hand")
-            self.FT = tn(self.v.get_dof_positions()).reshape(-1).copy(); self.FT[self.JF] = [0.040, -0.040]; self.anchor = anchor; self.CMD = None
+            self.FT = tn(self.v.get_dof_positions()).reshape(-1).copy(); self.FT[self.JF] = [0.040, -0.040] if not a.fg_state else self.FT[self.JF]; self.anchor = anchor; self.CMD = None
         def push(self): self.v.set_dof_position_targets(tt(self.FT[None]), I0)
         def T(self):
             tr = tn(self.v.get_link_transforms()).reshape(-1, 7)[self.LH]; T_ = np.eye(4); T_[:3, :3] = quat_to_R(tr[3:]); T_[:3, 3] = tr[:3]; return T_
@@ -1549,6 +1564,7 @@ if a.float_grip:
             T_ = fT(lk_); Xl_ = (X_ - T_[:3, 3]) @ T_[:3, :3]; sd_ = (Xl_ @ E_[:, :3].T + E_[:, 3]).max(1); out_ += [round(float(sd_.min())*1000, 2), int((sd_ < 0).sum())]
         return out_
     sensors = [FGP + "/" + body for body in ("lf", "rf", "hand")]
+    if a.fg_two and a.fg_state: sensors += ["/World/FloatGrip2/" + body for body in ("lf", "rf", "hand")]     # the support gripper is monitored against mug / box / lids too
     obstacles = {"mug": "/World/mug", "box": "/World/Box/base"}
     obstacles.update({lid["nm"]: "/World/Box/" + lid["nm"] for lid in _info["lids"]})
     if a.fg_two:
@@ -1602,86 +1618,96 @@ if a.float_grip:
                           gather_mm=a.fg_gather, yaw_deg=a.fg_yaw, slide_mm=a.fg_slide)
     R_.update(v=int(v_), out=out.round(3).tolist(), d=d.round(3).tolist(), c=c.round(3).tolist(), cover_before=flap_cover(), exposure_before=round(mug_vis(), 1))
     if a.fg_two:                                                          # gripper 2 props the edge (proven sc7 rv55 sequence, no roll); gripper 1 then pinches the steep raised patch beside it
-        Tpk_ = CMD[0].copy(); Tpk_[:3, 3] = np.array([float(x) for x in a.fg_park.split(",")]); R_["park_g1"] = fgo(Tpk_, v=0.05, settle=0.2)      # r13-r15: gripper 2's path to the support crossed gripper 1's start pose (g2 contact 16-64 N)
-        g2 = G2[0]; Pw0_ = sheet_pts().copy(); up_ = np.array([0, 0, 1.0]); vs_ = a.fg_v2; js_, is_ = FGf.split(vs_); vsi_ = FGf.idx(js_ + 2*FGf.inw, is_)
-        out2 = Pw0_[vs_] - Pw0_[vsi_]; out2[2] = 0; out2 /= np.linalg.norm(out2); e2ax = np.cross(up_, out2); e2ax /= np.linalg.norm(e2ax)
-        Rs2 = np.c_[np.cross(out2, -up_), out2, -up_]
-        def h2(tip, R): T_ = np.eye(4); T_[:3, :3] = R; T_[:3, 3] = tip - R[:, 2]*TIP; return T_
-        def tip2(): T_ = g2.T(); return T_[:3, 3] + T_[:3, 2]*TIP
-        SUP = dict(v=int(vs_)); g2.fingers(5.9, 0.4); p0_ = Pw0_[vs_] + out2*0.018 - up_*0.010
-        SUP["go"] = [g2.go(h2(p0_ + up_*0.12, Rs2), v=0.10, w=math.radians(60)), g2.go(h2(p0_ + up_*0.03, Rs2), v=0.05), g2.go(h2(p0_, Rs2), v=0.01), g2.go(h2(p0_ - out2*0.024, Rs2), v=0.005)]
-        SUP["rise_after_insert_mm"] = round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1); ENG = []
-        for try_ in range(3):                                             # engagement check at 10 mm (as the FR3 scoop): not carried -> withdraw, re-insert 2 mm lower
-            for k_ in range(5):
+        if not a.fg_state:
+            Tpk_ = CMD[0].copy(); Tpk_[:3, 3] = np.array([float(x) for x in a.fg_park.split(",")]); R_["park_g1"] = fgo(Tpk_, v=0.05, settle=0.2)      # r13-r15: gripper 2's path to the support crossed gripper 1's start pose (g2 contact 16-64 N)
+            g2 = G2[0]; Pw0_ = sheet_pts().copy(); up_ = np.array([0, 0, 1.0]); vs_ = a.fg_v2; js_, is_ = FGf.split(vs_); vsi_ = FGf.idx(js_ + 2*FGf.inw, is_)
+            out2 = Pw0_[vs_] - Pw0_[vsi_]; out2[2] = 0; out2 /= np.linalg.norm(out2); e2ax = np.cross(up_, out2); e2ax /= np.linalg.norm(e2ax)
+            Rs2 = np.c_[np.cross(out2, -up_), out2, -up_]
+            def h2(tip, R): T_ = np.eye(4); T_[:3, :3] = R; T_[:3, 3] = tip - R[:, 2]*TIP; return T_
+            def tip2(): T_ = g2.T(); return T_[:3, 3] + T_[:3, 2]*TIP
+            SUP = dict(v=int(vs_)); g2.fingers(5.9, 0.4); p0_ = Pw0_[vs_] + out2*0.018 - up_*0.010
+            SUP["go"] = [g2.go(h2(p0_ + up_*0.12, Rs2), v=0.10, w=math.radians(60)), g2.go(h2(p0_ + up_*0.03, Rs2), v=0.05), g2.go(h2(p0_, Rs2), v=0.01), g2.go(h2(p0_ - out2*0.024, Rs2), v=0.005)]
+            SUP["rise_after_insert_mm"] = round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1); ENG = []
+            for try_ in range(3):                                             # engagement check at 10 mm (as the FR3 scoop): not carried -> withdraw, re-insert 2 mm lower
+                for k_ in range(5):
+                    T_ = g2.CMD.copy(); T_[2, 3] += 0.002; g2.go(T_, v=0.003, settle=0.05)
+                r10_ = float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000); ENG.append(dict(try_=try_, rise_at_10mm=round(r10_, 1)))
+                if r10_ >= 6.0 or try_ == 2: break
+                pz_ = p0_ - up_*0.002*(try_ + 1)
+                g2.go(h2(pz_ - out2*0.024 + up_*0.010, Rs2), v=0.005); g2.go(h2(pz_ + up_*0.010, Rs2), v=0.005); g2.go(h2(pz_, Rs2), v=0.005); g2.go(h2(pz_ - out2*0.024, Rs2), v=0.005)
+            SUP["engage"] = ENG
+            for k_ in range(max(0, int(a.fg_up/2.0) - 5)):
                 T_ = g2.CMD.copy(); T_[2, 3] += 0.002; g2.go(T_, v=0.003, settle=0.05)
-            r10_ = float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000); ENG.append(dict(try_=try_, rise_at_10mm=round(r10_, 1)))
-            if r10_ >= 6.0 or try_ == 2: break
-            pz_ = p0_ - up_*0.002*(try_ + 1)
-            g2.go(h2(pz_ - out2*0.024 + up_*0.010, Rs2), v=0.005); g2.go(h2(pz_ + up_*0.010, Rs2), v=0.005); g2.go(h2(pz_, Rs2), v=0.005); g2.go(h2(pz_ - out2*0.024, Rs2), v=0.005)
-        SUP["engage"] = ENG
-        for k_ in range(max(0, int(a.fg_up/2.0) - 5)):
-            T_ = g2.CMD.copy(); T_[2, 3] += 0.002; g2.go(T_, v=0.003, settle=0.05)
-        SUP["rise_after_up_mm"] = round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1)
-        fold_rows2 = np.concatenate([FGf.line_ids(l_) for l_ in FGf.fold]); near2 = fold_rows2[np.abs((Pw0_[fold_rows2] - Pw0_[vs_]) @ e2ax) < 0.03]
-        eids2 = np.array([FGf.idx(FGf.e, k) for k in range(max(0, is_ - 2), min(Gf_, is_ + 3))])
-        def ang2(pt, pv): r_ = pt - pv; return math.degrees(math.atan2(r_[2], (r_ @ out2)))
-        ARC2 = []
-        for k_ in range(80):                                              # tip on an arc round the live hinge, hand kept vertical
-            Pl_ = sheet_pts(); pc_ = tip2(); fl_ = Pl_[near2].mean(0); pv_ = fl_ + e2ax*((pc_ - fl_) @ e2ax); th_ = ang2(pc_, pv_)
-            if th_ >= a.fg_lift_deg: break
-            ax_ = e2ax/np.linalg.norm(e2ax); K_ = np.array([[0, -ax_[2], ax_[1]], [ax_[2], 0, -ax_[0]], [-ax_[1], ax_[0], 0]])
-            def _rot(an): return np.eye(3) + math.sin(an)*K_ + (1 - math.cos(an))*K_ @ K_
-            stp_ = a.fg_arc_step if th_ < 38.0 else 1.0                              # fine steps near the top (r21: the edge dropped all at once between 43 and 45 deg)
-            dR_ = _rot(math.radians(stp_))
-            if ang2(pv_ + dR_ @ (pc_ - pv_), pv_) < th_: dR_ = _rot(-math.radians(stp_))
-            e2_ = g2.go(h2(pv_ + dR_ @ (pc_ - pv_), g2.CMD[:3, :3]), v=0.01, w=math.radians(20), settle=0.1)
-            Pn_ = sheet_pts(); th_e = float(np.median([ang2(Pn_[q_], Pn_[near2].mean(0) + e2ax*((Pn_[q_] - Pn_[near2].mean(0)) @ e2ax)) for q_ in eids2]))
-            ARC2.append(dict(tip_deg=round(ang2(tip2(), pv_), 1), edge_deg=round(th_e, 1), rise_mm=round(float((Pn_[vs_, 2] - Pw0_[vs_, 2])*1000), 1), err=[round(e2_[0], 1), round(e2_[1], 1)], cmax=dict(FCMAX)))
-            if ang2(tip2(), pv_) - th_e > (12.0 if th_ < 38.0 else 3.0):          # edge starting to lag: step back once and stop here (two_plan_r2: pushing on lost the edge, 7 mm left)
-                g2.go(h2(pc_, g2.CMD[:3, :3]), v=0.01, w=math.radians(20), settle=0.2); SUP["arc_stopped"] = ARC2[-1]; break
-        if a.fg_sup_lean != 0.0:                                          # lean the support hand sideways (about the out axis through its tip) so its palm clears the pinch side (r31/r35: 14-16k planner rejections on the support hand)
-            LEAN = []; ax_ = out2/np.linalg.norm(out2); K_ = np.array([[0, -ax_[2], ax_[1]], [ax_[2], 0, -ax_[0]], [-ax_[1], ax_[0], 0]])
-            nst_ = int(abs(a.fg_sup_lean)/3.0); sg_ = 1.0 if a.fg_sup_lean > 0 else -1.0
-            for k_ in range(nst_):
-                an_ = sg_*math.radians(3.0); dR_ = np.eye(3) + math.sin(an_)*K_ + (1 - math.cos(an_))*K_ @ K_; tp_ = tip2()
-                g2.go(h2(tp_, dR_ @ g2.CMD[:3, :3]), v=0.005, w=math.radians(10), settle=0.1)
-                LEAN.append(dict(deg=3*(k_ + 1)*sg_, rise_mm=round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1), cmax=dict(FCMAX)))
-            SUP["lean"] = LEAN[::2] + LEAN[-1:]
-        SUP["arc"] = ARC2[::3] + ARC2[-1:]; SUP["rise_final_mm"] = round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1)
-        if SUP["rise_final_mm"] < 20.0:
-            R_["support"] = SUP; R_["result"] = "support_not_holding"; json.dump(R_, open(OUTP, "w"), indent=1, default=float); P("FLOAT_RESULT support_not_holding %s" % SUP["rise_final_mm"]); LOG.close(); app.close(); sys.exit(0)
-        # live pinch target for gripper 1: edge-row vertex 6-14 columns from the support with rise >= 15 mm and local tilt >= 40 deg; closing axis = local normal, fingers enter from the edge
-        Pl_ = sheet_pts(); CAND = []
-        for dc_ in list(range(-14, -5)) + list(range(6, 15)):
-            col_ = is_ + dc_
-            if not (2 <= col_ < Gf_ - 2): continue
-            ve_ = FGf.idx(FGf.e, col_); rise_ = (Pl_[ve_, 2] - Pw0_[ve_, 2])*1000
-            if rise_ < 15.0: continue
-            nb_ = np.array([Pl_[FGf.idx(FGf.e + FGf.inw*r_, col_ + c_)] for r_ in range(0, 3) for c_ in (-1, 0, 1)]); n_ = np.linalg.svd(nb_ - nb_.mean(0))[2][2]
-            if n_[2] < 0: n_ = -n_
-            tilt_ = math.degrees(math.acos(min(1.0, abs(n_[2]))))
-            if tilt_ < 40.0: continue
-            to_ = Pl_[ve_] - Pl_[FGf.idx(FGf.e + 2*FGf.inw, col_)]; to_ -= n_*(to_ @ n_); to_ /= np.linalg.norm(to_)
-            CAND.append(dict(v=int(ve_), dcol=dc_, rise=round(float(rise_), 1), tilt=round(tilt_, 1), n=n_, t_out=to_))
-        SUP["pinch_candidates"] = [{k: c_[k] for k in ("v", "dcol", "rise", "tilt")} for c_ in CAND]; R_["support"] = SUP
-        P("FLOAT_SUPPORT %s" % json.dumps({k: SUP[k] for k in ("rise_after_insert_mm", "rise_after_up_mm", "pinch_candidates")}, default=float))
-        PLAN_PICK = None
-        if a.fg_plan:                                                     # collision-checked target: handover planner on the live state, gripper 2 = the support hand (no arm links: free grippers)
-            import subprocess
-            _qn = os.path.splitext(OUTP)[0] + "_fgplan.npz"; _qj = os.path.splitext(OUTP)[0] + "_fgplan.json"; T2_ = g2.T()
-            np.savez_compressed(_qn, P=sheet_pts(), P_before=Pw0_, tri=TRI, G=Gf_, TR=T2_, qR=g2.q(), IF=np.array([0, 1]), v=int(vs_), mug=mug_T(), mug0=_M0)
-            _env = dict(os.environ, RCLEAR=str(a.fg_rclear), HD_STEP="30", DI_MAX="16", DI_SKIP="1", DI_BOTH="1", EL_LIST="45,55,65,75", FLAP="j35", Q_CLOSE=str(max(a.fg_close, 6.5)), Q_OPEN_LIST="15,19,20.6",
-                        OFF_MAX="35", RARM="0", LARM="0", SUP_MM="160", CARTON_MARGIN=str(a.fg_rclear), HULL="1")
-            _h = os.path.dirname(os.path.abspath(__file__))
-            _rc = subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_h, "crease", "handover_plan3.py"), _qn, os.path.join(_h, "crease", "runs", "d0_A_scene.npz"),
-                                  os.path.join(_h, "crease", "runs", "d0_A.npz"), _qj], env=_env, stdout=open(_qj + ".log", "w"), stderr=subprocess.STDOUT, timeout=1800)
-            if _rc.returncode != 0:
-                R_["result"] = "planner_error"; R_["support"] = SUP; json.dump(R_, open(OUTP, "w"), indent=1, default=float); LOG.close(); app.close(); sys.exit(0)
-            _pj = json.load(open(_qj)); FEp = sorted(_pj["feasible"], key=lambda f_: (f_["right_clear_mm"] < 12, f_["off_normal"] > 10, -f_["bite_mm"], f_["off_normal"], -f_["right_clear_mm"]))     # near-normal (<= 10 deg) first, then the deeper bite
-            SUP["planner"] = dict(n_feasible=len(FEp), rejections=dict(sorted(_pj["rejections"].items(), key=lambda t: -t[1])[:6]))
-            FEp = [f_ for f_ in FEp if f_["right_clear_mm"] >= 12.0]                 # free grippers: no candidate closer than 12 mm to the support hand (r11: 6.1 mm jammed)
-            if FEp: PLAN_PICK = FEp[0]
-            CAND = CAND if not a.fg_plan else ([1] if PLAN_PICK else [])
+            SUP["rise_after_up_mm"] = round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1)
+            fold_rows2 = np.concatenate([FGf.line_ids(l_) for l_ in FGf.fold]); near2 = fold_rows2[np.abs((Pw0_[fold_rows2] - Pw0_[vs_]) @ e2ax) < 0.03]
+            eids2 = np.array([FGf.idx(FGf.e, k) for k in range(max(0, is_ - 2), min(Gf_, is_ + 3))])
+            def ang2(pt, pv): r_ = pt - pv; return math.degrees(math.atan2(r_[2], (r_ @ out2)))
+            ARC2 = []
+            for k_ in range(80):                                              # tip on an arc round the live hinge, hand kept vertical
+                Pl_ = sheet_pts(); pc_ = tip2(); fl_ = Pl_[near2].mean(0); pv_ = fl_ + e2ax*((pc_ - fl_) @ e2ax); th_ = ang2(pc_, pv_)
+                if th_ >= a.fg_lift_deg: break
+                ax_ = e2ax/np.linalg.norm(e2ax); K_ = np.array([[0, -ax_[2], ax_[1]], [ax_[2], 0, -ax_[0]], [-ax_[1], ax_[0], 0]])
+                def _rot(an): return np.eye(3) + math.sin(an)*K_ + (1 - math.cos(an))*K_ @ K_
+                stp_ = a.fg_arc_step if th_ < 38.0 else 1.0                              # fine steps near the top (r21: the edge dropped all at once between 43 and 45 deg)
+                dR_ = _rot(math.radians(stp_))
+                if ang2(pv_ + dR_ @ (pc_ - pv_), pv_) < th_: dR_ = _rot(-math.radians(stp_))
+                e2_ = g2.go(h2(pv_ + dR_ @ (pc_ - pv_), g2.CMD[:3, :3]), v=0.01, w=math.radians(20), settle=0.1)
+                Pn_ = sheet_pts(); th_e = float(np.median([ang2(Pn_[q_], Pn_[near2].mean(0) + e2ax*((Pn_[q_] - Pn_[near2].mean(0)) @ e2ax)) for q_ in eids2]))
+                ARC2.append(dict(tip_deg=round(ang2(tip2(), pv_), 1), edge_deg=round(th_e, 1), rise_mm=round(float((Pn_[vs_, 2] - Pw0_[vs_, 2])*1000), 1), err=[round(e2_[0], 1), round(e2_[1], 1)], cmax=dict(FCMAX)))
+                if ang2(tip2(), pv_) - th_e > (12.0 if th_ < 38.0 else 3.0):          # edge starting to lag: step back once and stop here (two_plan_r2: pushing on lost the edge, 7 mm left)
+                    g2.go(h2(pc_, g2.CMD[:3, :3]), v=0.01, w=math.radians(20), settle=0.2); SUP["arc_stopped"] = ARC2[-1]; break
+            if a.fg_sup_lean != 0.0:                                          # lean the support hand sideways (about the out axis through its tip) so its palm clears the pinch side (r31/r35: 14-16k planner rejections on the support hand)
+                LEAN = []; ax_ = out2/np.linalg.norm(out2); K_ = np.array([[0, -ax_[2], ax_[1]], [ax_[2], 0, -ax_[0]], [-ax_[1], ax_[0], 0]])
+                nst_ = int(abs(a.fg_sup_lean)/3.0); sg_ = 1.0 if a.fg_sup_lean > 0 else -1.0
+                for k_ in range(nst_):
+                    an_ = sg_*math.radians(3.0); dR_ = np.eye(3) + math.sin(an_)*K_ + (1 - math.cos(an_))*K_ @ K_; tp_ = tip2()
+                    g2.go(h2(tp_, dR_ @ g2.CMD[:3, :3]), v=0.005, w=math.radians(10), settle=0.1)
+                    LEAN.append(dict(deg=3*(k_ + 1)*sg_, rise_mm=round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1), cmax=dict(FCMAX)))
+                SUP["lean"] = LEAN[::2] + LEAN[-1:]
+            SUP["arc"] = ARC2[::3] + ARC2[-1:]; SUP["rise_final_mm"] = round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1)
+            if SUP["rise_final_mm"] < 20.0:
+                R_["support"] = SUP; R_["result"] = "support_not_holding"; json.dump(R_, open(OUTP, "w"), indent=1, default=float); P("FLOAT_RESULT support_not_holding %s" % SUP["rise_final_mm"]); LOG.close(); app.close(); sys.exit(0)
+            # live pinch target for gripper 1: edge-row vertex 6-14 columns from the support with rise >= 15 mm and local tilt >= 40 deg; closing axis = local normal, fingers enter from the edge
+            Pl_ = sheet_pts(); CAND = []
+            for dc_ in list(range(-14, -5)) + list(range(6, 15)):
+                col_ = is_ + dc_
+                if not (2 <= col_ < Gf_ - 2): continue
+                ve_ = FGf.idx(FGf.e, col_); rise_ = (Pl_[ve_, 2] - Pw0_[ve_, 2])*1000
+                if rise_ < 15.0: continue
+                nb_ = np.array([Pl_[FGf.idx(FGf.e + FGf.inw*r_, col_ + c_)] for r_ in range(0, 3) for c_ in (-1, 0, 1)]); n_ = np.linalg.svd(nb_ - nb_.mean(0))[2][2]
+                if n_[2] < 0: n_ = -n_
+                tilt_ = math.degrees(math.acos(min(1.0, abs(n_[2]))))
+                if tilt_ < 40.0: continue
+                to_ = Pl_[ve_] - Pl_[FGf.idx(FGf.e + 2*FGf.inw, col_)]; to_ -= n_*(to_ @ n_); to_ /= np.linalg.norm(to_)
+                CAND.append(dict(v=int(ve_), dcol=dc_, rise=round(float(rise_), 1), tilt=round(tilt_, 1), n=n_, t_out=to_))
+            SUP["pinch_candidates"] = [{k: c_[k] for k in ("v", "dcol", "rise", "tilt")} for c_ in CAND]; R_["support"] = SUP
+            P("FLOAT_SUPPORT %s" % json.dumps({k: SUP[k] for k in ("rise_after_insert_mm", "rise_after_up_mm", "pinch_candidates")}, default=float))
+            PLAN_PICK = None
+            if a.fg_plan:                                                     # collision-checked target: handover planner on the live state, gripper 2 = the support hand (no arm links: free grippers)
+                import subprocess
+                _qn = os.path.splitext(OUTP)[0] + "_fgplan.npz"; _qj = os.path.splitext(OUTP)[0] + "_fgplan.json"; T2_ = g2.T()
+                np.savez_compressed(_qn, P=sheet_pts(), P_before=Pw0_, tri=TRI, G=Gf_, TR=T2_, qR=g2.q(), IF=np.array([0, 1]), v=int(vs_), mug=mug_T(), mug0=_M0)
+                _env = dict(os.environ, RCLEAR=str(a.fg_rclear), HD_STEP="30", DI_MAX="16", DI_SKIP="1", DI_BOTH="1", EL_LIST="45,55,65,75", FLAP="j35", Q_CLOSE=str(max(a.fg_close, 6.5)), Q_OPEN_LIST="15,19,20.6",
+                            OFF_MAX="35", RARM="0", LARM="0", SUP_MM="160", CARTON_MARGIN=str(a.fg_rclear), HULL="1")
+                _h = os.path.dirname(os.path.abspath(__file__))
+                _rc = subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_h, "crease", "handover_plan3.py"), _qn, os.path.join(_h, "crease", "runs", "d0_A_scene.npz"),
+                                      os.path.join(_h, "crease", "runs", "d0_A.npz"), _qj], env=_env, stdout=open(_qj + ".log", "w"), stderr=subprocess.STDOUT, timeout=1800)
+                if _rc.returncode != 0:
+                    R_["result"] = "planner_error"; R_["support"] = SUP; json.dump(R_, open(OUTP, "w"), indent=1, default=float); LOG.close(); app.close(); sys.exit(0)
+                _pj = json.load(open(_qj)); FEp = sorted(_pj["feasible"], key=lambda f_: (f_["right_clear_mm"] < 12, f_["off_normal"] > 10, -f_["bite_mm"], f_["off_normal"], -f_["right_clear_mm"]))     # near-normal (<= 10 deg) first, then the deeper bite
+                SUP["planner"] = dict(n_feasible=len(FEp), rejections=dict(sorted(_pj["rejections"].items(), key=lambda t: -t[1])[:6]))
+                FEp = [f_ for f_ in FEp if f_["right_clear_mm"] >= 12.0]                 # free grippers: no candidate closer than 12 mm to the support hand (r11: 6.1 mm jammed)
+                if FEp: PLAN_PICK = FEp[0]
+                CAND = CAND if not a.fg_plan else ([1] if PLAN_PICK else [])
+        else:                                                             # user 2026-12-24: start from a saved held state (fr3c_r14 qp0): support already under the edge, pinch pose = the r14 grasp
+            g2 = G2[0]; _FS = np.load(a.fg_state); _LS = np.load(a.fg_state.replace("_qp0.npz", "_liftstate.npz")) if "_qp0.npz" in a.fg_state else _FS
+            vs_ = int(_FS["v"]); Pw0_ = _FS["P_before"].astype(float); P_wrap = Pw0_.copy(); out2 = np.asarray(_LS["out"], float) if "out" in _LS.files else np.array([1.0, 0, 0]); out2[2] = 0; out2 /= np.linalg.norm(out2)
+            def tip2(): T_ = g2.T(); return T_[:3, 3] + T_[:3, 2]*TIP
+            SUP = dict(v=vs_, from_state=os.path.basename(a.fg_state), rise_at_start_mm=round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1)); R_["support"] = SUP
+            f_ = json.load(open(a.fg_pick)); v_ = int(f_["v"]); d = np.array(f_["approach"], float); c = np.array(f_["closing"], float); Rg = np.c_[np.cross(c, d), c, d]
+            a.fg_bite = float(f_["bite_mm"]); a.fg_open = float(f_["q_open_mm"]); out = -d; FEp = []; CAND = [1]; PLAN_PICK = f_
+            R_.update(v=int(v_), d=d.round(3).tolist(), c=c.round(3).tolist(), pinch_target={k: f_[k] for k in ("v", "rise_mm", "tilt", "el", "hd", "off_normal", "bite_mm", "q_open_mm", "right_clear_mm")})
+            P("FLOAT_FROM_STATE %s" % json.dumps(dict(SUP, pinch=R_["pinch_target"]), default=float))
         if not CAND:
             R_["result"] = "no_steep_pinch_target_beside_support"; json.dump(R_, open(OUTP, "w"), indent=1, default=float); LOG.close(); app.close(); sys.exit(0)
         if PLAN_PICK is not None:
@@ -1778,31 +1804,34 @@ if a.float_grip:
             SC["roll"] = ROLL; R_["scoop"] = SC; INS = []; P("FLOAT_SCOOP %s" % json.dumps(dict(rise=SC["rise_after_insert_mm"], arc_end=ARCS[-1:] , lost=lost_s, roll_end=ROLL[-1:]), default=float))
         else:
             fingers_to(a.fg_open, 0.5)
-            approach_back = max(0.025, (a.fg_gather + 12) / 1000) if a.fg_gather is not None else 0.06
-            if a.fg_two and a.fg_plan: approach_back = 0.16                     # come in along the planned approach line from 160 mm back (checked by the planner with SUP_MM 160)
-            Hhi = hand_at(tip_target(), approach_back); Hhi[2, 3] += 0.10; R_["go_high"] = fgo(Hhi, v=0.10, w=math.radians(90 if a.fg_gather is not None else 30))
-            def fdiag(tag_):                                                     # joint-space tracking vs pose mismatch: target dofs, actual dofs, anchor link position, hand pose error
-                q_ = tn(fgv.get_dof_positions()).reshape(-1); La_ = tn(fgv.get_link_transforms()).reshape(-1, 7)
-                D_ = dict(tag=tag_, target=np.round(FT[J6], 4).tolist(), actual=np.round(q_[J6], 4).tolist(), anchor=(La_[FLNK.index("anchor")][:3]*1000).round(1).tolist(),
-                          hand_cmd=(CMD[0][:3, 3]*1000).round(1).tolist(), hand_act=(fT()[:3, 3]*1000).round(1).tolist(), links={n_: (La_[i_][:3]*1000).round(1).tolist() for i_, n_ in enumerate(FLNK)})
-                R_.setdefault("diag", []).append(D_); P("FLOAT_DIAG %s" % json.dumps(D_))
-            fdiag("after_go_high")
-            R_["go_pre"] = fgo(hand_at(tip_target(), approach_back), v=0.05)
-            fdiag("after_go_pre")
-            R_["approach_contact_max"] = dict(FCMAX)
-            if a.fg_diag: json.dump(R_, open(OUTP, "w"), indent=1, default=float); LOG.close(); app.close(); sys.exit(0)
-            P("FLOAT_APPROACH", R_["go_high"], R_["go_pre"], FCMAX)
-            INS = []
-            for k_ in range(math.ceil(approach_back * 1000)):
-                s_ = max(0.0, approach_back - 0.001*(k_ + 1)); e_ = fgo(hand_at(tip_target(), s_), v=0.01, settle=0.02)
-                if k_ % 5 == 4 or s_ == 0.0:
-                    Lv_ = (np.linalg.inv(fT()) @ np.r_[sheet_pts()[v_], 1])[:3]; INS.append(dict(back_mm=round(s_*1000, 1), v_in_hand_mm=(Lv_*1000).round(1).tolist(), err=[round(e_[0], 2), round(e_[1], 2)], pen=pen()))
-                    P("FLOAT_INSERT", INS[-1], FCMAX)
-                if s_ == 0.0: break
-            if a.fg_gather is not None and a.fg_slide:
-                slide_target = hand_at(gather_tip - out * a.fg_slide / 1000)
-                R_["slide_error"] = fgo(slide_target, v=0.018, settle=0.1)
-                P("FLOAT_SLIDE", R_["slide_error"], pen(), FCMAX)
+            if a.fg_state:
+                INS = []; R_["approach"] = "started at the r14 grasp pose (initial condition)"; fstep(int(0.3/DT))
+            else:
+                approach_back = max(0.025, (a.fg_gather + 12) / 1000) if a.fg_gather is not None else 0.06
+                if a.fg_two and a.fg_plan: approach_back = 0.16                     # come in along the planned approach line from 160 mm back (checked by the planner with SUP_MM 160)
+                Hhi = hand_at(tip_target(), approach_back); Hhi[2, 3] += 0.10; R_["go_high"] = fgo(Hhi, v=0.10, w=math.radians(90 if a.fg_gather is not None else 30))
+                def fdiag(tag_):                                                     # joint-space tracking vs pose mismatch: target dofs, actual dofs, anchor link position, hand pose error
+                    q_ = tn(fgv.get_dof_positions()).reshape(-1); La_ = tn(fgv.get_link_transforms()).reshape(-1, 7)
+                    D_ = dict(tag=tag_, target=np.round(FT[J6], 4).tolist(), actual=np.round(q_[J6], 4).tolist(), anchor=(La_[FLNK.index("anchor")][:3]*1000).round(1).tolist(),
+                              hand_cmd=(CMD[0][:3, 3]*1000).round(1).tolist(), hand_act=(fT()[:3, 3]*1000).round(1).tolist(), links={n_: (La_[i_][:3]*1000).round(1).tolist() for i_, n_ in enumerate(FLNK)})
+                    R_.setdefault("diag", []).append(D_); P("FLOAT_DIAG %s" % json.dumps(D_))
+                fdiag("after_go_high")
+                R_["go_pre"] = fgo(hand_at(tip_target(), approach_back), v=0.05)
+                fdiag("after_go_pre")
+                R_["approach_contact_max"] = dict(FCMAX)
+                if a.fg_diag: json.dump(R_, open(OUTP, "w"), indent=1, default=float); np.savez_compressed(os.path.splitext(OUTP)[0] + "_diag.npz", P_start=PTS0, P_end=sheet_pts(), tri=TRI); LOG.close(); app.close(); sys.exit(0)
+                P("FLOAT_APPROACH", R_["go_high"], R_["go_pre"], FCMAX)
+                INS = []
+                for k_ in range(math.ceil(approach_back * 1000)):
+                    s_ = max(0.0, approach_back - 0.001*(k_ + 1)); e_ = fgo(hand_at(tip_target(), s_), v=0.01, settle=0.02)
+                    if k_ % 5 == 4 or s_ == 0.0:
+                        Lv_ = (np.linalg.inv(fT()) @ np.r_[sheet_pts()[v_], 1])[:3]; INS.append(dict(back_mm=round(s_*1000, 1), v_in_hand_mm=(Lv_*1000).round(1).tolist(), err=[round(e_[0], 2), round(e_[1], 2)], pen=pen()))
+                        P("FLOAT_INSERT", INS[-1], FCMAX)
+                    if s_ == 0.0: break
+                if a.fg_gather is not None and a.fg_slide:
+                    slide_target = hand_at(gather_tip - out * a.fg_slide / 1000)
+                    R_["slide_error"] = fgo(slide_target, v=0.018, settle=0.1)
+                    P("FLOAT_SLIDE", R_["slide_error"], pen(), FCMAX)
         R_["insert"] = INS; Th0 = fT(); Lh_ = (sheet_pts() - Th0[:3, 3]) @ Th0[:3, :3]; q0_ = fq()
         betw = np.where((np.abs(Lh_[:, 0]) <= 0.010) & (np.abs(Lh_[:, 1]) <= q0_.mean() - QOFF + 0.002) & (Lh_[:, 2] >= TIP - 0.02) & (Lh_[:, 2] <= TIP + 0.001))[0]
         R_["between_before_close"] = int(len(betw)); f0_ = ff()
@@ -1864,9 +1893,30 @@ if a.float_grip:
         R_["pinch_target"] = {k: f_[k] for k in ("v", "rise_mm", "tilt", "el", "hd", "off_normal", "bite_mm", "q_open_mm", "right_clear_mm")}; P("FLOAT next pinch candidate %s" % R_["pinch_target"])
     lost = None
     if ok_ and a.fg_two:                                                  # hand-over: the support opens and backs away only after the pinch is verified; re-check the pinch
-        g2 = G2[0]; g2.fingers(40.0, 0.6)                                       # the support props the sheet from BELOW: leave downward and outward, never up through it (diag r71: going up dragged the sheet 76 mm out of the pinch)
-        for dp_ in (np.array([0, 0, -0.015]), out2*0.040, np.array([0, 0, 0.08])):
-            T_ = g2.CMD.copy(); T_[:3, 3] += dp_; g2.go(T_, v=0.01, settle=0.3)
+        g2 = G2[0]
+        if a.fg_unload_step > 0:                                          # user 2026-12-24: unload the support 1-2 mm at a time, watch slip / area / forces / penetration each step
+            _g2L = [p_.split("/")[-1] for p_ in g2.v.link_paths[0]]; _g2i = {n_: _g2L.index(n_) for n_ in ("lf", "rf", "hand")}
+            def g2near():                                                 # sheet points within 2 mm of the support fingers (same hull model as the pinch fingers)
+                X_ = np.vstack([sheet_pts(), sheet_pts()[TRI].mean(1)]); Tl_ = tn(g2.v.get_link_transforms()).reshape(-1, 7); n2_ = 0; dmin_ = 9.0
+                for nm_, E_ in (("lf", HULLS[LLF]), ("rf", HULLS[LRF])):
+                    tr_ = Tl_[_g2i[nm_]]; R2_ = quat_to_R(tr_[3:]); sd_ = ((X_ - tr_[:3]) @ R2_ @ E_[:, :3].T + E_[:, 3]).max(1); n2_ += int((sd_ < 0.002).sum()); dmin_ = min(dmin_, float(sd_.min()))
+                return n2_, round(dmin_*1000, 2)
+            refU = (sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3]; UNL = []; free_ = 0
+            for k_ in range(int(40.0/a.fg_unload_step)):
+                T_ = g2.CMD.copy(); T_[2, 3] -= a.fg_unload_step/1000.0; g2.go(T_, v=0.003, settle=0.4)
+                slu_ = float(np.median(np.linalg.norm((sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3] - refU, axis=1))*1000); psu_ = _pad_state(sheet_pts(), TRI, fT(), *map(float, fq())); n2_, d2_ = g2near()
+                UNL.append(dict(down_mm=round(a.fg_unload_step*(k_ + 1), 1), slip_mm=round(slu_, 2), pad_area_mm2=round(float(psu_["area_mm2"]), 1), f_N=ff().round(3).tolist(), q_mm=(fq()*1000).round(2).tolist(),
+                                pen=pen(), support_touch_pts=n2_, support_dmin_mm=d2_, edge_rise_mm=round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1), exposure=round(mug_vis(), 1), cmax={k: round(v, 1) for k, v in FCMAX.items() if v > 0.5}))
+                P("FLOAT_UNLOAD %s" % json.dumps(UNL[-1]))
+                if psu_["area_mm2"] < 10.0 or slu_ > 8.0: ok_ = False; R_["lost"] = dict(during="support_unload", **UNL[-1]); break
+                free_ = free_ + 1 if n2_ == 0 else 0
+                if free_ >= 2: break                                      # the support no longer touches the sheet: it stays parked here (no retreat sweep under the flap)
+            R_["support_unload"] = UNL; R_["support_unloaded"] = bool(free_ >= 2)
+            if not R_["support_unloaded"] and ok_: ok_ = False; R_["lost"] = dict(during="support_unload", reason="support still touching after 40 mm")
+        else:
+            g2.fingers(40.0, 0.6)                                       # the support props the sheet from BELOW: leave downward and outward, never up through it (diag r71: going up dragged the sheet 76 mm out of the pinch)
+            for dp_ in (np.array([0, 0, -0.015]), out2*0.040, np.array([0, 0, 0.08])):
+                T_ = g2.CMD.copy(); T_[:3, 3] += dp_; g2.go(T_, v=0.01, settle=0.3)
         ps2_ = _pad_state(sheet_pts(), TRI, fT(), *map(float, fq())); sl2_ = float(np.median(np.linalg.norm((sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3] - ((P3 if "P3" in dir() else sheet_pts()[pin]) - Th1[:3, 3]) @ Th1[:3, :3], axis=1))*1000)
         R_["after_support_release"] = dict(pad_area_mm2=round(float(ps2_["area_mm2"]), 1), slip_mm=round(sl2_, 2), f_N=ff().round(3).tolist(), q_mm=(fq()*1000).round(2).tolist())
         if ps2_["area_mm2"] < 10.0: ok_ = False; R_["lost"] = dict(during="support_release", **R_["after_support_release"])
@@ -1877,6 +1927,9 @@ if a.float_grip:
             sl_ = float(np.median(np.linalg.norm((sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3] - ref_, axis=1))*1000); ps_ = _pad_state(sheet_pts(), TRI, fT(), *map(float, fq()))
             LIFT.append(dict(up_mm=5*(k_ + 1), slip_mm=round(sl_, 2), pad_area_mm2=round(float(ps_["area_mm2"]), 1), q_mm=(fq()*1000).round(2).tolist(), f_N=ff().round(3).tolist(),
                              exposure=round(mug_vis(), 1), cover=flap_cover().get(FGf.name), err=[round(e_[0], 1), round(e_[1], 1)]))
+            if a.fg_state:                                               # every lift step: penetration, actual edge / flap rise, support clearance
+                LIFT[-1].update(pen=pen(), edge_rise_mm=round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1), flap_rise_med_mm=round(float(np.median(sheet_pts()[flap_ids, 2] - P_wrap[flap_ids, 2])*1000), 1),
+                                cmax={k: round(v, 1) for k, v in FCMAX.items() if v > 0.5}); P("FLOAT_LIFT %s" % json.dumps(LIFT[-1], default=float))
             if a.fg_gather is not None:
                 LIFT[-1].update(lift_sample())
                 P("FLOAT_LIFT", LIFT[-1])
