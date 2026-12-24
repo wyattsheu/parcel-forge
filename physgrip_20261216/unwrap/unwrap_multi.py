@@ -2111,7 +2111,7 @@ if a.float_grip:
                 _h = os.path.dirname(os.path.abspath(__file__))
                 _rc = subprocess.run(["/isaac-sim/test_scripts/isaacsim6/venv/bin/python", os.path.join(_h, "crease", "handover_plan3.py"), _qn, os.path.join(_h, "crease", "runs", "d0_A_scene.npz"),
                                       os.path.join(_h, "crease", "runs", "d0_A.npz"), _qj], env=_env, stdout=open(_qj + ".log", "w"), stderr=subprocess.STDOUT, timeout=1800)
-                FE2 = []
+                FE2 = []; P("P2_PLAN rc %d g2 cmd %s act %s contacts %s" % (_rc.returncode, (g2.CMD[:3, 3]*1000).round(1).tolist(), (g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))
                 if _rc.returncode == 0:
                     _pj = json.load(open(_qj)); FE2 = [f2_ for f2_ in _pj["feasible"] if f2_["right_clear_mm"] >= 12.0 and abs(int(f2_["v"]) % Gf_ - int(v_) % Gf_) >= 4]
                     FE2.sort(key=lambda f_: (f_["off_normal"] > 10, -f_["bite_mm"], f_["off_normal"], -f_["right_clear_mm"])); P2D["n_feasible"] = len(FE2); P2D["rejections"] = dict(sorted(_pj["rejections"].items(), key=lambda t: -t[1])[:5])
@@ -2122,7 +2122,8 @@ if a.float_grip:
                     def h2at(tip_, back_=0.0): T_ = np.eye(4); T_[:3, :3] = R2g; T_[:3, 3] = tip_ - d2*back_ - R2g[:, 2]*TIP; return T_
                     tip2_ = sheet_pts()[v2] + d2*float(f2["bite_mm"])/1000.0
                     for _k in range(6):                                          # fgr p2/p3: backing out along the hand axis drove the palm into the +x lid (100 N) -> leave along
-                        T_ = g2.CMD.copy(); T_[:3, 3] -= T_[:3, 1]*0.005; g2.go(T_, v=0.01, settle=0.05)       # -closing axis (inward and up, away from the lid) in 5 mm steps
+                        T_ = g2.CMD.copy(); T_[:3, 3] -= T_[:3, 1]*0.005; P("P2_LEAVE cmd %s act %s contacts %s" % ((T_[:3, 3]*1000).round(1).tolist(), (g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))
+                        g2.go(T_, v=0.01, settle=0.05)       # -closing axis (inward and up, away from the lid) in 5 mm steps
                     P2D["after_leave_contacts"] = dict(FCMAXS)
                     T_ = g2.CMD.copy(); T_[2, 3] += 0.08; g2.go(T_, v=0.03, settle=0.1)
                     g2.fingers(float(f2["q_open_mm"]), 0.4); Hh_ = h2at(tip2_, 0.16); Hh_[2, 3] += 0.06; g2.go(Hh_, v=0.06, w=math.radians(40), settle=0.2)
