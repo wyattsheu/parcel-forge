@@ -1130,6 +1130,8 @@ def flap_stage(flap, lift_v):
                     for f in FE[:30]:
                         d_ = np.array(f["approach"]); c_ = np.array(f["closing"]); Rh = np.c_[np.cross(c_, d_), c_, d_]; tip_ = np.array(f["tip"])
                         for sd_ in (f["seeds_ok"] if f.get("seeds_ok") else (None, 0.0, -1.5, 1.5)):          # planner-validated q7 seeds (whole-left-arm replay) first
+                            if hand_T_L()[2, 3] < 1.20:                              # fr3c_r2: the joint-space reset from a low pose swept a finger into the carton (26.9 N) -> rise straight up first
+                                HPHASE[0] = "left_rise_before_reset"; Tu_ = hand_T_L().copy(); Tu_[2, 3] = 1.25; go_L(Tu_, speed=0.05, settle=0.2, Tr=TRh)
                             HPHASE[0] = "left_ik_reset"; HOLD_L[0] = None; TGT_L[:] = QL_HOME; step(int(0.8/DT), TRh)
                             if sd_ is not None: TGT_L[IA_L[6]] = sd_; step(int(0.6/DT), TRh)
                             HOLD_L[0] = hand_T_L(); fingers_L(f["q_open_mm"], 0.4, Tr=TRh)
