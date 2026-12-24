@@ -1,0 +1,677 @@
+{
+ "mode": "float_gripper",
+ "args": {
+  "v": -1,
+  "el": 30.0,
+  "open_mm": 20.0,
+  "dz_mm": 0.0,
+  "bite_mm": 10.0,
+  "close_mm": 6.5
+ },
+ "mug0": [
+  0.3019,
+  0.0136,
+  0.8807
+ ],
+ "v": 4994,
+ "out": [
+  0.986,
+  -0.164,
+  0.0
+ ],
+ "d": [
+  -0.0,
+  -0.707,
+  -0.707
+ ],
+ "c": [
+  -0.973,
+  0.164,
+  -0.164
+ ],
+ "cover_before": {
+  "j35": 41.7,
+  "j0": 58.3,
+  "i0": 0.0,
+  "i35": 0.0,
+  "middle": 0.0
+ },
+ "exposure_before": 0.0,
+ "support": {
+  "v": 4987,
+  "from_state": "fr3c_r14_j35_s0_qp0.npz",
+  "rise_at_start_mm": 47.6,
+  "g1_err_mm": 0.43,
+  "g2_err_mm": 0.16
+ },
+ "pinch_target": {
+  "v": 4994,
+  "rise_mm": 22.5,
+  "tilt": 87,
+  "el": 45,
+  "hd": 270,
+  "off_normal": 9,
+  "bite_mm": 10.0,
+  "q_open_mm": 15.0,
+  "right_clear_mm": 12.2
+ },
+ "approach": "started at the r14 grasp pose (initial condition)",
+ "insert": [],
+ "between_before_close": 6,
+ "grip_check": {
+  "n_pinched": 5,
+  "gap_mm": 2.19,
+  "gap_empty_mm": 1.8,
+  "q_mm": [
+   6.71,
+   6.68
+  ],
+  "f_N": [
+   -0.558,
+   0.43
+  ],
+  "f_open_N": [
+   -0.055,
+   -0.055
+  ],
+  "pad_area_mm2": 94.6,
+  "pen_after_close": [
+   -0.57,
+   4,
+   2.53,
+   0
+  ],
+  "contact_max": {
+   "mug": 0.0,
+   "box": 0.0,
+   "fxp": 0.0,
+   "fxn": 0.0,
+   "fyp": 0.0,
+   "fyn": 6.146361016246743,
+   "g2_lf": 0.0,
+   "g2_rf": 0.0,
+   "g2_hand": 0.0
+  },
+  "f_contact_N_tared": [
+   0.503,
+   0.485
+  ],
+  "fail_force_only": false,
+  "follow_mm_of_3": 2.46,
+  "slip_in_hand_mm": 0.45,
+  "pad_area_after_mm2": 89.5,
+  "ok": true
+ },
+ "attempts": [
+  {
+   "target": {
+    "v": 4994,
+    "rise_mm": 22.5,
+    "tilt": 87,
+    "el": 45,
+    "hd": 270,
+    "off_normal": 9,
+    "bite_mm": 10.0,
+    "q_open_mm": 15.0,
+    "right_clear_mm": 12.2
+   },
+   "grip": {
+    "n_pinched": 5,
+    "gap_mm": 2.19,
+    "gap_empty_mm": 1.8,
+    "q_mm": [
+     6.71,
+     6.68
+    ],
+    "f_N": [
+     -0.558,
+     0.43
+    ],
+    "f_open_N": [
+     -0.055,
+     -0.055
+    ],
+    "pad_area_mm2": 94.6,
+    "pen_after_close": [
+     -0.57,
+     4,
+     2.53,
+     0
+    ],
+    "contact_max": {
+     "mug": 0.0,
+     "box": 0.0,
+     "fxp": 0.0,
+     "fxn": 0.0,
+     "fyp": 0.0,
+     "fyn": 6.146361016246743,
+     "g2_lf": 0.0,
+     "g2_rf": 0.0,
+     "g2_hand": 0.0
+    },
+    "f_contact_N_tared": [
+     0.503,
+     0.485
+    ],
+    "fail_force_only": false,
+    "follow_mm_of_3": 2.46,
+    "slip_in_hand_mm": 0.45,
+    "pad_area_after_mm2": 89.5,
+    "ok": true
+   }
+  }
+ ],
+ "support_unload": [
+  {
+   "down_mm": 1.0,
+   "slip_mm": 0.5,
+   "pad_area_mm2": 87.5,
+   "f_N": [
+    -0.539,
+    0.415
+   ],
+   "q_mm": [
+    6.7,
+    6.68
+   ],
+   "pen": [
+    -0.45,
+    2,
+    2.27,
+    0
+   ],
+   "support_touch_pts": 0,
+   "support_dmin_mm": 3.69,
+   "edge_rise_mm": 47.0,
+   "exposure": 0.0,
+   "cmax": {
+    "fyn": 20.3
+   },
+   "edge_drop_this_step_mm": -0.04,
+   "support_bodies": {
+    "lf": [
+     0,
+     11.7
+    ],
+    "rf": [
+     0,
+     3.7
+    ],
+    "hand": [
+     0,
+     55.0
+    ]
+   },
+   "contacts_by_gripper": {
+    "g2_hand~fyn": 20.3
+   }
+  },
+  {
+   "down_mm": 2.0,
+   "slip_mm": 1.02,
+   "pad_area_mm2": 84.4,
+   "f_N": [
+    -0.418,
+    0.293
+   ],
+   "q_mm": [
+    6.66,
+    6.64
+   ],
+   "pen": [
+    -0.52,
+    1,
+    2.03,
+    0
+   ],
+   "support_touch_pts": 0,
+   "support_dmin_mm": 3.66,
+   "edge_rise_mm": 46.8,
+   "exposure": 0.0,
+   "cmax": {
+    "fyn": 34.4
+   },
+   "edge_drop_this_step_mm": 0.2,
+   "support_bodies": {
+    "lf": [
+     0,
+     11.7
+    ],
+    "rf": [
+     0,
+     3.7
+    ],
+    "hand": [
+     0,
+     55.0
+    ]
+   },
+   "contacts_by_gripper": {
+    "g2_hand~fyn": 34.4
+   }
+  }
+ ],
+ "support_unloaded": true,
+ "after_support_release": {
+  "pad_area_mm2": 84.4,
+  "slip_mm": 1.44,
+  "f_N": [
+   -0.418,
+   0.293
+  ],
+  "q_mm": [
+   6.66,
+   6.64
+  ]
+ },
+ "pinned_watch": {
+  "n_j35_under_j0": 6,
+  "y_cm": [
+   0,
+   1,
+   2,
+   3
+  ]
+ },
+ "lift": [
+  {
+   "up_mm": 5.0,
+   "slip_mm": 2.97,
+   "pad_area_mm2": 47.5,
+   "q_mm": [
+    6.64,
+    6.62
+   ],
+   "f_N": [
+    -0.385,
+    0.289
+   ],
+   "exposure": 0.0,
+   "cover": 42.7,
+   "err": [
+    0.9,
+    0.1
+   ],
+   "rot_deg": -2.0,
+   "support_bodies": {
+    "lf": [
+     0,
+     10.9
+    ],
+    "rf": [
+     0,
+     3.7
+    ],
+    "hand": [
+     0,
+     55.1
+    ]
+   },
+   "j35_under_rise_mm": -0.1,
+   "j0_over_rise_mm": -0.2,
+   "pen": [
+    -1.16,
+    2,
+    3.16,
+    0
+   ],
+   "edge_rise_mm": 46.9,
+   "flap_rise_med_mm": 2.9,
+   "cmax": {
+    "fyn": 34.4
+   },
+   "close_target_mm": 6.3,
+   "f_after_tighten_N": [
+    -0.4,
+    0.301
+   ]
+  },
+  {
+   "up_mm": 10.0,
+   "slip_mm": 5.59,
+   "pad_area_mm2": 29.9,
+   "q_mm": [
+    6.44,
+    6.43
+   ],
+   "f_N": [
+    -0.389,
+    0.303
+   ],
+   "exposure": 0.0,
+   "cover": 43.7,
+   "err": [
+    0.9,
+    0.1
+   ],
+   "rot_deg": -4.0,
+   "support_bodies": {
+    "lf": [
+     0,
+     9.5
+    ],
+    "rf": [
+     0,
+     3.3
+    ],
+    "hand": [
+     0,
+     55.2
+    ]
+   },
+   "j35_under_rise_mm": 0.7,
+   "j0_over_rise_mm": -0.0,
+   "pen": [
+    -0.3,
+    1,
+    2.88,
+    0
+   ],
+   "edge_rise_mm": 46.8,
+   "flap_rise_med_mm": 3.0,
+   "cmax": {
+    "fyn": 34.4
+   }
+  },
+  {
+   "up_mm": 15.0,
+   "slip_mm": 6.75,
+   "pad_area_mm2": 20.8,
+   "q_mm": [
+    6.44,
+    6.42
+   ],
+   "f_N": [
+    -0.365,
+    0.276
+   ],
+   "exposure": 0.0,
+   "cover": 41.8,
+   "err": [
+    0.9,
+    0.1
+   ],
+   "rot_deg": -6.0,
+   "support_bodies": {
+    "lf": [
+     0,
+     8.7
+    ],
+    "rf": [
+     0,
+     3.6
+    ],
+    "hand": [
+     0,
+     55.1
+    ]
+   },
+   "j35_under_rise_mm": 3.6,
+   "j0_over_rise_mm": 1.0,
+   "pen": [
+    1.71,
+    0,
+    -0.03,
+    1
+   ],
+   "edge_rise_mm": 47.3,
+   "flap_rise_med_mm": 3.6,
+   "cmax": {
+    "fyn": 34.4
+   },
+   "close_target_mm": 6.0,
+   "f_after_tighten_N": [
+    -0.055,
+    -0.055
+   ]
+  },
+  {
+   "up_mm": 20.0,
+   "slip_mm": 18.06,
+   "pad_area_mm2": 0.0,
+   "q_mm": [
+    6.26,
+    6.26
+   ],
+   "f_N": [
+    -0.055,
+    -0.055
+   ],
+   "exposure": 0.0,
+   "cover": 43.1,
+   "err": [
+    0.9,
+    0.1
+   ],
+   "rot_deg": -8.0,
+   "support_bodies": {
+    "lf": [
+     0,
+     9.1
+    ],
+    "rf": [
+     0,
+     3.5
+    ],
+    "hand": [
+     0,
+     55.4
+    ]
+   },
+   "j35_under_rise_mm": 4.4,
+   "j0_over_rise_mm": -1.0,
+   "pen": [
+    9.36,
+    0,
+    10.15,
+    0
+   ],
+   "edge_rise_mm": 47.3,
+   "flap_rise_med_mm": 3.4,
+   "cmax": {
+    "fyn": 34.4
+   }
+  }
+ ],
+ "lost": {
+  "up_mm": 20.0,
+  "slip_mm": 18.06,
+  "pad_area_mm2": 0.0,
+  "q_mm": [
+   6.26,
+   6.26
+  ],
+  "f_N": [
+   -0.055,
+   -0.055
+  ],
+  "exposure": 0.0,
+  "cover": 43.1,
+  "err": [
+   0.9,
+   0.1
+  ],
+  "rot_deg": -8.0,
+  "support_bodies": {
+   "lf": [
+    0,
+    9.1
+   ],
+   "rf": [
+    0,
+    3.5
+   ],
+   "hand": [
+    0,
+    55.4
+   ]
+  },
+  "j35_under_rise_mm": 4.4,
+  "j0_over_rise_mm": -1.0,
+  "pen": [
+   9.36,
+   0,
+   10.15,
+   0
+  ],
+  "edge_rise_mm": 47.3,
+  "flap_rise_med_mm": 3.4,
+  "cmax": {
+   "fyn": 34.4
+  }
+ },
+ "release": {
+  "open_at_release_mm": 10.0,
+  "back_at": {
+   "t0_1": {
+    "t": 0.1,
+    "back_ratio": 0.001,
+    "exposure": 0.0,
+    "cover": 43.1,
+    "mug_move_mm": 5.4
+   },
+   "t1": {
+    "t": 1.0,
+    "back_ratio": 0.003,
+    "exposure": 0.0,
+    "cover": 43.1,
+    "mug_move_mm": 5.4
+   },
+   "t3": {
+    "t": 3.0,
+    "back_ratio": 0.007,
+    "exposure": 0.0,
+    "cover": 43.9,
+    "mug_move_mm": 5.4
+   }
+  },
+  "trace": [
+   {
+    "t": 0.05,
+    "back_ratio": 0.0,
+    "exposure": 0.0,
+    "cover": 43.1,
+    "mug_move_mm": 5.4
+   },
+   {
+    "t": 0.25,
+    "back_ratio": 0.001,
+    "exposure": 0.0,
+    "cover": 43.1,
+    "mug_move_mm": 5.4
+   },
+   {
+    "t": 0.45,
+    "back_ratio": 0.002,
+    "exposure": 0.0,
+    "cover": 43.1,
+    "mug_move_mm": 5.4
+   },
+   {
+    "t": 0.65,
+    "back_ratio": 0.003,
+    "exposure": 0.0,
+    "cover": 43.1,
+    "mug_move_mm": 5.4
+   },
+   {
+    "t": 0.85,
+    "back_ratio": 0.003,
+    "exposure": 0.0,
+    "cover": 43.1,
+    "mug_move_mm": 5.4
+   },
+   {
+    "t": 1.05,
+    "back_ratio": 0.003,
+    "exposure": 0.0,
+    "cover": 43.1,
+    "mug_move_mm": 5.4
+   },
+   {
+    "t": 1.25,
+    "back_ratio": 0.004,
+    "exposure": 0.0,
+    "cover": 43.1,
+    "mug_move_mm": 5.4
+   },
+   {
+    "t": 1.45,
+    "back_ratio": 0.004,
+    "exposure": 0.0,
+    "cover": 43.1,
+    "mug_move_mm": 5.4
+   },
+   {
+    "t": 1.65,
+    "back_ratio": 0.004,
+    "exposure": 0.0,
+    "cover": 43.3,
+    "mug_move_mm": 5.4
+   },
+   {
+    "t": 1.85,
+    "back_ratio": 0.005,
+    "exposure": 0.0,
+    "cover": 43.7,
+    "mug_move_mm": 5.4
+   },
+   {
+    "t": 2.05,
+    "back_ratio": 0.005,
+    "exposure": 0.0,
+    "cover": 43.7,
+    "mug_move_mm": 5.4
+   },
+   {
+    "t": 2.25,
+    "back_ratio": 0.005,
+    "exposure": 0.0,
+    "cover": 43.7,
+    "mug_move_mm": 5.4
+   },
+   {
+    "t": 2.45,
+    "back_ratio": 0.006,
+    "exposure": 0.0,
+    "cover": 43.7,
+    "mug_move_mm": 5.4
+   },
+   {
+    "t": 2.65,
+    "back_ratio": 0.006,
+    "exposure": 0.0,
+    "cover": 43.9,
+    "mug_move_mm": 5.4
+   },
+   {
+    "t": 2.85,
+    "back_ratio": 0.007,
+    "exposure": 0.0,
+    "cover": 43.9,
+    "mug_move_mm": 5.4
+   }
+  ]
+ },
+ "contact_max": {
+  "mug": 0.0,
+  "box": 0.0,
+  "fxp": 0.0,
+  "fxn": 0.0,
+  "fyp": 0.0,
+  "fyn": 34.390666832031364,
+  "g2_lf": 0.0,
+  "g2_rf": 0.0,
+  "g2_hand": 0.0
+ },
+ "mug_move_mm": 5.42,
+ "cover_after": {
+  "j35": 43.9,
+  "j0": 56.1,
+  "i0": 0.0,
+  "i35": 0.0,
+  "middle": 0.0
+ },
+ "exposure_after": 0.0,
+ "result": "lost_during_lift_or_carry"
+}
