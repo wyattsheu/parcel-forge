@@ -2114,11 +2114,13 @@ if a.float_grip:
                 FE2 = []; P("P2_PLAN rc %d g2 cmd %s act %s contacts %s" % (_rc.returncode, (g2.CMD[:3, 3]*1000).round(1).tolist(), (g2.T()[:3, 3]*1000).round(1).tolist(), json.dumps(FCMAXS)))
                 if _rc.returncode == 0:
                     _pj = json.load(open(_qj)); FE2 = [f2_ for f2_ in _pj["feasible"] if f2_["right_clear_mm"] >= 12.0 and abs(int(f2_["v"]) % Gf_ - int(v_) % Gf_) >= 4]
-                    def _inside(f_):                                              # e1/e3: palm over the +x lid; h1/h2: a finger over the -y lid (100 N) -> along the whole approach,
-                        t_ = np.array(f_["tip"], float); d_ = np.array(f_["approach"], float); c_ = np.array(f_["closing"], float); q_ = float(f_["q_open_mm"])/1000.0   # every hand-origin point
-                        for sx_ in np.linspace(0.0, 0.16, 17):                    # below 1.15 m and every finger point below 1.03 m must lie over the carton opening (12 mm margin)
-                            for p_, zt_ in [(t_ - d_*(sx_ + TIP), 1.15)] + [(t_ - d_*(sx_ + bk_) + c_*q_*sg_, 1.03) for bk_ in (0.0, 0.06) for sg_ in (1, -1)]:
-                                if p_[2] < zt_ and not (BOX_MIN[0] + 0.012 < p_[0] < BOX_MAX[0] - 0.012 and BOX_MIN[1] + 0.012 < p_[1] < BOX_MAX[1] - 0.012): return False
+                    def _inside(f_):                                              # lid hits: e1/e3 palm over +x lid, h1/h2 finger over -y lid, i1 palm on the +x lid at the grasp pose
+                        t_ = np.array(f_["tip"], float); d_ = np.array(f_["approach"], float); c_ = np.array(f_["closing"], float); x_ = np.cross(c_, d_); q_ = float(f_["q_open_mm"])/1000.0
+                        for sx_ in np.linspace(0.0, 0.16, 17):                    # along the whole approach: palm box corners (+-105 mm along x, +-35 mm along the closing axis, 0-65 mm toward
+                            h_ = t_ - d_*(sx_ + TIP)                              # the fingers) and finger points; any point below 1.03 m must lie over the carton opening (8 mm margin)
+                            P_ = [h_ + x_*aa_ + c_*bb_ + d_*ee_ for aa_ in (-0.105, 0.105) for bb_ in (-0.035, 0.035) for ee_ in (0.0, 0.065)] + [t_ - d_*(sx_ + bk_) + c_*q_*sg_ for bk_ in (0.0, 0.06) for sg_ in (1, -1)]
+                            for p_ in P_:
+                                if p_[2] < 1.03 and not (BOX_MIN[0] + 0.008 < p_[0] < BOX_MAX[0] - 0.008 and BOX_MIN[1] + 0.008 < p_[1] < BOX_MAX[1] - 0.008): return False
                         return True
                     P2D["n_before_inside_filter"] = len(FE2); FE2 = [f_ for f_ in FE2 if _inside(f_)]
                     FE2.sort(key=lambda f_: (f_["off_normal"] > 10, -f_["bite_mm"], f_["off_normal"], -f_["right_clear_mm"])); P2D["n_feasible"] = len(FE2); P2D["rejections"] = dict(sorted(_pj["rejections"].items(), key=lambda t: -t[1])[:5])
