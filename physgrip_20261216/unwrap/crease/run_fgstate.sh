@@ -4,9 +4,9 @@
 # penetration / support contact every step) -> lift to 50 mm, hold 2 s -> on to 150 mm -> carry over the hinge -> release 3 s. Short tests, no video.
 cd "$(dirname "$0")/../.."
 PY=/isaac-sim/test_scripts/isaacsim6/python6.sh; R=unwrap/crease/runs
-for u in 1.0 2.0; do
+for gc in 6.2 6.0; do u=1.0
   GPU_SLOTS=1 ./gpu_run.sh timeout 2400 $PY unwrap/unwrap_multi.py --young 5e6 --bend 30 --fold_memory 0 --init_npz $R/fr3c_r14_state_init.npz --refine 2 --settle 0 --maxdepen 20 \
-      --float_grip 1 --fg_two 1 --fg_plan 1 --fg_anchor 0.30,0.0,1.20 --fg_anchor2 0.30,-0.15,1.45 --fg_close 6.5 --fg_box_abort 100 \
-      --fg_state $R/fr3c_r14_j35_s0_qp0.npz --fg_pick $R/fr3c_r14_pick.json --fg_unload_step $u --out $R/fgs_u${u}.json > $R/fgs_u${u}.stdout 2>&1
+      --float_grip 1 --fg_two 1 --fg_plan 1 --fg_anchor 0.30,0.0,1.20 --fg_anchor2 0.30,-0.15,1.45 --fg_close $gc --fg_box_abort 100 \
+      --fg_state $R/fr3c_r14_j35_s0_qp0.npz --fg_pick $R/fr3c_r14_pick.json --fg_unload_step $u --out $R/fgs_u${u}_c${gc}.json > $R/fgs_u${u}_c${gc}.stdout 2>&1
 done
 rm -f unwrap/crease/runs/HOLD_FGS
