@@ -226,7 +226,10 @@ if a.float_grip:
             gp_ = g_.GetPrim(); UsdPhysics.CollisionAPI.Apply(gp_); UsdPhysics.MeshCollisionAPI.Apply(gp_).CreateApproximationAttr(ap_ or "convexHull")
             pc_ = PhysxSchema.PhysxCollisionAPI.Apply(gp_); pc_.CreateContactOffsetAttr(0.001); pc_.CreateRestOffsetAttr(0.0)
             if material is not None: UsdShade.MaterialBindingAPI.Apply(gp_).Bind(material, UsdShade.Tokens.weakerThanDescendants, "physics")
-    def _build_fg(FGP, FG_ANCHOR_B):
+    def _q_of(T_, anchor_):                                               # pose -> (px, py, pz, rz, ry, rx) of the free-gripper chain (same convention as pose_to_q)
+        R0_ = T_[:3, :3]; b_ = math.asin(max(-1.0, min(1.0, -R0_[2, 0]))); a_ = math.atan2(R0_[1, 0], R0_[0, 0]); c_ = math.atan2(R0_[2, 1], R0_[2, 2])
+        return np.r_[T_[:3, 3] - anchor_, a_, b_, c_]
+    def _build_fg(FGP, FG_ANCHOR_B, init_q=None, init_f=None):
         global FG_ANCHOR, _hm, _hmass, _lm, _fmass, _rm
         FG_ANCHOR = FG_ANCHOR_B
         anc = _link(FGP + "/anchor", 1.0); UsdPhysics.ArticulationRootAPI.Apply(anc)
@@ -243,6 +246,10 @@ if a.float_grip:
             if kind_ == "prismatic": j_.CreateLowerLimitAttr(-1.0); j_.CreateUpperLimitAttr(1.0); d_.CreateStiffnessAttr(a.fg_kp); d_.CreateDampingAttr(a.fg_kd); d_.CreateMaxForceAttr(a.fg_fmax)
             else: d_.CreateStiffnessAttr(a.fg_kr); d_.CreateDampingAttr(a.fg_kr*0.1); d_.CreateMaxForceAttr(a.fg_tmax)        # angular drive units are per degree
             d_.CreateTargetPositionAttr(0.0); prev_ = lk_
+            if init_q is not None:                                        # fg_state: initial joint state authored before world.reset (tensor writes before the first step were ignored)
+                k_i = [c_[0] for c_ in chain_].index(nm_); val_ = float(init_q[k_i]) if kind_ == "prismatic" else math.degrees(float(init_q[k_i])); tok_ = "linear" if kind_ == "prismatic" else "angular"
+                j_.GetPrim().ApplyAPI("PhysicsJointStateAPI", tok_); j_.GetPrim().CreateAttribute("state:%s:physics:position" % tok_, Sdf.ValueTypeNames.Float).Set(val_)
+                j_.GetPrim().CreateAttribute("state:%s:physics:velocity" % tok_, Sdf.ValueTypeNames.Float).Set(0.0); d_.GetTargetPositionAttr().Set(val_)
         hand_ = prev_; _geo(hand_.GetPath().pathString, _hm, np.zeros(3), (0.15, 0.35, 0.85))
         _fmat = UsdShade.Material(st.GetPrimAtPath("/World/ContactPhysics/Material"))
         for nm_, ms_, sd_ in (("lf", _lm, 1), ("rf", _rm, -1)):
@@ -251,15 +258,24 @@ if a.float_grip:
             j_.CreateLocalPos0Attr(Gf.Vec3f(0, 0, 0)); j_.CreateLocalPos1Attr(Gf.Vec3f(0, 0, 0)); j_.CreateLocalRot0Attr(Gf.Quatf(1, 0, 0, 0)); j_.CreateLocalRot1Attr(Gf.Quatf(1, 0, 0, 0))
             j_.CreateLowerLimitAttr(-0.040 if sd_ < 0 else 0.0058368); j_.CreateUpperLimitAttr(-0.0058368 if sd_ < 0 else 0.040)
             d_ = UsdPhysics.DriveAPI.Apply(j_.GetPrim(), "linear"); d_.CreateTypeAttr("force"); d_.CreateStiffnessAttr(3000.0); d_.CreateDampingAttr(60.0); d_.CreateMaxForceAttr(20.0)
-            d_.CreateTargetPositionAttr(sd_*0.040)
+            d_.CreateTargetPositionAttr(sd_*(0.040 if init_f is None else float(init_f)))
+            if init_f is not None:
+                j_.GetPrim().ApplyAPI("PhysicsJointStateAPI", "linear"); j_.GetPrim().CreateAttribute("state:linear:physics:position", Sdf.ValueTypeNames.Float).Set(sd_*float(init_f))
+                j_.GetPrim().CreateAttribute("state:linear:physics:velocity", Sdf.ValueTypeNames.Float).Set(0.0)
         for body in ("hand", "lf", "rf"):
             report = PhysxSchema.PhysxContactReportAPI.Apply(st.GetPrimAtPath(FGP + "/" + body))
             report.CreateThresholdAttr(0.0)
         P("FLOAT_GRIP built: anchor %s, hand mass %.3f, finger mass %.3f, hand meshes %d, finger meshes %d/%d" % (FG_ANCHOR.tolist(), _hmass, _fmass, len(_hm), len(_lm), len(_rm)))
         return FGP
-    _build_fg("/World/FloatGrip", np.array([float(x) for x in a.fg_anchor.split(",")]))
+    _IQ1 = _IQ2 = _IF1 = _IF2 = None
+    if a.fg_state:                                                        # initial gripper configuration for the saved-state start (authored in USD, applied at reset)
+        _FSb = np.load(a.fg_state); _pkb = json.load(open(a.fg_pick)); _cb = np.array(_pkb["closing"], float); _db = np.array(_pkb["approach"], float); _Rb = np.c_[np.cross(_cb, _db), _cb, _db]
+        _Tb1 = np.eye(4); _Tb1[:3, :3] = _Rb; _Tb1[:3, 3] = np.array(_pkb["tip"], float) - _Rb[:, 2]*0.1574
+        _IQ1 = _q_of(_Tb1, np.array([float(x) for x in a.fg_anchor.split(",")])); _IF1 = float(_pkb["q_open_mm"])/1000.0
+        _IQ2 = _q_of(_FSb["TR"], np.array([float(x) for x in a.fg_anchor2.split(",")])); _IF2 = float(np.mean(_FSb["qR"][np.array(_FSb["IF"])]))
+    _build_fg("/World/FloatGrip", np.array([float(x) for x in a.fg_anchor.split(",")]), _IQ1, _IF1)
     FG_ANCHOR2 = np.array([float(x) for x in a.fg_anchor2.split(",")])
-    if a.fg_two: _build_fg("/World/FloatGrip2", FG_ANCHOR2)                 # second blue gripper (support), identical model
+    if a.fg_two: _build_fg("/World/FloatGrip2", FG_ANCHOR2, _IQ2, _IF2)                 # second blue gripper (support), identical model
     FG_ANCHOR = np.array([float(x) for x in a.fg_anchor.split(",")]); FGP = "/World/FloatGrip"
 # ---------------------------------------------------------------- world + video
 from isaacsim.core.api import World
@@ -317,8 +333,7 @@ if a.float_grip and a.fg_state:                  # INITIAL CONDITION ONLY (befor
         return v0_
     _cp0 = np.array(_pk0["closing"], float); _dp0 = np.array(_pk0["approach"], float); _Rg0 = np.c_[np.cross(_cp0, _dp0), _cp0, _dp0]; _Tg1 = np.eye(4); _Tg1[:3, :3] = _Rg0
     _Tg1[:3, 3] = np.array(_pk0["tip"], float) - _Rg0[:, 2]*0.1574
-    _place0(FGP, np.array([float(x) for x in a.fg_anchor.split(",")]), _Tg1, float(_pk0["q_open_mm"])/1000.0)
-    _place0("/World/FloatGrip2", np.array([float(x) for x in a.fg_anchor2.split(",")]), _FS0["TR"], float(np.mean(_FS0["qR"][np.array(_FS0["IF"])])))
+    pass                                                                  # gripper start configuration is authored in USD (_build_fg init_q); tensor writes here were ignored before the first step
     P("FG_STATE placed: g1 hand %s (pick v %d bite %.0f open %.0f), g2 hand %s fingers %.2f mm" % ((_Tg1[:3, 3]*1000).round(1).tolist(), _pk0["v"], _pk0["bite_mm"], _pk0["q_open_mm"],
       (_FS0["TR"][:3, 3]*1000).round(1).tolist(), float(np.mean(_FS0["qR"][np.array(_FS0["IF"])]))*1000))
 P("arm dofs %d links %d; arm idx %s finger idx %s hand link %d; jacobian shape %s" % (len(DOF), len(LNK), IA, IF, IH, tuple(arm.get_jacobians().shape)))
@@ -1515,6 +1530,42 @@ if a.float_grip:
     CMD = [fT()]
     if a.fg_state:                                                        # fgs_u1/u2: the dof read-back before the first step was stale (zeros) -> the drive pulled gripper 1 back to its anchor
         FT[J6] = pose_to_q(_Tg1); FT[JF] = [float(_pk0["q_open_mm"])/1000.0, -float(_pk0["q_open_mm"])/1000.0]; CMD[0] = _Tg1.copy()       # (sweeping through the sheet); command the placed pose explicitly
+        # fgs_place_diag: joint positions written before the first step are not applied (g1 79 mm / g2 180 mm off after step 1; the drives then dragged both through the sheet).
+        # Setup (before the experiment): let the drives bring both grippers onto their poses, THEN restore the saved sheet state with zero velocity; nothing is moved during the experiment.
+        _v2s = sv.create_articulation_view("/World/FloatGrip2/anchor"); _L2s = [p_.split("/")[-1] for p_ in _v2s.link_paths[0]].index("hand")
+        _e1 = _e2 = 9.0
+        for k_ in range(int(3.0/DT)):
+            fstep(1); _e1 = float(np.linalg.norm(fT()[:3, 3] - _Tg1[:3, 3])); _e2 = float(np.linalg.norm(tn(_v2s.get_link_transforms()).reshape(-1, 7)[_L2s][:3] - _FS0["TR"][:3, 3]))
+            if _e1 < 0.0005 and _e2 < 0.0005 and k_ > 10: break
+        _ks = k_ + 1
+        def _ovl(X_):                                                     # saved sheet points inside each finger / hand hull of both grippers (hull = convex hull of the collision mesh)
+            from scipy.spatial import ConvexHull as _CHo
+            out_ = {}
+            for gn_, vw_ in (("g1", fgv), ("g2", _v2s)):
+                Ln_ = [p_.split("/")[-1] for p_ in vw_.link_paths[0]]; Tl_ = tn(vw_.get_link_transforms()).reshape(-1, 7)
+                for nm_, mm_ in (("lf", _lm), ("rf", _rm)):
+                    E_ = _CHo(np.vstack([m_[0] for m_ in mm_]) + np.array([0, 0, 0.0584])).equations; tr_ = Tl_[Ln_.index(nm_)]; R2_ = quat_to_R(tr_[3:])
+                    sd_ = ((X_ - tr_[:3]) @ R2_ @ E_[:, :3].T + E_[:, 3]).max(1); out_[gn_ + "_" + nm_] = [int((sd_ < 0).sum()), round(float(sd_.min())*1000, 1)]
+                out_[gn_ + "_lf_pos_in_hand_mm"] = ((Tl_[Ln_.index("lf")][:3] - Tl_[Ln_.index("hand")][:3]) @ quat_to_R(Tl_[Ln_.index("hand")][3:])*1000).round(1).tolist()
+            return out_
+        P("FG_STATE overlap of the saved sheet with the placed grippers (n inside, deepest mm): %s" % json.dumps(_ovl(_IP_LATE)))
+        _vs0 = int(_FS0["v"]); _rz = []
+        for k_ in range(int(0.5/DT)):
+            fstep(1)
+            if k_ < 5 or k_ % int(0.1/DT) == 0: _rz.append(round(float((sheet_pts()[_vs0, 2] - _FS0["P_before"][_vs0, 2])*1000), 1))
+        P("FG_STATE setup: grippers on pose after %d steps (g1 %.2f mm, g2 %.2f mm); support-edge rise over the next 0.5 s %s mm (saved state %.1f)" % (_ks, _e1*1000, _e2*1000, _rz,
+          (_FS0["P"][_vs0, 2] - _FS0["P_before"][_vs0, 2])*1000))
+        if a.fg_diag:                                                     # placement diagnostic: per-step gripper pose errors and the support-edge rise, then stop
+            _v2d = sv.create_articulation_view("/World/FloatGrip2/anchor"); _L2 = [p_.split("/")[-1] for p_ in _v2d.link_paths[0]].index("hand"); _vs = int(_FS0["v"]); _Pb = _FS0["P_before"]
+            def _g2p(): return tn(_v2d.get_link_transforms()).reshape(-1, 7)[_L2][:3]
+            P("PLACE_DIAG before step: g1 %.2f mm g2 %.2f mm rise %.1f q1 %s q2 %s" % (np.linalg.norm(fT()[:3, 3] - _Tg1[:3, 3])*1000, np.linalg.norm(_g2p() - _FS0["TR"][:3, 3])*1000,
+              (sheet_pts()[_vs, 2] - _Pb[_vs, 2])*1000, np.round(tn(fgv.get_dof_positions()).reshape(-1), 4).tolist(), np.round(tn(_v2d.get_dof_positions()).reshape(-1), 4).tolist()))
+            for k_ in range(60):
+                fstep(1)
+                if k_ < 10 or k_ % 10 == 9:
+                    P("PLACE_DIAG step %d: g1 %.2f mm g2 %.2f mm rise %.1f sheet-max-move %.1f mm" % (k_ + 1, np.linalg.norm(fT()[:3, 3] - _Tg1[:3, 3])*1000, np.linalg.norm(_g2p() - _FS0["TR"][:3, 3])*1000,
+                      (sheet_pts()[_vs, 2] - _Pb[_vs, 2])*1000, float(np.linalg.norm(sheet_pts() - _IP_LATE, axis=1).max())*1000 if "_IP_LATE" in dir() and _IP_LATE is not None else -1))
+            LOG.close(); app.close(); sys.exit(0)
     def fgo(T1, v=0.03, w=math.radians(30), settle=0.2):
         from scipy.spatial.transform import Rotation as _R, Slerp as _S
         T0 = CMD[0]; d_ = np.linalg.norm(T1[:3, 3] - T0[:3, 3]); ang_ = np.linalg.norm(_R.from_matrix(T1[:3, :3] @ T0[:3, :3].T).as_rotvec())

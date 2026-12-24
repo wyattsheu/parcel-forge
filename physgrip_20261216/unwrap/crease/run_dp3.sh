@@ -2,7 +2,7 @@
 # DIRECT PULL (user 2026-12-24): after the verified grip the pinching arm pulls the whole sheet up (10/30/50 + 2 s hold, then 100/150 or flip when taut), support kept. Base: option (c): back to the real FR3 arms with the swrev_r1 configuration (the only FR3 handover that passed the full grip check: 6 pts, +0.57 mm, 0.33/0.48 N, 108 mm2, follow 2.88 mm, slip 0.52 mm)
 # now with the joint-limit-aware support retreat (v21) and the closed-loop flap opening (--fb_peel). Video on. Stops at the first opened_and_released.
 cd "$(dirname "$0")/../.."
-while pgrep -f "run_fgstate.sh" > /dev/null; do sleep 30; done
+while [ -f unwrap/crease/runs/HOLD_FGS ] || pgrep -f "run_fgstate" > /dev/null; do sleep 30; done
 
 export OFF_MAX=35
 PY=/isaac-sim/test_scripts/isaacsim6/python6.sh; R=unwrap/crease/runs
