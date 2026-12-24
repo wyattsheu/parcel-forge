@@ -1968,9 +1968,12 @@ if a.float_grip:
             _g2L = [p_.split("/")[-1] for p_ in g2.v.link_paths[0]]; _g2i = {n_: _g2L.index(n_) for n_ in ("lf", "rf", "hand")}
             def g2near():                                                 # sheet points within 2 mm of the support fingers (same hull model as the pinch fingers)
                 X_ = np.vstack([sheet_pts(), sheet_pts()[TRI].mean(1)]); Tl_ = tn(g2.v.get_link_transforms()).reshape(-1, 7); n2_ = 0; dmin_ = 9.0
-                for nm_, E_ in (("lf", HULLS[LLF]), ("rf", HULLS[LRF])):
-                    tr_ = Tl_[_g2i[nm_]]; R2_ = quat_to_R(tr_[3:]); sd_ = ((X_ - tr_[:3]) @ R2_ @ E_[:, :3].T + E_[:, 3]).max(1); n2_ += int((sd_ < 0.002).sum()); dmin_ = min(dmin_, float(sd_.min()))
+                for nm_, E_ in (("lf", HULLS[LLF]), ("rf", HULLS[LRF]), ("hand", _HH2)):          # fgf runs: the palm was not checked; the edge stayed at the support height while the
+                    tr_ = Tl_[_g2i[nm_]]; R2_ = quat_to_R(tr_[3:]); sd_ = ((X_ - tr_[:3]) @ R2_ @ E_[:, :3].T + E_[:, 3]).max(1); n2_ += int((sd_ < 0.002).sum()); dmin_ = min(dmin_, float(sd_.min()))   # pinch rose
+                    G2N[nm_] = [int((sd_ < 0.002).sum()), round(float(sd_.min())*1000, 1)]
                 return n2_, round(dmin_*1000, 2)
+            from scipy.spatial import ConvexHull as _CH2
+            _HH2 = _CH2(np.vstack([m_[0] for m_ in _hm])).equations; G2N = {}
             refU = (sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3]; UNL = []; free_ = 0
             for k_ in range(int(40.0/a.fg_unload_step)):
                 T_ = g2.CMD.copy(); T_[2, 3] -= a.fg_unload_step/1000.0; g2.go(T_, v=0.003, settle=0.4)
@@ -1980,7 +1983,8 @@ if a.float_grip:
                 P("FLOAT_UNLOAD %s" % json.dumps(UNL[-1]))
                 if psu_["area_mm2"] < 10.0 or slu_ > 8.0: ok_ = False; R_["lost"] = dict(during="support_unload", **UNL[-1]); break
                 free_ = free_ + 1 if n2_ == 0 else 0
-                if free_ >= 2: break                                      # the support no longer touches the sheet: it stays parked here (no retreat sweep under the flap)
+                UNL[-1]["support_bodies"] = dict(G2N)
+                if free_ >= 2: break                                      # the support (fingers AND palm) no longer touches the sheet: it stays parked here
             R_["support_unload"] = UNL; R_["support_unloaded"] = bool(free_ >= 2)
             if not R_["support_unloaded"] and ok_: ok_ = False; R_["lost"] = dict(during="support_unload", reason="support still touching after 40 mm")
         else:
@@ -1998,6 +2002,7 @@ if a.float_grip:
             LIFT.append(dict(up_mm=5*(k_ + 1), slip_mm=round(sl_, 2), pad_area_mm2=round(float(ps_["area_mm2"]), 1), q_mm=(fq()*1000).round(2).tolist(), f_N=ff().round(3).tolist(),
                              exposure=round(mug_vis(), 1), cover=flap_cover().get(FGf.name), err=[round(e_[0], 1), round(e_[1], 1)]))
             if a.fg_state:                                               # every lift step: penetration, actual edge / flap rise, support clearance
+                if a.fg_unload_step > 0: g2near(); LIFT[-1]["support_bodies"] = dict(G2N)
                 LIFT[-1].update(pen=pen(), edge_rise_mm=round(float((sheet_pts()[vs_, 2] - Pw0_[vs_, 2])*1000), 1), flap_rise_med_mm=round(float(np.median(sheet_pts()[flap_ids, 2] - P_wrap[flap_ids, 2])*1000), 1),
                                 cmax={k: round(v, 1) for k, v in FCMAX.items() if v > 0.5}); P("FLOAT_LIFT %s" % json.dumps(LIFT[-1], default=float))
             if a.fg_gather is not None:
