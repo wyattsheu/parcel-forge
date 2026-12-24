@@ -1193,3 +1193,5 @@ PhysX surface deformable 的彎曲剛度是整片一致（可逐邊指定 rest �
 - 失誤更正：重排程時誤停了 run_dp.sh（dp_r2 本身繼續跑），已用 run_dp2.sh 補排 dp_r3–r8；順序：dp_r2 → 自身碰撞對照 → 自由夾爪 r14 狀態短測（無影片）→ dp_r3–r8 → park_down 對照。
 - **dp_r2**：托 44.8、規劃 222；8 次抓取都沒通過驗證（6 次一指力不足 0.007–0.283 N、1 次 EdgeClose 撞到修正上限、1 次 0 點）→ no_verified_grip，**沒進到上拉**（不算上拉失敗）。
 - 第一輪短測是我的程式錯誤：fgs_u1.0／u2.0 在初始放置時 `tn` 尚未定義（放置區塊放得太前面）→ 已移到工具函式定義之後；selfcol 兩次靜置 10 s 跑完了，但隨後診斷用夾爪移動碰到 fyn 蓋（59 N）中止、沒存片狀態 → 新增 `--settle_dump 1`：靜置完直接存起訖片狀態並結束（夾爪不動）。兩者重排在 dp_r3 之後，接著 dp_r4–r8、park_down。
+- **排程事故（09:10–09:42）**：我新增的 `--settle_dump` 跟既有參數同名 → argparse 衝突 → 那段時間排的所有 run 啟動即失敗（selfcol、fgs、dp_r4–r8、fr3c_r51–r60 都沒跑；dp_r3 早已啟動不受影響）。改名 `--selfcol_dump`，並用 argparse 全表解析確認無衝突後才裝上；整條佇列重新排：selfcol → fgs_u1.0／u2.0 → dp_r4–r8 → fr3c_r51–r60。
+- **dp_r3**：no_feasible_in_early_checks（托約 45.5 mm、早期規劃 0 個可行接近角）→ 接近失敗，不算上拉失敗。
