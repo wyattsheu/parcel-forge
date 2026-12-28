@@ -61,7 +61,11 @@ ap.add_argument("--video", default=""); ap.add_argument("--out", required=True)
 ap.add_argument("--fg_gather", type=float, help="Vertical pinch depth below the settled surface in mm, using a fixed descent target")
 ap.add_argument("--fg_slide", type=float, default=0., help="Start outside the edge and slide inward this many mm before closing in gather mode")
 ap.add_argument("--fg_yaw", type=float, default=0.0, help="Rotate the gather closing axis about vertical in degrees")
+ap.add_argument("--fg_width_scale", type=float, default=1., help="Scale pulling fingers along local X only. Keep drive, mass and central grip checks unchanged.")
+ap.add_argument("--fg_trace_slip", action="store_true", help="Diagnostic only: record first failed lift check and follow residual contact to loss or 50 mm hold. Never score as success.")
 a = ap.parse_args()
+if not 0.5 <= a.fg_width_scale <= 3:
+    ap.error("fg_width_scale must be in [0.5, 3]")
 OUTP = os.path.abspath(a.out); os.makedirs(os.path.dirname(OUTP), exist_ok=True)
 LOG = open(os.path.splitext(OUTP)[0] + ".txt", "w")
 def P(*m):
@@ -259,6 +263,11 @@ if a.float_grip:
                 j_.GetPrim().CreateAttribute("state:%s:physics:velocity" % tok_, Sdf.ValueTypeNames.Float).Set(0.0); d_.GetTargetPositionAttr().Set(val_)
         hand_ = prev_; _geo(hand_.GetPath().pathString, _hm, np.zeros(3), (0.15, 0.35, 0.85))
         _fmat = UsdShade.Material(st.GetPrimAtPath("/World/ContactPhysics/Material"))
+        if FGP == "/World/FloatGrip" and a.fg_width_scale != 1:
+            for points, *_ in _lm + _rm:
+                points[:, 0] *= a.fg_width_scale
+            P("G1 width scale %.3f, finger X spans mm %s" % (a.fg_width_scale,
+              [round(float(np.ptp(np.vstack([m[0] for m in meshes])[:, 0]))*1000, 2) for meshes in (_lm, _rm)]))
         for nm_, ms_, sd_ in (("lf", _lm, 1), ("rf", _rm, -1)):
             lk_ = _link(FGP + "/" + nm_, _fmass, 2e-5); _geo(lk_.GetPath().pathString, ms_, np.array([0, 0, 0.0584]), (0.15, 0.35, 0.85), _fmat)     # finger link frame = hand frame shifted by +-q along y
             j_ = UsdPhysics.PrismaticJoint.Define(st, FGP + "/j_" + nm_); j_.CreateAxisAttr("Y"); j_.CreateBody0Rel().SetTargets([hand_.GetPath()]); j_.CreateBody1Rel().SetTargets([lk_.GetPath()])
@@ -281,6 +290,7 @@ if a.float_grip:
         _IQ1 = _q_of(_Tb1, np.array([float(x) for x in a.fg_anchor.split(",")])); _IF1 = float(_pkb["q_open_mm"])/1000.0
         _IQ2 = _q_of(_FSb["TR"], np.array([float(x) for x in a.fg_anchor2.split(",")])); _IF2 = float(np.mean(_FSb["qR"][np.array(_FSb["IF"])]))
     _build_fg("/World/FloatGrip", np.array([float(x) for x in a.fg_anchor.split(",")]), _IQ1, _IF1)
+    _pull_lm, _pull_rm = _lm, _rm
     FG_ANCHOR2 = np.array([float(x) for x in a.fg_anchor2.split(",")])
     if a.fg_two: _build_fg("/World/FloatGrip2", FG_ANCHOR2, _IQ2, _IF2)                 # second blue gripper (support), identical model
     FG_ANCHOR = np.array([float(x) for x in a.fg_anchor.split(",")]); FGP = "/World/FloatGrip"
@@ -1550,7 +1560,8 @@ if a.float_grip:
             out_ = {}
             for gn_, vw_ in (("g1", fgv), ("g2", _v2s)):
                 Ln_ = [p_.split("/")[-1] for p_ in vw_.link_paths[0]]; Tl_ = tn(vw_.get_link_transforms()).reshape(-1, 7)
-                for nm_, mm_ in (("lf", _lm), ("rf", _rm)):
+                left, right = (_pull_lm, _pull_rm) if gn_ == "g1" else (_lm, _rm)
+                for nm_, mm_ in (("lf", left), ("rf", right)):
                     E_ = _CHo(np.vstack([m_[0] for m_ in mm_]) + np.array([0, 0, 0.0584])).equations; tr_ = Tl_[Ln_.index(nm_)]; R2_ = quat_to_R(tr_[3:])
                     sd_ = ((X_ - tr_[:3]) @ R2_ @ E_[:, :3].T + E_[:, 3]).max(1); out_[gn_ + "_" + nm_] = [int((sd_ < 0).sum()), round(float(sd_.min())*1000, 1)]
                 out_[gn_ + "_lf_pos_in_hand_mm"] = ((Tl_[Ln_.index("lf")][:3] - Tl_[Ln_.index("hand")][:3]) @ quat_to_R(Tl_[Ln_.index("hand")][3:])*1000).round(1).tolist()
@@ -1634,7 +1645,7 @@ if a.float_grip:
         if not np.isfinite(G2[0].CMD).all() or not np.isfinite(fT()).all():                  # two_b8: gripper 2 created overlapping the parked left FR3 hand -> NaN pose
             R_ = dict(mode="float_gripper_two", result="invalid_start_nan_pose", anchor1=a.fg_anchor, anchor2=a.fg_anchor2, g2_count=int(G2[0].v.count), g2_T=np.nan_to_num(G2[0].CMD, nan=9e9).round(4).tolist(), g1_T=np.nan_to_num(fT(), nan=9e9).round(4).tolist(), g2_dof=np.nan_to_num(tn(G2[0].v.get_dof_positions()).reshape(-1), nan=9e9).round(4).tolist(), g1_dof=np.nan_to_num(tn(fgv.get_dof_positions()).reshape(-1), nan=9e9).round(4).tolist(), g2_links=[p_.split("/")[-1] for p_ in G2[0].v.link_paths[0]]); json.dump(R_, open(OUTP, "w"), indent=1); P("FLOAT_RESULT %s" % json.dumps(R_)); LOG.close(); app.close(); sys.exit(0)
     from scipy.spatial import ConvexHull as _CH
-    HULLS = {LLF: _CH(np.vstack([m_[0] for m_ in _lm]) + np.array([0, 0, 0.0584])).equations, LRF: _CH(np.vstack([m_[0] for m_ in _rm]) + np.array([0, 0, 0.0584])).equations}
+    HULLS = {LLF: _CH(np.vstack([m_[0] for m_ in _pull_lm]) + np.array([0, 0, 0.0584])).equations, LRF: _CH(np.vstack([m_[0] for m_ in _pull_rm]) + np.array([0, 0, 0.0584])).equations}
     def pen():
         X_ = np.vstack([sheet_pts(), sheet_pts()[TRI].mean(1)]); out_ = []
         for lk_, E_ in HULLS.items():
@@ -2086,6 +2097,8 @@ if a.float_grip:
             LIFT.append(dict(up_mm=round(UPC[0]*1000, 1), slip_mm=round(sl_, 2), pad_area_mm2=round(float(ps_["area_mm2"]), 1), q_mm=(fq()*1000).round(2).tolist(), f_N=ff().round(3).tolist(),
                              exposure=round(mug_vis(), 1), cover=flap_cover().get(FGf.name), err=[round(e_[0], 1), round(e_[1], 1)]))
             if a.fg_state:                                               # every lift step: penetration, actual edge / flap rise, support clearance
+                if a.fg_width_scale != 1 or a.fg_trace_slip:
+                    LIFT[-1]["wide_area_mm2"] = _pad_state(sheet_pts(), TRI, fT(), *map(float, fq()), width_scale=a.fg_width_scale)["area_mm2"]
                 LIFT[-1]["rot_deg"] = round(sum(math.degrees(x_) for x_ in ROT_DONE), 1)
                 if PIN2[0] is not None:
                     T2c_ = G2[0].T(); q2c_ = G2[0].q(); LIFT[-1]["pinch2"] = dict(slip_mm=round(float(np.median(np.linalg.norm((sheet_pts()[PIN2[0]] - T2c_[:3, 3]) @ T2c_[:3, :3] - REF2[0], axis=1))*1000), 2),
@@ -2099,6 +2112,13 @@ if a.float_grip:
                 P("FLOAT_LIFT", LIFT[-1])
                 if invalid_lift(LIFT[-1]):
                     lost = LIFT[-1]
+                    break
+            elif a.fg_trace_slip:
+                sample = LIFT[-1]
+                if ps_["area_mm2"] < 10.0 or sl_ > 8.0:
+                    R_.setdefault("first_failed_check", sample.copy())
+                if sample["wide_area_mm2"] < 10 or min(sample["pen"][::2]) < 0 or sl_ > 20:
+                    lost = dict(during="trace_stop", **sample)
                     break
             elif ps_["area_mm2"] < 10.0 or sl_ > 8.0:
                 lost = LIFT[-1]
@@ -2180,6 +2200,16 @@ if a.float_grip:
                 for h_ in range(8):
                     fstep(int(0.25/DT)); slh_ = float(np.median(np.linalg.norm((sheet_pts()[pin] - fT()[:3, 3]) @ fT()[:3, :3] - ref_, axis=1))*1000)
                     psh_ = _pad_state(sheet_pts(), TRI, fT(), *map(float, fq())); HOLD2.append(dict(t=0.25*(h_ + 1), slip_mm=round(slh_, 2), pad_area_mm2=round(float(psh_["area_mm2"]), 1), f_N=ff().round(3).tolist()))
+                    if a.fg_trace_slip:
+                        sample = HOLD2[-1]
+                        sample.update(pen=pen(), exposure=round(mug_vis(), 1),
+                            wide_area_mm2=_pad_state(sheet_pts(), TRI, fT(), *map(float, fq()), width_scale=a.fg_width_scale)["area_mm2"])
+                        P("TRACE_HOLD", json.dumps(sample))
+                        if sample["pad_area_mm2"] < 10 or slh_ > 8:
+                            R_.setdefault("first_failed_check", sample.copy())
+                        if sample["wide_area_mm2"] < 10 or min(sample["pen"][::2]) < 0 or slh_ > 20:
+                            lost = dict(during="trace_hold_stop", **sample)
+                            break
                     if a.fg_gather is not None:
                         HOLD2[-1].update(lift_sample())
                         P("FLOAT_HOLD", HOLD2[-1])
@@ -2188,6 +2218,9 @@ if a.float_grip:
                             break
                 R_["hold_at_50mm"] = HOLD2
                 if lost is not None:
+                    break
+                if a.fg_trace_slip:
+                    lost = dict(during="trace_end", **HOLD2[-1])
                     break
                 if HOLD2[-1]["pad_area_mm2"] < 10.0: lost = dict(during="hold_at_50mm", **HOLD2[-1]); break
         if SWITCHED[0] and lost is None: R_["arc_from_mm"] = round(UPC[0]*1000, 1); _arc_phase()
@@ -2215,6 +2248,9 @@ if a.float_grip:
         R_["release"] = dict(open_at_release_mm=round(float(np.median(open_rel))*1000, 1), back_at=dict(t0_1=pick(0.1), t1=pick(1.0), t3=pick(3.0)), trace=SB[::4])
     R_.update(contact_max=dict(FCMAX), mug_move_mm=round(float(np.linalg.norm(mug_T()[:3, 3] - _M0[:3, 3])*1000), 2), cover_after=flap_cover(), exposure_after=round(mug_vis(), 1))
     R_["result"] = ("released_after_carry" if (ok_ and lost is None) else ("lost_during_lift_or_carry" if ok_ else "no_verified_grip"))
+    R_["args"].update(width_scale=a.fg_width_scale, trace_slip=a.fg_trace_slip)
+    if a.fg_trace_slip and ok_:
+        R_["result"] = "diagnostic_only"
     P("FLOAT_RESULT %s" % json.dumps(R_, default=float)); json.dump(R_, open(OUTP, "w"), indent=1, default=float)
     np.savez_compressed(os.path.splitext(OUTP)[0] + "_float.npz", P_wrap=P_wrap, P_end=sheet_pts(), tri=TRI)
     if RAW is not None: RAW.close()

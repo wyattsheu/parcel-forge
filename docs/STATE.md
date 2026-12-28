@@ -1,3 +1,5 @@
+2026-12-28 Scenario D — [夾指寬度首組測試](tasks/WRAP_width.md) 未通過拆包目標。
+
 # 最新狀態 — 2026-09-18 圖片電鑽外觀修正
 
 用戶舊版WebRTC回饋：形狀尚可，顏色異常/多餘碎塊。圖片路徑新增顯式largest connected-component policy（預設keep、保留raw/removed）；作者明示sRGB→linear頂點色與PreviewSurface material。

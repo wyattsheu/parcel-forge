@@ -11,15 +11,15 @@ def _sub(P, tri, n=4):
             a = i/n; b = j/n; pts.append(A + a*(B - A) + b*(C - A))
     area = 0.5*np.linalg.norm(np.cross(B - A, C - A), axis=1); k = (n + 1)*(n + 2)//2
     return np.stack(pts, 1).reshape(-1, 3), np.repeat(area/k, k)
-def pad_state(P, tri, T, q1, q2, n=4):
+def pad_state(P, tri, T, q1, q2, n=4, width_scale=1.):
     face = 0.5*(q1 + q2) - QOFF; c = T[:3, 3] + T[:3, 2]*TIP*0.5
     near = np.where(np.linalg.norm(P - c, axis=1) < 0.12)[0]
     if len(near) == 0: return dict(area_mm2=0.0, n_vert=0, vin=[], gap_mm=round((q1 + q2 - 2*QOFF)*1000, 2))
     keep = np.isin(tri, near).all(1); X, w = _sub(P, tri[keep], n)
     L = (np.linalg.inv(T) @ np.c_[X, np.ones(len(X))].T).T[:, :3]
-    inside = (np.abs(L[:, 0]) <= 0.005) & (np.abs(L[:, 1]) <= face + 0.0025) & (L[:, 2] >= TIP - 0.020) & (L[:, 2] <= TIP)
+    inside = (np.abs(L[:, 0]) <= 0.005 * width_scale) & (np.abs(L[:, 1]) <= face + 0.0025) & (L[:, 2] >= TIP - 0.020) & (L[:, 2] <= TIP)
     Lv = (np.linalg.inv(T) @ np.c_[P[near], np.ones(len(near))].T).T[:, :3]
-    vin = near[(np.abs(Lv[:, 0]) <= 0.005) & (np.abs(Lv[:, 1]) <= face + 0.0025) & (Lv[:, 2] >= TIP - 0.020) & (Lv[:, 2] <= TIP)]
+    vin = near[(np.abs(Lv[:, 0]) <= 0.005 * width_scale) & (np.abs(Lv[:, 1]) <= face + 0.0025) & (Lv[:, 2] >= TIP - 0.020) & (Lv[:, 2] <= TIP)]
     return dict(area_mm2=round(float(w[inside].sum())*1e6, 1), n_vert=int(len(vin)), vin=vin.tolist(), gap_mm=round((q1 + q2 - 2*QOFF)*1000, 2))
 if __name__ == "__main__":
     Z = np.load(sys.argv[1], allow_pickle=True); E = json.load(open(sys.argv[2])); tri = Z["tri"]; t = Z["t"]

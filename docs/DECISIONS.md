@@ -981,3 +981,7 @@ User authorized multi-input workflow and private GitHub push, including Codex/Cl
 
 ## D075 — Explicit image fragment cleanup and linear-color material graph (2026-09-18)
 Human reported acceptable coarse shape but odd colors and loose fragments. Measure raw OBJ topology directly; trimesh split repair can add faces. Cleanup is generator postprocessing, explicit largest policy for this single rigid object, default keep; preserve raw and removed parts for human review. Image-derived RGB is treated as sRGB, converted to linear vertex primvars, with explicit PreviewSurface binding and assumed roughness/metallic. This is not calibrated albedo/PBR. Physics thresholds/collisions remain unchanged, original carton/keyboard core source hashes unchanged. Human appearance/render remain separate pending gates.
+
+## D076 — Preserve the original slip gate during width diagnostics (2026-12-28)
+
+Measure sheet area in both the original band and the scaled band. Keep the original 8 mm slip gate in scored runs. Label extended observation runs diagnostic only, including when they retain contact.
